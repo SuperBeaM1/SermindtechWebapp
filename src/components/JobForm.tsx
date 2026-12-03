@@ -213,8 +213,9 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
         )}
       </div>
 
-      <fieldset className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <legend className="px-1 text-sm font-semibold text-foreground">สถานที่</legend>
+      <fieldset className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 [&>legend+*]:clear-both">
+        {/* float-left keeps the legend inside the card instead of on its border */}
+        <legend className="float-left mb-3 w-full text-base font-semibold text-foreground">สถานที่</legend>
         <Field id="area" label="เขต/อำเภอ, จังหวัด" error={errors.area} hint="ช่างทุกคนเห็นส่วนนี้">
           <input
             id="area"
