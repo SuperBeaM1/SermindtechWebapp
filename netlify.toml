@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # These values are not secret: OTP_MODE is a plain word ("mock") and NEXT_PUBLIC_* are
+  # inlined into the browser bundle by design. Real secrets (SUPABASE_SECRET_KEY,
+  # SESSION_SECRET) are still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "OTP_MODE,NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
