@@ -4,4 +4,4 @@ export const TERMS_UPDATED_TH = "4 ธันวาคม 2569";
 
 /** Shown on the legal pages. Fill in before public launch. */
 export const LEGAL_OPERATOR = "SermindTech";
-export const LEGAL_CONTACT_EMAIL = "";
+export const LEGAL_CONTACT_EMAIL = "Sermindtech.center@gmail.com";
