@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { Clock, MapPin, Users, Zap } from "lucide-react";
+import { StatusBadge } from "./AppHeader";
+import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
+import type { JobListItem } from "@/lib/jobs-db";
+
+export function JobCard({ job, extra }: { job: JobListItem; extra?: React.ReactNode }) {
+  const st = JOB_STATUS[job.status];
+  return (
+    <li>
+      <Link
+        href={`/jobs/${job.id}`}
+        className="block rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {job.mode === "express" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-800">
+              <Zap className="size-3.5" aria-hidden /> ด่วน
+            </span>
+          )}
+          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">{job.category}</span>
+          <span className="ml-auto">
+            <StatusBadge label={st.label} tone={st.tone} />
+          </span>
+        </div>
+        <h3 className="mt-3 font-semibold text-foreground">{job.title}</h3>
+        <p className="mt-1 text-lg font-bold text-primary">
+          {baht(job.budgetMin)} – {baht(job.budgetMax)}
+        </p>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-4" aria-hidden /> {job.area}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="size-4" aria-hidden /> {timeAgo(job.createdAt)}
+          </span>
+          {job.offerCount >= 0 && (
+            <span className="inline-flex items-center gap-1">
+              <Users className="size-4" aria-hidden /> {job.offerCount} ข้อเสนอ
+            </span>
+          )}
+        </p>
+        {extra}
+      </Link>
+    </li>
+  );
+}
+
+export function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+      <p className="font-semibold text-foreground">{title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}

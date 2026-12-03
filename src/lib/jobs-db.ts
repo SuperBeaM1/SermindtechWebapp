@@ -1,0 +1,361 @@
+import "server-only";
+import { supabase } from "./db";
+import type { JobInput, JobMode, JobStatus } from "./jobs";
+
+const PHOTO_BUCKET = "job-photos";
+
+export type Job = {
+  id: string;
+  customerId: string;
+  mode: JobMode;
+  category: string;
+  title: string;
+  description: string;
+  area: string;
+  addressDetail: string;
+  lat: number | null;
+  lng: number | null;
+  budgetMin: number;
+  budgetMax: number;
+  neededBy: string | null;
+  status: JobStatus;
+  assignedTechnicianId: string | null;
+  createdAt: string;
+};
+
+export type Offer = {
+  id: string;
+  price: number;
+  message: string;
+  status: "pending" | "accepted" | "rejected";
+  createdAt: string;
+  technician: {
+    id: string;
+    name: string;
+    phone: string;
+    skills: string[];
+    experienceYears: number | null;
+    educationLevel: string | null;
+    certCount: number;
+    rating: Rating;
+  };
+};
+
+export type Rating = { avg: number; count: number };
+
+export type Review = { rating: number; comment: string; createdAt: string };
+
+type JobRow = {
+  id: string;
+  customer_id: string;
+  mode: JobMode;
+  category: string;
+  title: string;
+  description: string;
+  area: string;
+  address_detail: string;
+  lat: number | null;
+  lng: number | null;
+  budget_min: number;
+  budget_max: number;
+  needed_by: string | null;
+  status: JobStatus;
+  assigned_technician_id: string | null;
+  created_at: string;
+};
+
+const toJob = (r: JobRow): Job => ({
+  id: r.id,
+  customerId: r.customer_id,
+  mode: r.mode,
+  category: r.category,
+  title: r.title,
+  description: r.description,
+  area: r.area,
+  addressDetail: r.address_detail,
+  lat: r.lat,
+  lng: r.lng,
+  budgetMin: r.budget_min,
+  budgetMax: r.budget_max,
+  neededBy: r.needed_by,
+  status: r.status,
+  assignedTechnicianId: r.assigned_technician_id,
+  createdAt: r.created_at,
+});
+
+function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
+  if (res.error) throw Object.assign(new Error(`Supabase: ${res.error.message}`), { code: res.error.code });
+  return res.data;
+}
+
+const PHOTO_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+
+export async function createJob(customerId: string, j: JobInput, photos: File[]) {
+  const row = check(
+    await supabase
+      .from("jobs")
+      .insert({
+        customer_id: customerId,
+        mode: j.mode,
+        category: j.category,
+        title: j.title.trim(),
+        description: j.description.trim(),
+        area: j.area.trim(),
+        address_detail: j.addressDetail.trim(),
+        lat: j.lat,
+        lng: j.lng,
+        budget_min: Number(j.budgetMin),
+        budget_max: Number(j.budgetMax),
+        needed_by: j.mode === "project" && j.neededBy ? j.neededBy : null,
+      })
+      .select("id")
+      .single(),
+  )!;
+
+  const uploaded: string[] = [];
+  try {
+    for (const f of photos) {
+      const path = `${row.id}/${crypto.randomUUID()}${PHOTO_EXT[f.type]}`;
+      const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, f, { contentType: f.type });
+      if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
+      uploaded.push(path);
+    }
+    if (uploaded.length)
+      check(await supabase.from("job_photos").insert(uploaded.map((p) => ({ job_id: row.id, storage_path: p }))));
+  } catch (e) {
+    // Roll back so a half-created job never shows up.
+    if (uploaded.length) await supabase.storage.from(PHOTO_BUCKET).remove(uploaded);
+    await supabase.from("jobs").delete().eq("id", row.id);
+    throw e;
+  }
+  return row.id as string;
+}
+
+export type JobListItem = Job & { offerCount: number; myOffer?: { price: number; status: Offer["status"] } };
+
+export async function listCustomerJobs(customerId: string): Promise<JobListItem[]> {
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .select("*, job_offers(count)")
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false }),
+  );
+  return (rows ?? []).map((r) => ({ ...toJob(r as JobRow), offerCount: r.job_offers?.[0]?.count ?? 0 }));
+}
+
+/** Open jobs for the technician board, plus this technician's own offer on each. */
+export async function listOpenJobs(technicianId: string, categories?: string[]): Promise<JobListItem[]> {
+  let q = supabase
+    .from("jobs")
+    .select("*, job_offers(count)")
+    .eq("status", "open")
+    .order("mode", { ascending: true }) // 'express' sorts before 'project'
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (categories?.length) q = q.in("category", categories);
+  const rows = check(await q) ?? [];
+  const ids = rows.map((r) => r.id);
+  const mine = ids.length
+    ? (check(
+        await supabase
+          .from("job_offers")
+          .select("job_id, price, status")
+          .eq("technician_id", technicianId)
+          .in("job_id", ids),
+      ) ?? [])
+    : [];
+  const byJob = new Map(mine.map((o) => [o.job_id, o]));
+  return rows.map((r) => {
+    const o = byJob.get(r.id);
+    return {
+      ...toJob(r as JobRow),
+      offerCount: r.job_offers?.[0]?.count ?? 0,
+      ...(o ? { myOffer: { price: o.price, status: o.status } } : {}),
+    };
+  });
+}
+
+/** Jobs a technician has offered on (any status). */
+export async function listTechnicianOffers(technicianId: string) {
+  const rows = check(
+    await supabase
+      .from("job_offers")
+      .select("price, status, created_at, jobs(*)")
+      .eq("technician_id", technicianId)
+      .order("created_at", { ascending: false }),
+  );
+  return (rows ?? []).flatMap((r) =>
+    r.jobs ? [{ price: r.price, status: r.status as Offer["status"], job: toJob(r.jobs as unknown as JobRow) }] : [],
+  );
+}
+
+const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+
+export async function getJob(id: string) {
+  if (!isId(id)) return null;
+  const r = check(
+    await supabase
+      .from("jobs")
+      .select("*, customer:app_users!jobs_customer_id_fkey(first_name, last_name, phone), job_photos(storage_path, created_at)")
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  if (!r) return null;
+  const paths = [...(r.job_photos ?? [])]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((p) => p.storage_path);
+  const signed = paths.length
+    ? ((await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600)).data ?? [])
+    : [];
+  const c = r.customer as unknown as { first_name: string; last_name: string; phone: string };
+  return {
+    job: toJob(r as JobRow),
+    customer: { firstName: c.first_name, lastName: c.last_name, phone: c.phone },
+    photos: signed.flatMap((s) => (s.signedUrl ? [s.signedUrl] : [])),
+  };
+}
+
+export async function listOffers(jobId: string): Promise<Offer[]> {
+  const rows = check(
+    await supabase
+      .from("job_offers")
+      .select(
+        "id, price, message, status, created_at, tech:app_users!job_offers_technician_id_fkey(id, first_name, last_name, phone, technician_profiles(skills, experience_years, education_level), certificates(count))",
+      )
+      .eq("job_id", jobId)
+      .order("price", { ascending: true }),
+  );
+  const list = rows ?? [];
+  const ratings = await getRatings(list.map((o) => (o.tech as unknown as { id: string }).id));
+  return list.map((o) => {
+    const t = o.tech as unknown as {
+      id: string;
+      first_name: string;
+      last_name: string;
+      phone: string;
+      technician_profiles: { skills: string[]; experience_years: number; education_level: string } | null;
+      certificates: { count: number }[];
+    };
+    return {
+      id: o.id,
+      price: o.price,
+      message: o.message,
+      status: o.status as Offer["status"],
+      createdAt: o.created_at,
+      technician: {
+        id: t.id,
+        name: `${t.first_name} ${t.last_name}`,
+        phone: t.phone,
+        skills: t.technician_profiles?.skills ?? [],
+        experienceYears: t.technician_profiles?.experience_years ?? null,
+        educationLevel: t.technician_profiles?.education_level ?? null,
+        certCount: t.certificates?.[0]?.count ?? 0,
+        rating: ratings.get(t.id) ?? { avg: 0, count: 0 },
+      },
+    };
+  });
+}
+
+export async function getMyOffer(jobId: string, technicianId: string) {
+  return check(
+    await supabase
+      .from("job_offers")
+      .select("price, message, status")
+      .eq("job_id", jobId)
+      .eq("technician_id", technicianId)
+      .maybeSingle(),
+  );
+}
+
+export class OfferError extends Error {}
+
+export async function createOffer(jobId: string, technicianId: string, price: number, message: string) {
+  if (!isId(jobId)) throw new OfferError("ไม่พบงานนี้");
+  const job = check(await supabase.from("jobs").select("status").eq("id", jobId).maybeSingle());
+  if (!job) throw new OfferError("ไม่พบงานนี้");
+  if (job.status !== "open") throw new OfferError("งานนี้ปิดรับข้อเสนอแล้ว");
+  const res = await supabase
+    .from("job_offers")
+    .insert({ job_id: jobId, technician_id: technicianId, price, message: message.trim() });
+  if (res.error?.code === "23505") throw new OfferError("คุณเสนอราคางานนี้ไปแล้ว");
+  check(res);
+}
+
+export async function acceptOffer(offerId: string, customerId: string) {
+  if (!isId(offerId)) return false;
+  const { data, error } = await supabase.rpc("accept_offer", { p_offer_id: offerId, p_customer_id: customerId });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return data === true;
+}
+
+/** Customer moves their own job: open -> cancelled, assigned -> completed. */
+export async function updateJobStatus(jobId: string, customerId: string, to: "cancelled" | "completed") {
+  if (!isId(jobId)) return false;
+  const from = to === "cancelled" ? "open" : "assigned";
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .update({ status: to })
+      .eq("id", jobId)
+      .eq("customer_id", customerId)
+      .eq("status", from)
+      .select("id"),
+  );
+  return (rows ?? []).length === 1;
+}
+
+/** Average rating per technician. */
+export async function getRatings(technicianIds: string[]): Promise<Map<string, Rating>> {
+  const out = new Map<string, Rating>();
+  if (!technicianIds.length) return out;
+  const rows = check(
+    await supabase.from("job_reviews").select("technician_id, rating").in("technician_id", [...new Set(technicianIds)]),
+  );
+  for (const r of rows ?? []) {
+    const cur = out.get(r.technician_id) ?? { avg: 0, count: 0 };
+    out.set(r.technician_id, { avg: (cur.avg * cur.count + r.rating) / (cur.count + 1), count: cur.count + 1 });
+  }
+  return out;
+}
+
+export async function listTechnicianReviews(technicianId: string, limit = 5): Promise<Review[]> {
+  const rows = check(
+    await supabase
+      .from("job_reviews")
+      .select("rating, comment, created_at")
+      .eq("technician_id", technicianId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  );
+  return (rows ?? []).map((r) => ({ rating: r.rating, comment: r.comment, createdAt: r.created_at }));
+}
+
+export async function getReview(jobId: string): Promise<Review | null> {
+  if (!isId(jobId)) return null;
+  const r = check(
+    await supabase.from("job_reviews").select("rating, comment, created_at").eq("job_id", jobId).maybeSingle(),
+  );
+  return r ? { rating: r.rating, comment: r.comment, createdAt: r.created_at } : null;
+}
+
+export class ReviewError extends Error {}
+
+/** Customer reviews the assigned technician of their own completed job. */
+export async function createReview(jobId: string, customerId: string, rating: number, comment: string) {
+  if (!isId(jobId)) throw new ReviewError("ไม่พบงานนี้");
+  const job = check(
+    await supabase.from("jobs").select("customer_id, status, assigned_technician_id").eq("id", jobId).maybeSingle(),
+  );
+  if (!job || job.customer_id !== customerId) throw new ReviewError("ไม่พบงานนี้");
+  if (job.status !== "completed" || !job.assigned_technician_id) throw new ReviewError("รีวิวได้เมื่องานเสร็จแล้วเท่านั้น");
+  const res = await supabase.from("job_reviews").insert({
+    job_id: jobId,
+    customer_id: customerId,
+    technician_id: job.assigned_technician_id,
+    rating,
+    comment: comment.trim(),
+  });
+  if (res.error?.code === "23505") throw new ReviewError("คุณรีวิวงานนี้ไปแล้ว");
+  check(res);
+}

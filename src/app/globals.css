@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f6fc;
+  --foreground: #14122b;
+  --card: #ffffff;
+  --muted: #eeecf7;
+  --muted-foreground: #5b5876;
+  --border: #e2def2;
+  --primary: #6d28d9;
+  --primary-hover: #5b21b6;
+  --on-primary: #ffffff;
+  --success: #15803d;
+  --destructive: #dc2626;
+  --ink: #0b1026;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-destructive: var(--destructive);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+.brand-gradient {
+  background: linear-gradient(110deg, #22d3ee 0%, #6366f1 35%, #c026d3 65%, #f97316 100%);
+}
+
+.brand-text {
+  background: linear-gradient(110deg, #67e8f9, #a78bfa 45%, #f0abfc 70%, #fdba74);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ink-bg {
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgb(34 211 238 / 0.18), transparent 70%),
+    radial-gradient(50% 45% at 90% 90%, rgb(249 115 22 / 0.16), transparent 70%),
+    radial-gradient(60% 60% at 70% 30%, rgb(124 58 237 / 0.22), transparent 70%),
+    var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

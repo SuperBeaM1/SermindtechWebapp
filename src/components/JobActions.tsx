@@ -1,0 +1,219 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Loader2, Send, Star } from "lucide-react";
+import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
+
+async function post(url: string, body?: unknown) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, error: data.error as string | undefined, field: data.field as string | undefined };
+}
+
+const primaryBtn =
+  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+
+export function OfferForm({ jobId, budgetMin, budgetMax }: { jobId: string; budgetMin: number; budgetMax: number }) {
+  const router = useRouter();
+  const [price, setPrice] = useState("");
+  const [message, setMessage] = useState("");
+  const [err, setErr] = useState<{ field?: string; msg: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <form
+      noValidate
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const n = Number(price);
+        if (!Number.isInteger(n) || n <= 0) return setErr({ field: "price", msg: "กรอกราคาเป็นจำนวนเต็ม (บาท)" });
+        setBusy(true);
+        const r = await post(`/api/jobs/${jobId}/offers`, { price: n, message });
+        setBusy(false);
+        if (!r.ok) return setErr({ field: r.field, msg: r.error ?? "ส่งไม่สำเร็จ" });
+        router.refresh();
+      }}
+    >
+      <Field
+        id="price"
+        label="ราคาที่เสนอ (บาท)"
+        error={err?.field === "price" ? err.msg : undefined}
+        hint={`งบลูกค้า ${budgetMin.toLocaleString("th-TH")}–${budgetMax.toLocaleString("th-TH")} บาท`}
+      >
+        <input
+          id="price"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={price}
+          onChange={(e) => {
+            setPrice(e.target.value);
+            setErr(null);
+          }}
+          aria-invalid={err?.field === "price"}
+          className={`${inputCls} ${err?.field === "price" ? badCls : okCls}`}
+        />
+      </Field>
+      <Field id="message" label="ข้อความถึงลูกค้า" optional error={err?.field === "message" ? err.msg : undefined}>
+        <textarea
+          id="message"
+          rows={3}
+          maxLength={500}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="เช่น เข้าได้ภายใน 1 ชม. มีอะไหล่ติดรถ"
+          className={`w-full rounded-xl border bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-4 ${okCls}`}
+        />
+      </Field>
+      {err && !err.field && (
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
+          {err.msg}
+        </p>
+      )}
+      <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
+        {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
+        ส่งข้อเสนอ
+      </button>
+    </form>
+  );
+}
+
+export function AcceptOfferButton({ offerId, name }: { offerId: string; name: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          if (!confirm(`เลือก ${name} ทำงานนี้? ข้อเสนออื่นจะถูกปฏิเสธ`)) return;
+          setBusy(true);
+          const r = await post(`/api/offers/${offerId}/accept`);
+          setBusy(false);
+          if (!r.ok) return setErr(r.error ?? "ไม่สำเร็จ");
+          router.refresh();
+        }}
+        className={`${primaryBtn} h-11 w-full sm:w-auto`}
+      >
+        {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        เลือกช่างคนนี้
+      </button>
+      {err && (
+        <p role="alert" className="mt-1.5 text-sm text-destructive">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" | "completed" }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const label = to === "completed" ? "ยืนยันว่างานเสร็จแล้ว" : "ยกเลิกงาน";
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        if (!confirm(to === "completed" ? "ยืนยันว่าช่างทำงานเสร็จแล้ว?" : "ยกเลิกงานนี้?")) return;
+        setBusy(true);
+        const r = await post(`/api/jobs/${jobId}/status`, { to });
+        setBusy(false);
+        if (!r.ok) return alert(r.error ?? "ไม่สำเร็จ");
+        router.refresh();
+      }}
+      className={
+        to === "completed"
+          ? `${primaryBtn} w-full sm:w-auto`
+          : "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-destructive transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-destructive disabled:opacity-60"
+      }
+    >
+      {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+      {label}
+    </button>
+  );
+}
+
+export function ReviewForm({ jobId, techName }: { jobId: string; techName: string }) {
+  const router = useRouter();
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const labels = ["", "แย่", "พอใช้", "ดี", "ดีมาก", "ยอดเยี่ยม"];
+  const shown = hover || rating;
+
+  return (
+    <form
+      noValidate
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!rating) return setErr("เลือกคะแนน 1–5 ดาว");
+        setBusy(true);
+        const r = await post(`/api/jobs/${jobId}/review`, { rating, comment });
+        setBusy(false);
+        if (!r.ok) return setErr(r.error ?? "ส่งไม่สำเร็จ");
+        router.refresh();
+      }}
+    >
+      <fieldset>
+        <legend className="text-sm font-medium text-foreground">ให้คะแนน {techName}</legend>
+        <div className="mt-2 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`${i} ดาว`}
+              aria-pressed={rating === i}
+              onClick={() => {
+                setRating(i);
+                setErr("");
+              }}
+              onMouseEnter={() => setHover(i)}
+              className="grid size-11 cursor-pointer place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <Star
+                className={`size-8 transition-colors ${i <= shown ? "fill-amber-400 text-amber-400" : "fill-slate-200 text-slate-200"}`}
+                aria-hidden
+              />
+            </button>
+          ))}
+          <span className="ml-2 text-sm font-medium text-muted-foreground" aria-live="polite">
+            {labels[shown]}
+          </span>
+        </div>
+      </fieldset>
+      <Field id="comment" label="ความเห็น" optional>
+        <textarea
+          id="comment"
+          rows={3}
+          maxLength={500}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="เช่น มาตรงเวลา ทำงานเรียบร้อย อธิบายปัญหาชัดเจน"
+          className={`w-full rounded-xl border bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-4 ${okCls}`}
+        />
+      </Field>
+      {err && (
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
+          {err}
+        </p>
+      )}
+      <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
+        {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
+        ส่งรีวิว
+      </button>
+    </form>
+  );
+}

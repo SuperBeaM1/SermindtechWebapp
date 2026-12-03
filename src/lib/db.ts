@@ -1,0 +1,176 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+import type { TechnicianProfile } from "./technician";
+
+export type Role = "customer" | "technician";
+
+export type User = {
+  id: string;
+  phone: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+  technician?: TechnicianProfile;
+  createdAt: string;
+};
+
+export type OtpRecord = {
+  phone: string;
+  purpose: "register" | "login";
+  codeHash: string;
+  expiresAt: number;
+  attempts: number;
+  sentAt: number;
+  pending?: Pick<User, "firstName" | "lastName" | "role" | "technician">;
+};
+
+const BUCKET = "certificates";
+
+// Server-only client with the secret key (bypasses RLS). Never import this from client code.
+export const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+export class DuplicatePhoneError extends Error {}
+
+function must<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
+  if (res.error) throw new Error(`Supabase: ${res.error.message}`);
+  return res.data;
+}
+
+type UserRow = {
+  id: string;
+  phone: string;
+  first_name: string;
+  last_name: string;
+  role: Role;
+  created_at: string;
+};
+
+const toUser = (r: UserRow): User => ({
+  id: r.id,
+  phone: r.phone,
+  firstName: r.first_name,
+  lastName: r.last_name,
+  role: r.role,
+  createdAt: r.created_at,
+});
+
+export async function findUserByPhone(phone: string) {
+  const row = must(await supabase.from("app_users").select("*").eq("phone", phone).maybeSingle<UserRow>());
+  return row ? toUser(row) : undefined;
+}
+
+export async function findUserById(id: string) {
+  const row = must(
+    await supabase
+      .from("app_users")
+      .select("*, technician_profiles(*), certificates(name, issuer, year, created_at, uploads(id, name))")
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  if (!row) return undefined;
+  const user = toUser(row as UserRow);
+  const tp = row.technician_profiles;
+  if (tp) {
+    const certs = [...(row.certificates ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    user.technician = {
+      birthDate: tp.birth_date,
+      educationLevel: tp.education_level,
+      educationStatus: tp.education_status,
+      institution: tp.institution,
+      major: tp.major,
+      skills: tp.skills,
+      experienceYears: String(tp.experience_years),
+      serviceArea: tp.service_area,
+      bio: tp.bio,
+      certificates: certs.map((c) => ({
+        name: c.name,
+        issuer: c.issuer ?? "",
+        year: c.year ?? "",
+        ...(c.uploads ? { fileId: c.uploads.id, fileName: c.uploads.name } : {}),
+      })),
+    };
+  }
+  return user;
+}
+
+/** Creates the user, technician profile and certificates in one transaction. */
+export async function createUser(data: Omit<User, "id" | "createdAt">) {
+  const { data: id, error } = await supabase.rpc("register_user", {
+    p_phone: data.phone,
+    p_first_name: data.firstName,
+    p_last_name: data.lastName,
+    p_role: data.role,
+    p_technician: data.technician ?? null,
+  });
+  if (error?.code === "23505") throw new DuplicatePhoneError();
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return (await findUserById(id as string))!;
+}
+
+type OtpRow = {
+  phone: string;
+  purpose: OtpRecord["purpose"];
+  code_hash: string;
+  expires_at: string;
+  attempts: number;
+  sent_at: string;
+  pending: OtpRecord["pending"] | null;
+};
+
+export async function getOtp(phone: string): Promise<OtpRecord | undefined> {
+  const r = must(await supabase.from("otp_codes").select("*").eq("phone", phone).maybeSingle<OtpRow>());
+  if (!r) return undefined;
+  return {
+    phone: r.phone,
+    purpose: r.purpose,
+    codeHash: r.code_hash,
+    expiresAt: Date.parse(r.expires_at),
+    attempts: r.attempts,
+    sentAt: Date.parse(r.sent_at),
+    pending: r.pending ?? undefined,
+  };
+}
+
+export async function saveOtp(o: OtpRecord) {
+  must(
+    await supabase.from("otp_codes").upsert({
+      phone: o.phone,
+      purpose: o.purpose,
+      code_hash: o.codeHash,
+      expires_at: new Date(o.expiresAt).toISOString(),
+      attempts: o.attempts,
+      sent_at: new Date(o.sentAt).toISOString(),
+      pending: o.pending ?? null,
+    }),
+  );
+}
+
+export async function deleteOtp(phone: string) {
+  must(await supabase.from("otp_codes").delete().eq("phone", phone));
+}
+
+/** Stores a sign-up file in the private bucket. It stays unclaimed until registration. */
+export async function storeUpload(file: File, ext: string) {
+  const id = crypto.randomUUID();
+  const storagePath = `pending/${id}${ext}`;
+  const up = await supabase.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type });
+  if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
+  const name = file.name.slice(0, 120) || "certificate";
+  must(
+    await supabase.from("uploads").insert({
+      id,
+      name,
+      content_type: file.type,
+      size_bytes: file.size,
+      storage_path: storagePath,
+    }),
+  );
+  return { id, name };
+}
+
+export async function getUnclaimedUploads(ids: string[]) {
+  if (!ids.length) return [];
+  return must(await supabase.from("uploads").select("id, name").in("id", ids).is("owner_id", null)) ?? [];
+}

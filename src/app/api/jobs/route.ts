@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { createJob } from "@/lib/jobs-db";
+import { MAX_JOB_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, validateJob, type JobInput } from "@/lib/jobs";
+
+export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
+  if (user.role !== "customer") return NextResponse.json({ error: "เฉพาะบัญชีผู้ว่าจ้าง" }, { status: 403 });
+
+  const form = await req.formData().catch(() => null);
+  let raw: Record<string, unknown> = {};
+  try {
+    raw = JSON.parse(String(form?.get("data") ?? "{}"));
+  } catch {}
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const input: JobInput = {
+    mode: raw.mode === "express" ? "express" : "project",
+    category: str(raw.category),
+    title: str(raw.title),
+    description: str(raw.description),
+    area: str(raw.area),
+    addressDetail: str(raw.addressDetail),
+    lat: num(raw.lat),
+    lng: num(raw.lng),
+    budgetMin: str(raw.budgetMin),
+    budgetMax: str(raw.budgetMax),
+    neededBy: str(raw.neededBy),
+  };
+  const errors = validateJob(input);
+
+  const photos = (form?.getAll("photos") ?? []).filter((f): f is File => f instanceof File && f.size > 0);
+  if (photos.length > MAX_JOB_PHOTOS) errors.photos = `แนบรูปได้สูงสุด ${MAX_JOB_PHOTOS} รูป`;
+  else if (photos.some((f) => !PHOTO_TYPES.includes(f.type))) errors.photos = "รองรับเฉพาะ JPG, PNG, WEBP";
+  else if (photos.some((f) => f.size > MAX_PHOTO_BYTES)) errors.photos = "รูปละไม่เกิน 5 MB";
+
+  if (Object.keys(errors).length) return NextResponse.json({ error: "ข้อมูลไม่ครบ", errors }, { status: 400 });
+  const id = await createJob(user.id, input, photos);
+  return NextResponse.json({ id });
+}

@@ -1,0 +1,65 @@
+import "server-only";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { findUserById } from "./db";
+
+const SECRET = process.env.SESSION_SECRET ?? "dev-only-secret-change-me";
+export const SESSION_COOKIE = "smt_session";
+const SESSION_DAYS = 30;
+
+export const OTP_TTL_MS = 5 * 60 * 1000;
+export const OTP_RESEND_MS = 60 * 1000;
+export const OTP_MAX_ATTEMPTS = 5;
+// "mock" shows the code in the UI instead of sending an SMS. Set OTP_MODE=sms once a provider is wired up.
+export const OTP_MOCK = (process.env.OTP_MODE ?? "mock") === "mock";
+
+const sign = (value: string) => createHmac("sha256", SECRET).update(value).digest("base64url");
+
+export function generateOtp() {
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
+}
+
+export function hashOtp(phone: string, code: string) {
+  return sign(`otp:${phone}:${code}`);
+}
+
+export function safeEqual(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** Thai mobile: 10 digits starting 06/08/09. Accepts spaces, dashes, +66. */
+export function normalizePhone(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  let d = input.replace(/[\s-]/g, "");
+  if (d.startsWith("+66")) d = "0" + d.slice(3);
+  return /^0[689]\d{8}$/.test(d) ? d : null;
+}
+
+export async function createSession(userId: string) {
+  const exp = Date.now() + SESSION_DAYS * 86_400_000;
+  const payload = `${userId}.${exp}`;
+  (await cookies()).set(SESSION_COOKIE, `${payload}.${sign(payload)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DAYS * 86_400,
+  });
+}
+
+export async function destroySession() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function getCurrentUser() {
+  await connection(); // session expiry check reads the clock: render per request
+  const raw = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!raw) return null;
+  const [id, exp, sig] = raw.split(".");
+  if (!id || !exp || !sig) return null;
+  if (!safeEqual(sig, sign(`${id}.${exp}`)) || Number(exp) < Date.now()) return null;
+  return (await findUserById(id)) ?? null;
+}
