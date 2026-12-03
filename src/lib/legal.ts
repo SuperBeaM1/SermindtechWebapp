@@ -1,6 +1,6 @@
 /** Bump when the terms or privacy policy change; stored with each user's acceptance. */
-export const TERMS_VERSION = "2026-12-04";
-export const TERMS_UPDATED_TH = "4 ธันวาคม 2569";
+export const TERMS_VERSION = "2026-12-03.2";
+export const TERMS_UPDATED_TH = "3 ธันวาคม 2569";
 
 /** Shown on the legal pages. Fill in before public launch. */
 export const LEGAL_OPERATOR = "SermindTech";

@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     const role: Role = body.role === "technician" ? "technician" : "customer";
     if (!firstName || firstName.length > 60) return err("กรุณากรอกชื่อ", 400, "firstName");
     if (!lastName || lastName.length > 60) return err("กรุณากรอกนามสกุล", 400, "lastName");
+    if (existing?.closedAt) return err("บัญชีนี้ปิดแล้ว ข้อมูลจะถูกลบภายใน 90 วันหลังปิดบัญชี หลังจากนั้นสมัครใหม่ด้วยเบอร์นี้ได้", 409, "phone");
     if (existing) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409, "phone");
     if (body.acceptTerms !== true) return err("กรุณายอมรับข้อตกลงการใช้งานและนโยบายความเป็นส่วนตัว", 400, "terms");
     pending = { firstName, lastName, role, termsVersion: TERMS_VERSION };
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
     }
   } else if (!existing) {
     return err("ยังไม่พบเบอร์นี้ในระบบ กรุณาสมัครสมาชิกก่อน", 404, "phone");
+  } else if (existing.closedAt) {
+    return err("บัญชีนี้ปิดแล้ว ข้อมูลจะถูกลบภายใน 90 วันหลังปิดบัญชี หลังจากนั้นสมัครใหม่ด้วยเบอร์นี้ได้", 403, "phone");
   } else if (existing.bannedAt) {
     return err("บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแลระบบ", 403, "phone");
   }

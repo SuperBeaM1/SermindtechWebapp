@@ -70,6 +70,6 @@ export const getCurrentUser = cache(async () => {
   if (!id || !exp || !sig) return null;
   if (!safeEqual(sig, sign(`${id}.${exp}`)) || Number(exp) < Date.now()) return null;
   const user = await findUserById(id);
-  if (!user || user.bannedAt) return null;
+  if (!user || user.bannedAt || user.closedAt) return null;
   return user;
 });

@@ -23,7 +23,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
   const { id: raw } = await params;
   const id = raw === "me" ? viewer.id : raw;
   const tech = /^[0-9a-f-]{36}$/i.test(id) ? await findUserById(id) : null;
-  if (!tech || tech.role !== "technician" || !tech.technician) notFound();
+  if (!tech || tech.role !== "technician" || !tech.technician || tech.closedAt) notFound();
 
   const p = tech.technician;
   const isMe = viewer.id === tech.id;

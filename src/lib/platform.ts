@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
-import { PLATFORM_FEE_RATE, type DocType } from "./platform-shared";
+import { PLATFORM_FEE_RATE, type BankCode, type DocType } from "./platform-shared";
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -137,7 +137,14 @@ export type WalletSummary = {
   held: number;
   earnedTotal: number;
   entries: { jobId: string; title: string; amount: number; fee: number; status: Payment["status"]; date: string }[];
-  withdrawals: { id: string; amount: number; status: "requested" | "paid" | "rejected"; createdAt: string }[];
+  withdrawals: {
+    id: string;
+    amount: number;
+    status: "requested" | "paid" | "rejected";
+    createdAt: string;
+    bankCode: BankCode | null;
+    accountNumber: string | null;
+  }[];
 };
 
 export async function getWallet(technicianId: string): Promise<WalletSummary> {
@@ -150,7 +157,7 @@ export async function getWallet(technicianId: string): Promise<WalletSummary> {
       .limit(100),
     supabase
       .from("withdrawals")
-      .select("id, amount, status, created_at")
+      .select("id, amount, status, created_at, bank_code, account_number")
       .eq("technician_id", technicianId)
       .order("created_at", { ascending: false })
       .limit(50),
@@ -172,14 +179,58 @@ export async function getWallet(technicianId: string): Promise<WalletSummary> {
       status: x.status as Payment["status"],
       date: x.released_at ?? x.created_at,
     })),
-    withdrawals: w.map((x) => ({ id: x.id, amount: x.amount, status: x.status as "requested", createdAt: x.created_at })),
+    withdrawals: w.map((x) => ({
+      id: x.id,
+      amount: x.amount,
+      status: x.status as "requested",
+      createdAt: x.created_at,
+      bankCode: (x.bank_code ?? null) as BankCode | null,
+      accountNumber: (x.account_number ?? null) as string | null,
+    })),
   };
 }
 
+export type PayoutAccount = { bankCode: BankCode; accountNumber: string; accountName: string; updatedAt: string };
+
+export async function getPayoutAccount(technicianId: string): Promise<PayoutAccount | null> {
+  const r = check(
+    await supabase
+      .from("payout_accounts")
+      .select("bank_code, account_number, account_name, updated_at")
+      .eq("technician_id", technicianId)
+      .maybeSingle(),
+  );
+  return r
+    ? { bankCode: r.bank_code as BankCode, accountNumber: r.account_number, accountName: r.account_name, updatedAt: r.updated_at }
+    : null;
+}
+
+export async function savePayoutAccount(technicianId: string, p: { bankCode: BankCode; accountNumber: string; accountName: string }) {
+  check(
+    await supabase.from("payout_accounts").upsert({
+      technician_id: technicianId,
+      bank_code: p.bankCode,
+      account_number: p.accountNumber,
+      account_name: p.accountName,
+      updated_at: new Date().toISOString(),
+    }),
+  );
+}
+
+/** "ok", or why not: no payout account set, or not enough balance. */
 export async function requestWithdrawal(technicianId: string, amount: number) {
+  if (!(await getPayoutAccount(technicianId))) return "no_account" as const;
   const { data, error } = await supabase.rpc("request_withdrawal", { p_technician_id: technicianId, p_amount: amount });
   if (error) throw new Error(`Supabase: ${error.message}`);
-  return data === true;
+  return data === true ? ("ok" as const) : ("insufficient" as const);
+}
+
+/* ---------------- Account closure ---------------- */
+
+export async function closeAccount(userId: string) {
+  const { data, error } = await supabase.rpc("close_account", { p_user_id: userId });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return data as "ok" | "not_found" | "active_jobs" | "balance";
 }
 
 /* ---------------- Admin ---------------- */
@@ -238,15 +289,16 @@ export async function reviewVerification(id: string, approve: boolean, note: str
 export async function adminListUsers(q: string) {
   let query = supabase
     .from("app_users")
-    .select("id, phone, first_name, last_name, role, banned_at, created_at")
+    .select("id, phone, first_name, last_name, role, banned_at, closed_at, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   const term = q.replace(/[^0-9a-zA-Z฀-๿ ]/g, "").trim();
   if (term) query = query.or(`phone.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`);
   return (check(await query) ?? []).map((u) => ({
     id: u.id,
-    phone: u.phone,
+    phone: (u.phone ?? "") as string,
     name: `${u.first_name} ${u.last_name}`,
+    closedAt: u.closed_at as string | null,
     role: u.role as "customer" | "technician",
     bannedAt: u.banned_at as string | null,
     createdAt: u.created_at,
@@ -288,14 +340,21 @@ export async function adminListWithdrawals() {
   const rows = check(
     await supabase
       .from("withdrawals")
-      .select("id, amount, status, created_at, app_users(first_name, last_name, phone)")
+      .select("id, amount, status, created_at, bank_code, account_number, account_name, app_users(first_name, last_name, phone)")
       .eq("status", "requested")
       .order("created_at", { ascending: true })
       .limit(50),
   );
   return (rows ?? []).map((w) => {
     const u = w.app_users as unknown as { first_name: string; last_name: string; phone: string } | null;
-    return { id: w.id, amount: w.amount, createdAt: w.created_at, name: u ? `${u.first_name} ${u.last_name}` : "", phone: u?.phone ?? "" };
+    return {
+      id: w.id,
+      amount: w.amount,
+      createdAt: w.created_at,
+      name: u ? `${u.first_name} ${u.last_name}` : "",
+      phone: u?.phone ?? "",
+      bank: w.bank_code ? { code: w.bank_code as BankCode, number: w.account_number as string, name: w.account_name as string } : null,
+    };
   });
 }
 

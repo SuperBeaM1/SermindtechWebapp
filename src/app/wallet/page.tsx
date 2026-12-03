@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { WithdrawForm } from "@/components/WithdrawForm";
+import { PayoutAccountForm } from "@/components/PayoutAccountForm";
 import { getCurrentUser } from "@/lib/auth";
 import { baht, timeAgo } from "@/lib/jobs";
-import { getWallet } from "@/lib/platform";
-import { PLATFORM_FEE_RATE, WITHDRAW_STATUS } from "@/lib/platform-shared";
+import { getPayoutAccount, getWallet } from "@/lib/platform";
+import { BANKS, PLATFORM_FEE_RATE, WITHDRAW_STATUS, maskAccount } from "@/lib/platform-shared";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -13,13 +14,12 @@ export const instant = false;
 export const metadata = { title: "กระเป๋าเงิน | SermindTech" };
 
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
-const fmtPhone = (p: string) => `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`;
 
 export default async function WalletPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/dashboard");
-  const w = await getWallet(user.id);
+  const [w, payout] = await Promise.all([getWallet(user.id), getPayoutAccount(user.id)]);
 
   return (
     <div className="min-h-dvh">
@@ -78,11 +78,23 @@ export default async function WalletPage() {
 
           <aside className="space-y-6">
             <section className={card}>
+              <h2 className="mb-3 font-semibold text-foreground">บัญชีรับเงิน</h2>
+              <PayoutAccountForm
+                saved={
+                  payout
+                    ? { bankCode: payout.bankCode, accountMasked: maskAccount(payout.accountNumber), accountName: payout.accountName }
+                    : null
+                }
+              />
+            </section>
+            <section className={card}>
               <h2 className="font-semibold text-foreground">ถอนเงิน</h2>
               <p className="mb-4 mt-1 text-sm text-muted-foreground">
-                โอนเข้าพร้อมเพย์เบอร์ {fmtPhone(user.phone)} หลังทีมงานอนุมัติ
+                {payout
+                  ? `โอนเข้า${BANKS[payout.bankCode]} ${maskAccount(payout.accountNumber)} หลังทีมงานอนุมัติ`
+                  : "ตั้งค่าบัญชีรับเงินด้านบนก่อนถอน"}
               </p>
-              <WithdrawForm available={w.available} />
+              <WithdrawForm available={payout ? w.available : 0} />
             </section>
             <section className={card}>
               <h2 className="font-semibold text-foreground">ประวัติการถอน</h2>
@@ -96,7 +108,10 @@ export default async function WalletPage() {
                       <li key={x.id} className="flex items-center justify-between gap-2">
                         <div>
                           <p className="font-semibold tabular-nums text-foreground">{baht(x.amount)}</p>
-                          <p className="text-xs text-muted-foreground">{timeAgo(x.createdAt)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {timeAgo(x.createdAt)}
+                            {x.bankCode && x.accountNumber && ` · ${BANKS[x.bankCode]} ${maskAccount(x.accountNumber)}`}
+                          </p>
                         </div>
                         <StatusBadge label={st.label} tone={st.tone} />
                       </li>

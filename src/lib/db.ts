@@ -14,6 +14,7 @@ export type User = {
   /** Set when an admin approved the technician's ID document. */
   verifiedAt?: string | null;
   bannedAt?: string | null;
+  closedAt?: string | null;
   createdAt: string;
 };
 
@@ -43,21 +44,23 @@ function must<T>(res: { data: T; error: { message: string; code?: string } | nul
 
 type UserRow = {
   id: string;
-  phone: string;
+  phone: string | null;
   first_name: string;
   last_name: string;
   role: Role;
   banned_at?: string | null;
+  closed_at?: string | null;
   created_at: string;
 };
 
 const toUser = (r: UserRow): User => ({
   id: r.id,
-  phone: r.phone,
+  phone: r.phone ?? "",
   firstName: r.first_name,
   lastName: r.last_name,
   role: r.role,
   bannedAt: r.banned_at ?? null,
+  closedAt: r.closed_at ?? null,
   createdAt: r.created_at,
 });
 

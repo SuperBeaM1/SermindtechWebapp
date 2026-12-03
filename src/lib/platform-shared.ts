@@ -41,3 +41,38 @@ export function validateName(first: unknown, last: unknown) {
   if (!ok(last)) e.lastName = `กรอกนามสกุล (ไม่เกิน ${NAME_MAX} ตัวอักษร)`;
   return e;
 }
+
+/** Thai banks for technician payouts (code: display name). */
+export const BANKS = {
+  BBL: "ธนาคารกรุงเทพ",
+  KBANK: "ธนาคารกสิกรไทย",
+  KTB: "ธนาคารกรุงไทย",
+  SCB: "ธนาคารไทยพาณิชย์",
+  BAY: "ธนาคารกรุงศรีอยุธยา",
+  TTB: "ธนาคารทหารไทยธนชาต",
+  GSB: "ธนาคารออมสิน",
+  BAAC: "ธ.ก.ส.",
+  GHB: "ธนาคารอาคารสงเคราะห์",
+  UOB: "ธนาคารยูโอบี",
+  CIMB: "ธนาคารซีไอเอ็มบี ไทย",
+  KKP: "ธนาคารเกียรตินาคินภัทร",
+  LHB: "ธนาคารแลนด์ แอนด์ เฮ้าส์",
+  TISCO: "ธนาคารทิสโก้",
+  ISBT: "ธนาคารอิสลามแห่งประเทศไทย",
+} as const;
+export type BankCode = keyof typeof BANKS;
+
+export type PayoutInput = { bankCode: string; accountNumber: string; accountName: string };
+export const cleanAccountNumber = (v: string) => v.replace(/[\s-]/g, "");
+
+export function validatePayout(p: PayoutInput) {
+  const e: Partial<Record<keyof PayoutInput, string>> = {};
+  if (!(p.bankCode in BANKS)) e.bankCode = "เลือกธนาคาร";
+  if (!/^[0-9]{10,15}$/.test(cleanAccountNumber(p.accountNumber))) e.accountNumber = "เลขบัญชีเป็นตัวเลข 10–15 หลัก";
+  const n = p.accountName.trim().length;
+  if (n < 2 || n > 100) e.accountName = "กรอกชื่อบัญชีตามสมุดบัญชี";
+  return e;
+}
+
+/** Shows only the last 4 digits, e.g. xxx-x-x1234. */
+export const maskAccount = (n: string) => `xxx-x-x${n.slice(-4)}`;

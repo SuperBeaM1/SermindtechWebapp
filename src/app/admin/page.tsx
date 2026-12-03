@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
-import { DOC_TYPES } from "@/lib/platform-shared";
+import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -161,7 +161,16 @@ async function Withdrawals() {
           <div>
             <p className="text-xl font-bold tabular-nums text-foreground">{baht(w.amount)}</p>
             <p className="text-sm text-muted-foreground">
-              {w.name} · พร้อมเพย์ {fmtPhone(w.phone)} · {timeAgo(w.createdAt)}
+              {w.bank ? (
+                <>
+                  {BANKS[w.bank.code] ?? w.bank.code} ·{" "}
+                  <span className="font-semibold tabular-nums text-foreground">{w.bank.number}</span> · ชื่อบัญชี {w.bank.name}
+                </>
+              ) : (
+                <>พร้อมเพย์ {fmtPhone(w.phone)}</>
+              )}
+              <br />
+              {w.name} · {timeAgo(w.createdAt)}
             </p>
           </div>
           <div className="flex gap-2">
@@ -222,10 +231,11 @@ async function Users({ q, meId }: { q: string; meId: string }) {
                   </span>
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {fmtPhone(u.phone)} · สมัคร {timeAgo(u.createdAt)}
+                  {u.phone ? fmtPhone(u.phone) : "ลบข้อมูลแล้ว"} · สมัคร {timeAgo(u.createdAt)}
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                {u.closedAt && <StatusBadge label="ปิดบัญชีแล้ว" tone="bg-slate-200 text-slate-700" />}
                 {u.bannedAt && <StatusBadge label="ถูกระงับ" tone="bg-red-100 text-red-800" />}
                 {u.id !== meId &&
                   (u.bannedAt ? (

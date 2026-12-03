@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
+import { CloseAccountForm } from "@/components/CloseAccountForm";
 import { AppHeader } from "@/components/AppHeader";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -29,7 +30,7 @@ export default async function AccountPage() {
           <h2 className="font-semibold text-foreground">เบอร์มือถือ</h2>
           <p className="mt-2 text-lg font-medium tabular-nums text-foreground">{fmtPhone(user.phone)}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            ใช้เข้าสู่ระบบด้วย OTP{user.role === "technician" ? " และรับเงินถอนผ่านพร้อมเพย์" : ""} · เปลี่ยนเบอร์ไม่ได้ในตอนนี้
+            ใช้เข้าสู่ระบบด้วย OTP · เปลี่ยนเบอร์ไม่ได้ในตอนนี้
           </p>
         </section>
         {user.role === "technician" && (
@@ -41,6 +42,24 @@ export default async function AccountPage() {
             </Link>
           </section>
         )}
+        <section className="rounded-2xl border border-red-200 bg-card p-5 shadow-sm sm:p-6" aria-labelledby="close-title">
+          <h2 id="close-title" className="font-semibold text-destructive">
+            ปิดบัญชี
+          </h2>
+          <ul className="mb-4 mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>ต้องไม่มีงานที่กำลังดำเนินการ{user.role === "technician" ? " และถอนเงินในกระเป๋าออกหมดแล้ว" : ""}</li>
+            <li>งานที่ยังเปิดรับจะถูกยกเลิก และข้อเสนอที่รอลูกค้าเลือกจะถูกถอน</li>
+            <li>
+              เข้าสู่ระบบไม่ได้ทันที ข้อมูลส่วนตัว ไฟล์ และรูปจะถูกลบภายใน 90 วัน ส่วนประวัติการเงินเก็บไว้ตามกฎหมายโดยไม่ระบุชื่อ (
+              <Link href="/privacy" className="font-semibold text-primary hover:underline">
+                นโยบายความเป็นส่วนตัว
+              </Link>
+              )
+            </li>
+            <li>ยกเลิกการปิดบัญชีไม่ได้</li>
+          </ul>
+          <CloseAccountForm />
+        </section>
       </main>
     </div>
   );
