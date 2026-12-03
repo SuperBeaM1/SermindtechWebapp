@@ -5,6 +5,19 @@ import { EmptyState, JobCard } from "@/components/JobCard";
 import { getCurrentUser } from "@/lib/auth";
 import { listOpenJobs, listTechnicianOffers } from "@/lib/jobs-db";
 import { baht } from "@/lib/jobs";
+import { distanceKm } from "@/lib/platform-shared";
+import { RadarControl } from "@/components/RadarControl";
+
+const RADII = [5, 10, 25, 50];
+type Origin = { lat: number; lng: number; km: number } | null;
+
+function parseOrigin(lat?: string, lng?: string, km?: string): Origin {
+  const a = Number(lat);
+  const b = Number(lng);
+  if (!lat || !lng || !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  const k = Number(km);
+  return { lat: a, lng: b, km: RADII.includes(k) ? k : 10 };
+}
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -17,11 +30,12 @@ const OFFER_STATUS = {
   rejected: { label: "ไม่ได้รับเลือก", tone: "bg-slate-200 text-slate-700" },
 } as const;
 
-export default async function BoardPage({ searchParams }: { searchParams: Promise<{ tab?: string; all?: string }> }) {
+export default async function BoardPage({ searchParams }: { searchParams: Promise<{ tab?: string; all?: string; lat?: string; lng?: string; km?: string }> }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/jobs");
-  const { tab, all } = await searchParams;
+  const { tab, all, lat, lng, km } = await searchParams;
+  const origin = parseOrigin(lat, lng, km);
   const mine = tab === "mine";
   const skills = user.technician?.skills ?? [];
   const showAll = all === "1" || skills.length === 0;
@@ -45,16 +59,37 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           </Link>
         </nav>
 
-        {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs technicianId={user.id} skills={skills} showAll={showAll} />}
+        {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs technicianId={user.id} skills={skills} showAll={showAll} origin={origin} />}
       </main>
     </div>
   );
 }
 
-async function OpenJobs({ technicianId, skills, showAll }: { technicianId: string; skills: string[]; showAll: boolean }) {
-  const jobs = await listOpenJobs(technicianId, showAll ? undefined : skills);
+async function OpenJobs({
+  technicianId,
+  skills,
+  showAll,
+  origin,
+}: {
+  technicianId: string;
+  skills: string[];
+  showAll: boolean;
+  origin: Origin;
+}) {
+  const all = (await listOpenJobs(technicianId, showAll ? undefined : skills)).map((j) => ({
+    ...j,
+    distance: origin && j.lat !== null && j.lng !== null ? distanceKm(origin, { lat: j.lat, lng: j.lng }) : null,
+  }));
+  // With a location: jobs inside the radius sorted by distance, then jobs without a pin.
+  const jobs = origin
+    ? [
+        ...all.filter((j) => j.distance !== null && j.distance <= origin.km).sort((a, b) => a.distance! - b.distance!),
+        ...all.filter((j) => j.distance === null),
+      ]
+    : all;
   return (
     <>
+      <RadarControl active={!!origin} km={origin?.km ?? 10} />
       {skills.length > 0 && (
         <p className="mt-5 text-sm text-muted-foreground">
           {showAll ? "แสดงงานทุกประเภท · " : `แสดงเฉพาะงานที่ตรงกับทักษะของคุณ (${skills.join(", ")}) · `}
@@ -74,11 +109,18 @@ async function OpenJobs({ technicianId, skills, showAll }: { technicianId: strin
               key={j.id}
               job={j}
               extra={
-                j.myOffer && (
-                  <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
-                    คุณเสนอไว้ <span className="font-semibold text-foreground">{baht(j.myOffer.price)}</span>
-                  </p>
-                )
+                <>
+                  {origin && (
+                    <p className="mt-2 text-sm font-semibold text-primary">
+                      {j.distance !== null ? `ห่าง ${j.distance < 1 ? "<1" : j.distance.toFixed(1)} กม.` : "ไม่ระบุตำแหน่ง"}
+                    </p>
+                  )}
+                  {j.myOffer && (
+                    <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
+                      คุณเสนอไว้ <span className="font-semibold text-foreground">{baht(j.myOffer.price)}</span>
+                    </p>
+                  )}
+                </>
               }
             />
           ))}

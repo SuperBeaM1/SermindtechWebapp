@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Award, BadgeCheck, Briefcase, Cake, Clock, GraduationCap, MapPin, School } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { findUserById } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -49,6 +50,11 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
               <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
                 {tech.firstName} {tech.lastName}
               </h1>
+              {tech.verifiedAt && (
+                <p className="mt-2">
+                  <VerifiedBadge size="md" />
+                </p>
+              )}
               <p className="mt-2">
                 <RatingSummary rating={rating} />
               </p>

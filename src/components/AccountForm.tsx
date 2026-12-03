@@ -1,0 +1,76 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CheckCircle2, Loader2 } from "lucide-react";
+import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
+import { NAME_MAX, validateName } from "@/lib/platform-shared";
+
+export function AccountForm({ firstName, lastName }: { firstName: string; lastName: string }) {
+  const router = useRouter();
+  const [v, setV] = useState({ firstName, lastName });
+  const [errors, setErrors] = useState<{ firstName?: string; lastName?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  return (
+    <form
+      noValidate
+      className="space-y-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const errs = validateName(v.firstName, v.lastName);
+        setErrors(errs);
+        if (Object.keys(errs).length) return;
+        setBusy(true);
+        const res = await fetch("/api/account", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(v),
+        }).catch(() => null);
+        const data = await res?.json().catch(() => ({}));
+        setBusy(false);
+        if (!res?.ok) {
+          if (data?.errors) setErrors(data.errors);
+          return setMsg({ ok: false, text: data?.error ?? "บันทึกไม่สำเร็จ" });
+        }
+        setMsg({ ok: true, text: "บันทึกแล้ว" });
+        router.refresh();
+      }}
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        {(["firstName", "lastName"] as const).map((k) => (
+          <Field key={k} id={k} label={k === "firstName" ? "ชื่อ" : "นามสกุล"} error={errors[k]}>
+            <input
+              id={k}
+              autoComplete={k === "firstName" ? "given-name" : "family-name"}
+              maxLength={NAME_MAX}
+              value={v[k]}
+              onChange={(e) => {
+                setV({ ...v, [k]: e.target.value });
+                setMsg(null);
+                if (errors[k]) setErrors({ ...errors, [k]: undefined });
+              }}
+              aria-invalid={!!errors[k]}
+              className={`${inputCls} ${errors[k] ? badCls : okCls}`}
+            />
+          </Field>
+        ))}
+      </div>
+      {msg && (
+        <p role={msg.ok ? "status" : "alert"} className={`flex items-center gap-2 text-sm ${msg.ok ? "text-emerald-700" : "text-destructive"}`}>
+          {msg.ok && <CheckCircle2 className="size-4" aria-hidden />}
+          {msg.text}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={busy}
+        className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+      >
+        {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
+        บันทึก
+      </button>
+    </form>
+  );
+}

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
+import { NotificationBell } from "@/components/NotificationBell";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { getCurrentUser } from "@/lib/auth";
 import { ageFrom, type TechnicianProfile } from "@/lib/technician";
 import { getRatings, listTechnicianReviews, type Rating, type Review } from "@/lib/jobs-db";
@@ -23,13 +25,23 @@ const menus = {
   ],
   technician: [
     { icon: Radar, title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
-    { icon: Wallet, title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน" },
+    { icon: Wallet, title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
     { icon: FolderKanban, title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
-    { icon: IdCard, title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร" },
+    { icon: IdCard, title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร", href: "/verify" },
   ],
 };
 
-function TechnicianProfileCard({ p, rating, reviews }: { p: TechnicianProfile; rating: Rating; reviews: Review[] }) {
+function TechnicianProfileCard({
+  p,
+  rating,
+  reviews,
+  verified,
+}: {
+  p: TechnicianProfile;
+  rating: Rating;
+  reviews: Review[];
+  verified: boolean;
+}) {
   const rows = [
     { icon: Cake, label: "อายุ", value: `${ageFrom(p.birthDate)} ปี` },
     { icon: GraduationCap, label: "การศึกษา", value: `${p.educationLevel} ${p.major} (${p.educationStatus})` },
@@ -52,6 +64,11 @@ function TechnicianProfileCard({ p, rating, reviews }: { p: TechnicianProfile; r
       </div>
       <p className="mt-1">
         <RatingSummary rating={rating} />
+        {verified && (
+          <span className="ml-2 align-middle">
+            <VerifiedBadge />
+          </span>
+        )}
       </p>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">
         {rows.map(({ icon: Icon, label, value }) => (
@@ -136,7 +153,10 @@ export default async function Dashboard() {
       <header className="ink-bg text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-8">
           <Logo dark />
-          <LogoutButton />
+          <div className="flex items-center gap-1">
+            <NotificationBell userId={user.id} />
+            <LogoutButton />
+          </div>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-8">
           <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 ring-1 ring-white/15">
@@ -197,6 +217,7 @@ export default async function Dashboard() {
             p={user.technician}
             rating={ratings.get(user.id) ?? { avg: 0, count: 0 }}
             reviews={reviews}
+            verified={!!user.verifiedAt}
           />
         )}
       </main>

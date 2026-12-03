@@ -40,6 +40,8 @@ export async function POST(req: Request) {
     }
   } else if (!existing) {
     return err("ยังไม่พบเบอร์นี้ในระบบ กรุณาสมัครสมาชิกก่อน", 404, "phone");
+  } else if (existing.bannedAt) {
+    return err("บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแลระบบ", 403, "phone");
   }
 
   const prev = await getOtp(phone);

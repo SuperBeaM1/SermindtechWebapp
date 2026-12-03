@@ -11,6 +11,9 @@ export type User = {
   lastName: string;
   role: Role;
   technician?: TechnicianProfile;
+  /** Set when an admin approved the technician's ID document. */
+  verifiedAt?: string | null;
+  bannedAt?: string | null;
   createdAt: string;
 };
 
@@ -44,6 +47,7 @@ type UserRow = {
   first_name: string;
   last_name: string;
   role: Role;
+  banned_at?: string | null;
   created_at: string;
 };
 
@@ -53,6 +57,7 @@ const toUser = (r: UserRow): User => ({
   firstName: r.first_name,
   lastName: r.last_name,
   role: r.role,
+  bannedAt: r.banned_at ?? null,
   createdAt: r.created_at,
 });
 
@@ -73,6 +78,7 @@ export async function findUserById(id: string) {
   const user = toUser(row as UserRow);
   const tp = row.technician_profiles;
   if (tp) {
+    user.verifiedAt = tp.verified_at ?? null;
     const certs = [...(row.certificates ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
     user.technician = {
       birthDate: tp.birth_date,
@@ -179,4 +185,8 @@ export async function getUnclaimedUploads(ids: string[]) {
 export async function updateTechnicianProfile(userId: string, profile: TechnicianProfile) {
   const { error } = await supabase.rpc("update_technician_profile", { p_user_id: userId, p_technician: profile });
   if (error) throw new Error(`Supabase: ${error.message}`);
+}
+
+export async function updateAccountName(userId: string, firstName: string, lastName: string) {
+  must(await supabase.from("app_users").update({ first_name: firstName, last_name: lastName }).eq("id", userId));
 }

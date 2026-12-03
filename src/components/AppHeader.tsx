@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { LogoutButton } from "./LogoutButton";
+import { NotificationBell } from "./NotificationBell";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import type { Role } from "@/lib/db";
 
 const NAV: Record<Role, { href: string; label: string }[]> = {
@@ -8,27 +10,36 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
     { href: "/dashboard", label: "หน้าหลัก" },
     { href: "/jobs", label: "งานของฉัน" },
     { href: "/jobs/new", label: "สร้างงาน" },
+    { href: "/account", label: "บัญชี" },
   ],
   technician: [
     { href: "/dashboard", label: "หน้าหลัก" },
     { href: "/board", label: "เรดาร์รับงาน" },
     { href: "/board?tab=mine", label: "ข้อเสนอของฉัน" },
     { href: "/technicians/me", label: "พอร์ตโฟลิโอ" },
+    { href: "/wallet", label: "กระเป๋าเงิน" },
+    { href: "/verify", label: "ยืนยันตัวตน" },
+    { href: "/account", label: "บัญชี" },
   ],
 };
 
-export function AppHeader({ role }: { role: Role }) {
+export async function AppHeader({ role }: { role: Role }) {
+  const user = await getCurrentUser();
+  const nav = isAdmin(user) ? [...NAV[role], { href: "/admin", label: "แอดมิน" }] : NAV[role];
   return (
     <header className="ink-bg text-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
         <Link href="/dashboard" className="rounded-lg focus-visible:outline-2 focus-visible:outline-cyan-300">
           <Logo dark />
         </Link>
-        <LogoutButton />
+        <div className="flex items-center gap-1">
+          {user && <NotificationBell userId={user.id} />}
+          <LogoutButton />
+        </div>
       </div>
       <nav aria-label="เมนูหลัก" className="mx-auto max-w-5xl overflow-x-auto px-2 sm:px-6">
         <ul className="flex gap-1 pb-2">
-          {NAV[role].map((n) => (
+          {nav.map((n) => (
             <li key={n.href}>
               <Link
                 href={n.href}

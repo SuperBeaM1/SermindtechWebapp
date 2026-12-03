@@ -5,9 +5,9 @@ import { useState } from "react";
 import { Loader2, Send, Star } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 
-async function post(url: string, body?: unknown) {
+async function post(url: string, body?: unknown, method = "POST") {
   const res = await fetch(url, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -18,10 +18,23 @@ async function post(url: string, body?: unknown) {
 const primaryBtn =
   "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
-export function OfferForm({ jobId, budgetMin, budgetMax }: { jobId: string; budgetMin: number; budgetMax: number }) {
+export function OfferForm({
+  jobId,
+  budgetMin,
+  budgetMax,
+  initial,
+  onDone,
+}: {
+  jobId: string;
+  budgetMin: number;
+  budgetMax: number;
+  /** When set, the form edits an existing offer (PATCH). */
+  initial?: { price: number; message: string };
+  onDone?: () => void;
+}) {
   const router = useRouter();
-  const [price, setPrice] = useState("");
-  const [message, setMessage] = useState("");
+  const [price, setPrice] = useState(initial ? String(initial.price) : "");
+  const [message, setMessage] = useState(initial?.message ?? "");
   const [err, setErr] = useState<{ field?: string; msg: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,9 +47,10 @@ export function OfferForm({ jobId, budgetMin, budgetMax }: { jobId: string; budg
         const n = Number(price);
         if (!Number.isInteger(n) || n <= 0) return setErr({ field: "price", msg: "กรอกราคาเป็นจำนวนเต็ม (บาท)" });
         setBusy(true);
-        const r = await post(`/api/jobs/${jobId}/offers`, { price: n, message });
+        const r = await post(`/api/jobs/${jobId}/offers`, { price: n, message }, initial ? "PATCH" : "POST");
         setBusy(false);
         if (!r.ok) return setErr({ field: r.field, msg: r.error ?? "ส่งไม่สำเร็จ" });
+        onDone?.();
         router.refresh();
       }}
     >
@@ -78,7 +92,7 @@ export function OfferForm({ jobId, budgetMin, budgetMax }: { jobId: string; budg
       )}
       <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
-        ส่งข้อเสนอ
+        {initial ? "บันทึกข้อเสนอ" : "ส่งข้อเสนอ"}
       </button>
     </form>
   );
@@ -215,5 +229,65 @@ export function ReviewForm({ jobId, techName }: { jobId: string; techName: strin
         ส่งรีวิว
       </button>
     </form>
+  );
+}
+
+export function MyOfferPanel({
+  jobId,
+  budgetMin,
+  budgetMax,
+  price,
+  message,
+}: {
+  jobId: string;
+  budgetMin: number;
+  budgetMax: number;
+  price: number;
+  message: string;
+}) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (editing)
+    return (
+      <div className="space-y-3">
+        <OfferForm jobId={jobId} budgetMin={budgetMin} budgetMax={budgetMax} initial={{ price, message }} onDone={() => setEditing(false)} />
+        <button type="button" onClick={() => setEditing(false)} className="w-full cursor-pointer text-sm font-semibold text-muted-foreground hover:text-foreground">
+          ยกเลิกการแก้ไข
+        </button>
+      </div>
+    );
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        แก้ไขข้อเสนอ
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          if (!confirm("ถอนข้อเสนอนี้? ลูกค้าจะไม่เห็นข้อเสนอของคุณอีก")) return;
+          setBusy(true);
+          const r = await post(`/api/jobs/${jobId}/offers`, undefined, "DELETE");
+          setBusy(false);
+          if (!r.ok) return setErr(r.error ?? "ถอนไม่สำเร็จ");
+          router.refresh();
+        }}
+        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-destructive hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-destructive disabled:opacity-60"
+      >
+        {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        ถอนข้อเสนอ
+      </button>
+      {err && (
+        <p role="alert" className="w-full text-sm text-destructive">
+          {err}
+        </p>
+      )}
+    </div>
   );
 }

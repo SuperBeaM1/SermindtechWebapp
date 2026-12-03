@@ -1,5 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
+import { notify } from "./platform";
 import type { JobInput, JobMode, JobStatus } from "./jobs";
 
 const PHOTO_BUCKET = "job-photos";
@@ -38,6 +39,7 @@ export type Offer = {
     educationLevel: string | null;
     certCount: number;
     rating: Rating;
+    verified: boolean;
   };
 };
 
@@ -221,7 +223,7 @@ export async function listOffers(jobId: string): Promise<Offer[]> {
     await supabase
       .from("job_offers")
       .select(
-        "id, price, message, status, created_at, tech:app_users!job_offers_technician_id_fkey(id, first_name, last_name, phone, technician_profiles(skills, experience_years, education_level), certificates(count))",
+        "id, price, message, status, created_at, tech:app_users!job_offers_technician_id_fkey(id, first_name, last_name, phone, technician_profiles(skills, experience_years, education_level, verified_at), certificates(count))",
       )
       .eq("job_id", jobId)
       .order("price", { ascending: true }),
@@ -234,7 +236,7 @@ export async function listOffers(jobId: string): Promise<Offer[]> {
       first_name: string;
       last_name: string;
       phone: string;
-      technician_profiles: { skills: string[]; experience_years: number; education_level: string } | null;
+      technician_profiles: { skills: string[]; experience_years: number; education_level: string; verified_at: string | null } | null;
       certificates: { count: number }[];
     };
     return {
@@ -252,6 +254,7 @@ export async function listOffers(jobId: string): Promise<Offer[]> {
         educationLevel: t.technician_profiles?.education_level ?? null,
         certCount: t.certificates?.[0]?.count ?? 0,
         rating: ratings.get(t.id) ?? { avg: 0, count: 0 },
+        verified: !!t.technician_profiles?.verified_at,
       },
     };
   });
@@ -272,7 +275,7 @@ export class OfferError extends Error {}
 
 export async function createOffer(jobId: string, technicianId: string, price: number, message: string) {
   if (!isId(jobId)) throw new OfferError("ไม่พบงานนี้");
-  const job = check(await supabase.from("jobs").select("status").eq("id", jobId).maybeSingle());
+  const job = check(await supabase.from("jobs").select("status, customer_id, title").eq("id", jobId).maybeSingle());
   if (!job) throw new OfferError("ไม่พบงานนี้");
   if (job.status !== "open") throw new OfferError("งานนี้ปิดรับข้อเสนอแล้ว");
   const res = await supabase
@@ -280,19 +283,76 @@ export async function createOffer(jobId: string, technicianId: string, price: nu
     .insert({ job_id: jobId, technician_id: technicianId, price, message: message.trim() });
   if (res.error?.code === "23505") throw new OfferError("คุณเสนอราคางานนี้ไปแล้ว");
   check(res);
+  await notify(job.customer_id, "มีช่างเสนอราคาใหม่", `${job.title} · ${price.toLocaleString("th-TH")} บาท`, `/jobs/${jobId}`);
+}
+
+/** Technician changes their own pending offer while the job is still open. */
+export async function updateOffer(jobId: string, technicianId: string, price: number, message: string) {
+  if (!isId(jobId)) throw new OfferError("ไม่พบงานนี้");
+  const job = check(await supabase.from("jobs").select("status").eq("id", jobId).maybeSingle());
+  if (!job || job.status !== "open") throw new OfferError("งานนี้ปิดรับข้อเสนอแล้ว");
+  const rows = check(
+    await supabase
+      .from("job_offers")
+      .update({ price, message: message.trim() })
+      .eq("job_id", jobId)
+      .eq("technician_id", technicianId)
+      .eq("status", "pending")
+      .select("id"),
+  );
+  if (!rows?.length) throw new OfferError("ไม่พบข้อเสนอที่แก้ไขได้");
+}
+
+/** Technician withdraws their own pending offer while the job is still open. */
+export async function withdrawOffer(jobId: string, technicianId: string) {
+  if (!isId(jobId)) throw new OfferError("ไม่พบงานนี้");
+  const job = check(await supabase.from("jobs").select("status").eq("id", jobId).maybeSingle());
+  if (!job || job.status !== "open") throw new OfferError("งานนี้ปิดรับข้อเสนอแล้ว");
+  const rows = check(
+    await supabase
+      .from("job_offers")
+      .delete()
+      .eq("job_id", jobId)
+      .eq("technician_id", technicianId)
+      .eq("status", "pending")
+      .select("id"),
+  );
+  if (!rows?.length) throw new OfferError("ไม่พบข้อเสนอที่ถอนได้");
 }
 
 export async function acceptOffer(offerId: string, customerId: string) {
   if (!isId(offerId)) return false;
   const { data, error } = await supabase.rpc("accept_offer", { p_offer_id: offerId, p_customer_id: customerId });
   if (error) throw new Error(`Supabase: ${error.message}`);
-  return data === true;
+  if (data !== true) return false;
+  const offer = check(await supabase.from("job_offers").select("job_id, jobs(title)").eq("id", offerId).maybeSingle());
+  if (offer) {
+    const title = (offer.jobs as unknown as { title: string } | null)?.title ?? "";
+    const all = check(await supabase.from("job_offers").select("technician_id, status").eq("job_id", offer.job_id)) ?? [];
+    await Promise.all(
+      all.map((o) =>
+        o.status === "accepted"
+          ? notify(o.technician_id, "คุณได้รับเลือกให้ทำงาน", `${title} · รอลูกค้าชำระเงินเข้าระบบ`, `/jobs/${offer.job_id}`)
+          : notify(o.technician_id, "ลูกค้าเลือกช่างคนอื่นแล้ว", title, `/jobs/${offer.job_id}`),
+      ),
+    );
+  }
+  return true;
 }
 
 /** Customer moves their own job: open -> cancelled, assigned -> completed. */
 export async function updateJobStatus(jobId: string, customerId: string, to: "cancelled" | "completed") {
   if (!isId(jobId)) return false;
-  const from = to === "cancelled" ? "open" : "assigned";
+  if (to === "completed") {
+    const { data, error } = await supabase.rpc("complete_job", { p_job_id: jobId, p_customer_id: customerId });
+    if (error) throw new Error(`Supabase: ${error.message}`);
+    if (data !== true) return false;
+    const job = check(await supabase.from("jobs").select("title, assigned_technician_id").eq("id", jobId).maybeSingle());
+    if (job?.assigned_technician_id)
+      await notify(job.assigned_technician_id, "งานเสร็จแล้ว เงินเข้ากระเป๋า", job.title, "/wallet");
+    return true;
+  }
+  const from = "open";
   const rows = check(
     await supabase
       .from("jobs")
@@ -358,6 +418,7 @@ export async function createReview(jobId: string, customerId: string, rating: nu
   });
   if (res.error?.code === "23505") throw new ReviewError("คุณรีวิวงานนี้ไปแล้ว");
   check(res);
+  await notify(job.assigned_technician_id, `ลูกค้าให้ ${rating} ดาว`, comment.trim().slice(0, 120), "/technicians/me");
 }
 
 export type PortfolioJob = {
@@ -429,5 +490,8 @@ export async function sendMessage(jobId: string, senderId: string, body: string)
       .select("id, sender_id, body, created_at")
       .single(),
   )!;
+  const job = check(await supabase.from("jobs").select("customer_id, assigned_technician_id, title").eq("id", jobId).maybeSingle());
+  const to = job && (senderId === job.customer_id ? job.assigned_technician_id : job.customer_id);
+  if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
   return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at };
 }

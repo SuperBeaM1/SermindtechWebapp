@@ -1,0 +1,328 @@
+import "server-only";
+import { supabase } from "./db";
+import { feeOf, type DocType } from "./platform-shared";
+
+function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
+  if (res.error) throw new Error(`Supabase: ${res.error.message}`);
+  return res.data;
+}
+export const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+
+/* ---------------- Notifications ---------------- */
+
+export type Notification = { id: string; title: string; body: string; href: string; readAt: string | null; createdAt: string };
+
+/** Best effort: a failed notification never breaks the action that triggered it. */
+export async function notify(userId: string, title: string, body = "", href = "", opts?: { dedupeUnread?: boolean }) {
+  try {
+    if (opts?.dedupeUnread && href) {
+      const dup = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("href", href)
+        .eq("title", title)
+        .is("read_at", null);
+      if ((dup.count ?? 0) > 0) return;
+    }
+    await supabase.from("notifications").insert({ user_id: userId, title: title.slice(0, 120), body: body.slice(0, 300), href });
+  } catch (e) {
+    console.error("notify failed", e);
+  }
+}
+
+export async function unreadCount(userId: string) {
+  const r = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .is("read_at", null);
+  return r.count ?? 0;
+}
+
+export async function listNotifications(userId: string): Promise<Notification[]> {
+  const rows = check(
+    await supabase
+      .from("notifications")
+      .select("id, title, body, href, read_at, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  );
+  return (rows ?? []).map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, readAt: n.read_at, createdAt: n.created_at }));
+}
+
+export async function markAllRead(userId: string) {
+  check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null));
+}
+
+/* ---------------- Verification ---------------- */
+
+export type VerificationRequest = {
+  id: string;
+  docType: DocType;
+  status: "pending" | "approved" | "rejected";
+  note: string;
+  createdAt: string;
+  reviewedAt: string | null;
+  fileName: string;
+};
+
+export async function listMyVerifications(userId: string): Promise<VerificationRequest[]> {
+  const rows = check(
+    await supabase
+      .from("verification_requests")
+      .select("id, doc_type, status, note, created_at, reviewed_at, uploads(name)")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  );
+  return (rows ?? []).map((r) => ({
+    id: r.id,
+    docType: r.doc_type as DocType,
+    status: r.status as VerificationRequest["status"],
+    note: r.note,
+    createdAt: r.created_at,
+    reviewedAt: r.reviewed_at,
+    fileName: (r.uploads as unknown as { name: string } | null)?.name ?? "",
+  }));
+}
+
+export class PlatformError extends Error {}
+
+export async function submitVerification(userId: string, uploadId: string, docType: DocType) {
+  if (!isId(uploadId)) throw new PlatformError("ไฟล์ไม่ถูกต้อง อัปโหลดใหม่อีกครั้ง");
+  const claimed = check(
+    await supabase.from("uploads").update({ owner_id: userId }).eq("id", uploadId).is("owner_id", null).select("id"),
+  );
+  if (!claimed?.length) throw new PlatformError("ไฟล์ไม่ถูกต้อง อัปโหลดใหม่อีกครั้ง");
+  const res = await supabase.from("verification_requests").insert({ user_id: userId, upload_id: uploadId, doc_type: docType });
+  if (res.error?.code === "23505") throw new PlatformError("มีคำขอที่รอตรวจสอบอยู่แล้ว");
+  check(res);
+}
+
+/* ---------------- Payments & wallet ---------------- */
+
+export type Payment = { amount: number; fee: number; status: "held" | "released" | "refunded"; createdAt: string; releasedAt: string | null };
+
+export async function getPayment(jobId: string): Promise<Payment | null> {
+  if (!isId(jobId)) return null;
+  const r = check(
+    await supabase.from("payments").select("amount, fee, status, created_at, released_at").eq("job_id", jobId).maybeSingle(),
+  );
+  return r ? { amount: r.amount, fee: r.fee, status: r.status as Payment["status"], createdAt: r.created_at, releasedAt: r.released_at } : null;
+}
+
+/** Simulated escrow: the customer pays the accepted offer price into the platform. */
+export async function payForJob(jobId: string, customerId: string) {
+  if (!isId(jobId)) throw new PlatformError("ไม่พบงานนี้");
+  const job = check(
+    await supabase
+      .from("jobs")
+      .select("customer_id, status, assigned_technician_id, title, job_offers(price, status)")
+      .eq("id", jobId)
+      .maybeSingle(),
+  );
+  if (!job || job.customer_id !== customerId) throw new PlatformError("ไม่พบงานนี้");
+  if (job.status !== "assigned" || !job.assigned_technician_id) throw new PlatformError("ชำระเงินได้หลังเลือกช่างแล้วเท่านั้น");
+  const offer = (job.job_offers ?? []).find((o) => o.status === "accepted");
+  if (!offer) throw new PlatformError("ไม่พบข้อเสนอที่เลือก");
+  const res = await supabase.from("payments").insert({
+    job_id: jobId,
+    customer_id: customerId,
+    technician_id: job.assigned_technician_id,
+    amount: offer.price,
+    fee: feeOf(offer.price),
+  });
+  if (res.error?.code === "23505") throw new PlatformError("งานนี้ชำระเงินแล้ว");
+  check(res);
+  await notify(job.assigned_technician_id, "ลูกค้าชำระเงินเข้าระบบแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
+}
+
+export type WalletSummary = {
+  available: number;
+  held: number;
+  earnedTotal: number;
+  entries: { jobId: string; title: string; amount: number; fee: number; status: Payment["status"]; date: string }[];
+  withdrawals: { id: string; amount: number; status: "requested" | "paid" | "rejected"; createdAt: string }[];
+};
+
+export async function getWallet(technicianId: string): Promise<WalletSummary> {
+  const [pays, wds] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("job_id, amount, fee, status, created_at, released_at, jobs(title)")
+      .eq("technician_id", technicianId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("withdrawals")
+      .select("id, amount, status, created_at")
+      .eq("technician_id", technicianId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+  const p = check(pays) ?? [];
+  const w = check(wds) ?? [];
+  const earnedTotal = p.filter((x) => x.status === "released").reduce((s, x) => s + x.amount - x.fee, 0);
+  const held = p.filter((x) => x.status === "held").reduce((s, x) => s + x.amount - x.fee, 0);
+  const out = w.filter((x) => x.status !== "rejected").reduce((s, x) => s + x.amount, 0);
+  return {
+    available: earnedTotal - out,
+    held,
+    earnedTotal,
+    entries: p.map((x) => ({
+      jobId: x.job_id,
+      title: (x.jobs as unknown as { title: string } | null)?.title ?? "",
+      amount: x.amount,
+      fee: x.fee,
+      status: x.status as Payment["status"],
+      date: x.released_at ?? x.created_at,
+    })),
+    withdrawals: w.map((x) => ({ id: x.id, amount: x.amount, status: x.status as "requested", createdAt: x.created_at })),
+  };
+}
+
+export async function requestWithdrawal(technicianId: string, amount: number) {
+  const { data, error } = await supabase.rpc("request_withdrawal", { p_technician_id: technicianId, p_amount: amount });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return data === true;
+}
+
+/* ---------------- Admin ---------------- */
+
+export async function adminPendingVerifications() {
+  const rows = check(
+    await supabase
+      .from("verification_requests")
+      .select("id, doc_type, created_at, user_id, uploads(name, storage_path), app_users(first_name, last_name, phone)")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .limit(50),
+  );
+  const list = rows ?? [];
+  const paths = list.map((r) => (r.uploads as unknown as { storage_path: string } | null)?.storage_path).filter(Boolean) as string[];
+  const signed = paths.length ? ((await supabase.storage.from("certificates").createSignedUrls(paths, 600)).data ?? []) : [];
+  const urlByPath = new Map(signed.map((s) => [s.path, s.signedUrl]));
+  return list.map((r) => {
+    const up = r.uploads as unknown as { name: string; storage_path: string } | null;
+    const u = r.app_users as unknown as { first_name: string; last_name: string; phone: string } | null;
+    return {
+      id: r.id,
+      userId: r.user_id,
+      docType: r.doc_type as DocType,
+      createdAt: r.created_at,
+      fileName: up?.name ?? "",
+      fileUrl: up ? (urlByPath.get(up.storage_path) ?? null) : null,
+      name: u ? `${u.first_name} ${u.last_name}` : "",
+      phone: u?.phone ?? "",
+    };
+  });
+}
+
+export async function reviewVerification(id: string, approve: boolean, note: string) {
+  if (!isId(id)) return false;
+  const rows = check(
+    await supabase
+      .from("verification_requests")
+      .update({ status: approve ? "approved" : "rejected", note, reviewed_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", "pending")
+      .select("user_id"),
+  );
+  const userId = rows?.[0]?.user_id;
+  if (!userId) return false;
+  if (approve) check(await supabase.from("technician_profiles").update({ verified_at: new Date().toISOString() }).eq("user_id", userId));
+  await notify(
+    userId,
+    approve ? "ยืนยันตัวตนสำเร็จ" : "ยืนยันตัวตนไม่ผ่าน",
+    approve ? "โปรไฟล์ของคุณได้ป้าย ยืนยันตัวตนแล้ว" : note || "กรุณาส่งเอกสารใหม่ที่ชัดเจน",
+    "/verify",
+  );
+  return true;
+}
+
+export async function adminListUsers(q: string) {
+  let query = supabase
+    .from("app_users")
+    .select("id, phone, first_name, last_name, role, banned_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const term = q.replace(/[^0-9a-zA-Z฀-๿ ]/g, "").trim();
+  if (term) query = query.or(`phone.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`);
+  return (check(await query) ?? []).map((u) => ({
+    id: u.id,
+    phone: u.phone,
+    name: `${u.first_name} ${u.last_name}`,
+    role: u.role as "customer" | "technician",
+    bannedAt: u.banned_at as string | null,
+    createdAt: u.created_at,
+  }));
+}
+
+export async function setBanned(userId: string, banned: boolean) {
+  if (!isId(userId)) return false;
+  const rows = check(
+    await supabase.from("app_users").update({ banned_at: banned ? new Date().toISOString() : null }).eq("id", userId).select("id"),
+  );
+  return (rows ?? []).length === 1;
+}
+
+export async function adminListJobs() {
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .select("id, title, category, status, mode, created_at, app_users!jobs_customer_id_fkey(first_name, last_name), payments(amount, status)")
+      .order("created_at", { ascending: false })
+      .limit(50),
+  );
+  return (rows ?? []).map((j) => {
+    const c = j.app_users as unknown as { first_name: string; last_name: string } | null;
+    const p = (Array.isArray(j.payments) ? j.payments[0] : j.payments) as { amount: number; status: string } | null | undefined;
+    return {
+      id: j.id,
+      title: j.title,
+      category: j.category,
+      status: j.status as "open" | "assigned" | "completed" | "cancelled",
+      createdAt: j.created_at,
+      customer: c ? `${c.first_name} ${c.last_name}` : "",
+      payment: p ? { amount: p.amount, status: p.status } : null,
+    };
+  });
+}
+
+export async function adminListWithdrawals() {
+  const rows = check(
+    await supabase
+      .from("withdrawals")
+      .select("id, amount, status, created_at, app_users(first_name, last_name, phone)")
+      .eq("status", "requested")
+      .order("created_at", { ascending: true })
+      .limit(50),
+  );
+  return (rows ?? []).map((w) => {
+    const u = w.app_users as unknown as { first_name: string; last_name: string; phone: string } | null;
+    return { id: w.id, amount: w.amount, createdAt: w.created_at, name: u ? `${u.first_name} ${u.last_name}` : "", phone: u?.phone ?? "" };
+  });
+}
+
+export async function processWithdrawal(id: string, paid: boolean) {
+  if (!isId(id)) return false;
+  const rows = check(
+    await supabase
+      .from("withdrawals")
+      .update({ status: paid ? "paid" : "rejected", processed_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", "requested")
+      .select("technician_id, amount"),
+  );
+  const w = rows?.[0];
+  if (!w) return false;
+  await notify(
+    w.technician_id,
+    paid ? "โอนเงินถอนแล้ว" : "คำขอถอนเงินถูกปฏิเสธ",
+    `${w.amount.toLocaleString("th-TH")} บาท${paid ? " เข้าพร้อมเพย์เบอร์ที่ลงทะเบียน" : " · ยอดกลับเข้ากระเป๋าแล้ว"}`,
+    "/wallet",
+  );
+  return true;
+}

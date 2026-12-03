@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { cache } from "react";
 import { findUserById } from "./db";
 
 const SECRET = process.env.SESSION_SECRET ?? "dev-only-secret-change-me";
@@ -54,12 +55,21 @@ export async function destroySession() {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-export async function getCurrentUser() {
+/** Phones listed in ADMIN_PHONES (comma separated) can open /admin. */
+export function isAdmin(user: { phone: string } | null | undefined) {
+  if (!user) return false;
+  const list = (process.env.ADMIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return list.includes(user.phone);
+}
+
+export const getCurrentUser = cache(async () => {
   await connection(); // session expiry check reads the clock: render per request
   const raw = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!raw) return null;
   const [id, exp, sig] = raw.split(".");
   if (!id || !exp || !sig) return null;
   if (!safeEqual(sig, sign(`${id}.${exp}`)) || Number(exp) < Date.now()) return null;
-  return (await findUserById(id)) ?? null;
-}
+  const user = await findUserById(id);
+  if (!user || user.bannedAt) return null;
+  return user;
+});

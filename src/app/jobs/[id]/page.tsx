@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Award, CalendarDays, CheckCircle2, Clock, GraduationCap, MapPin, Navigation, Phone, Zap } from "lucide-react";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
-import { AcceptOfferButton, JobStatusButton, OfferForm, ReviewForm } from "@/components/JobActions";
+import { AcceptOfferButton, JobStatusButton, MyOfferPanel, OfferForm, ReviewForm } from "@/components/JobActions";
+import { ActionButton } from "@/components/ActionButton";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { getPayment } from "@/lib/platform";
+import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { getCurrentUser } from "@/lib/auth";
 import { getJob, getMyOffer, getReview, listMessages, listOffers } from "@/lib/jobs-db";
@@ -42,6 +46,7 @@ export default async function JobPage({
   const offers = isOwner ? await listOffers(job.id) : [];
   const accepted = offers.find((o) => o.status === "accepted");
   const review = job.status === "completed" && showPrivate ? await getReview(job.id) : null;
+  const payment = showPrivate && job.status !== "open" ? await getPayment(job.id) : null;
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const messages = chatOpen ? await listMessages(job.id) : [];
   const reviewBlock = review && (
@@ -172,6 +177,11 @@ export default async function JobPage({
                             </Link>
                             <p className="mt-0.5">
                               <RatingSummary rating={o.technician.rating} />
+                              {o.technician.verified && (
+                                <span className="ml-2 align-middle">
+                                  <VerifiedBadge />
+                                </span>
+                              )}
                             </p>
                             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                               {o.technician.educationLevel && (
@@ -221,14 +231,33 @@ export default async function JobPage({
                 <h2 className="font-semibold text-foreground">จัดการงาน</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {job.status === "open" && "เลือกช่างจากข้อเสนอ หรือยกเลิกงานถ้าไม่ต้องการแล้ว"}
-                  {job.status === "assigned" && `${accepted?.technician.name ?? "ช่าง"} รับงานแล้ว กดยืนยันเมื่องานเสร็จ`}
+                  {job.status === "assigned" &&
+                    (payment
+                      ? `${accepted?.technician.name ?? "ช่าง"} รับงานแล้ว เงินพักไว้ที่ระบบ กดยืนยันเมื่องานเสร็จเพื่อจ่ายช่าง`
+                      : `เลือก ${accepted?.technician.name ?? "ช่าง"} แล้ว ชำระเงินเข้าระบบเพื่อให้ช่างเริ่มงาน`)}
                   {job.status === "completed" && "งานนี้เสร็จสิ้นแล้ว"}
                   {job.status === "cancelled" && "งานนี้ถูกยกเลิกแล้ว"}
                 </p>
                 <div className="mt-4">
                   {job.status === "open" && <JobStatusButton jobId={job.id} to="cancelled" />}
-                  {job.status === "assigned" && <JobStatusButton jobId={job.id} to="completed" />}
+                  {job.status === "assigned" && !payment && accepted && (
+                    <div className="space-y-2">
+                      <p className="text-2xl font-bold text-primary">{baht(accepted.price)}</p>
+                      <ActionButton
+                        url={`/api/jobs/${job.id}/pay`}
+                        label="ชำระเงินเข้าระบบ (จำลอง)"
+                        confirmText={`ชำระ ${accepted.price.toLocaleString("th-TH")} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)`}
+                      />
+                      <p className="text-xs text-muted-foreground">เงินจะพักไว้ที่ระบบ และโอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จ</p>
+                    </div>
+                  )}
+                  {job.status === "assigned" && payment && <JobStatusButton jobId={job.id} to="completed" />}
                 </div>
+                {payment && (
+                  <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                    ชำระแล้ว {baht(payment.amount)} · {payment.status === "held" ? "พักไว้ที่ระบบ" : "โอนให้ช่างแล้ว"}
+                  </p>
+                )}
                 {job.status === "completed" &&
                   accepted &&
                   (review ? (
@@ -262,6 +291,18 @@ export default async function JobPage({
                       <Phone className="size-5" aria-hidden /> โทร {fmtPhone(customer.phone)}
                     </a>
                     {myOffer && <p className="mt-3 text-sm text-muted-foreground">ราคาที่ตกลง {baht(myOffer.price)}</p>}
+                    {myOffer && (
+                      <p
+                        className={`mt-2 rounded-lg px-3 py-2 text-sm ${payment ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}
+                      >
+                        {!payment
+                          ? "รอลูกค้าชำระเงินเข้าระบบ"
+                          : payment.status === "held"
+                            ? `ลูกค้าชำระแล้ว · ได้รับ ${baht(payment.amount - payment.fee)} เมื่อปิดงาน`
+                            : `โอนเข้ากระเป๋าแล้ว ${baht(payment.amount - payment.fee)}`}
+                        {!payment && ` · คุณจะได้รับ ${baht(myOffer.price - feeOf(myOffer.price))} หลังหักค่าบริการ`}
+                      </p>
+                    )}
                     {job.status === "completed" && (
                       <>
                         <h3 className="mt-5 text-sm font-medium text-muted-foreground">รีวิวจากลูกค้า</h3>
@@ -277,6 +318,17 @@ export default async function JobPage({
                     <p className="mt-3 text-sm text-muted-foreground">
                       {myOffer.status === "pending" ? "รอลูกค้าเลือก" : "ลูกค้าเลือกช่างคนอื่นแล้ว"}
                     </p>
+                    {myOffer.status === "pending" && job.status === "open" && (
+                      <div className="mt-4">
+                        <MyOfferPanel
+                          jobId={job.id}
+                          budgetMin={job.budgetMin}
+                          budgetMax={job.budgetMax}
+                          price={myOffer.price}
+                          message={myOffer.message}
+                        />
+                      </div>
+                    )}
                   </>
                 ) : (
                   <>
