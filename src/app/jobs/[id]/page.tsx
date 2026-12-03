@@ -29,30 +29,33 @@ export default async function JobPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
   const [{ id }, { created }] = await Promise.all([params, searchParams]);
-  const data = await getJob(id);
+  // Session and job load together; everything else loads in one parallel round below.
+  const [user, data] = await Promise.all([getCurrentUser(), getJob(id)]);
+  if (!user) redirect("/login");
   if (!data) notFound();
   const { job, customer, photos } = data;
 
   const isOwner = user.id === job.customerId;
   const isAssignedTech = user.id === job.assignedTechnicianId;
   const isTech = user.role === "technician";
-  // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
-  const myOffer = isTech ? await getMyOffer(job.id, user.id) : null;
-  if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
   const showPrivate = isOwner || isAssignedTech;
+  const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
+  const paid = showPrivate && job.status !== "open";
+  const [myOffer, offers, review, payment, dispute, messages] = await Promise.all([
+    isTech ? getMyOffer(job.id, user.id) : null,
+    isOwner ? listOffers(job.id) : [],
+    job.status === "completed" && showPrivate ? getReview(job.id) : null,
+    paid ? getPayment(job.id) : null,
+    paid ? getDispute(job.id) : null,
+    chatOpen ? listMessages(job.id) : [],
+  ]);
+  // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
+  if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
 
-  const offers = isOwner ? await listOffers(job.id) : [];
   const accepted = offers.find((o) => o.status === "accepted");
-  const review = job.status === "completed" && showPrivate ? await getReview(job.id) : null;
-  const [payment, dispute] =
-    showPrivate && job.status !== "open" ? await Promise.all([getPayment(job.id), getDispute(job.id)]) : [null, null];
   const payLabel = (p: NonNullable<typeof payment>) =>
     p.status === "held" ? "พักไว้ที่ระบบ" : p.status === "released" ? "โอนให้ช่างแล้ว" : "คืนเงินให้ลูกค้าแล้ว";
-  const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
-  const messages = chatOpen ? await listMessages(job.id) : [];
   const reviewBlock = review && (
     <div className="mt-4 rounded-xl bg-amber-50 p-4">
       <Stars value={review.rating} size="size-5" />

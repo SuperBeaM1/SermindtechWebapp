@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
 const MIN = 10;
 const MAX = 1000;
 
 export function DisputeForm({ jobId }: { jobId: string }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [err, setErr] = useState("");
 
   if (!open)
@@ -43,7 +44,7 @@ export function DisputeForm({ jobId }: { jobId: string }) {
         const data = await res?.json().catch(() => ({}));
         setBusy(false);
         if (!res?.ok) return setErr(data?.error ?? "ส่งไม่สำเร็จ ลองอีกครั้ง");
-        router.refresh();
+        refresh();
       }}
     >
       <label htmlFor="dispute-reason" className="text-sm font-medium text-foreground">

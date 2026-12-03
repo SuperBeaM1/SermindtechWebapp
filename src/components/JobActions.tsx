@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2, Send, Star } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
@@ -32,11 +32,12 @@ export function OfferForm({
   initial?: { price: number; message: string };
   onDone?: () => void;
 }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [price, setPrice] = useState(initial ? String(initial.price) : "");
   const [message, setMessage] = useState(initial?.message ?? "");
   const [err, setErr] = useState<{ field?: string; msg: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
 
   return (
     <form
@@ -51,7 +52,7 @@ export function OfferForm({
         setBusy(false);
         if (!r.ok) return setErr({ field: r.field, msg: r.error ?? "ส่งไม่สำเร็จ" });
         onDone?.();
-        router.refresh();
+        refresh();
       }}
     >
       <Field
@@ -99,8 +100,9 @@ export function OfferForm({
 }
 
 export function AcceptOfferButton({ offerId, name }: { offerId: string; name: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [refreshing, refresh] = useRefresh();
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [err, setErr] = useState("");
   return (
     <div>
@@ -113,7 +115,7 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
           const r = await post(`/api/offers/${offerId}/accept`);
           setBusy(false);
           if (!r.ok) return setErr(r.error ?? "ไม่สำเร็จ");
-          router.refresh();
+          refresh();
         }}
         className={`${primaryBtn} h-11 w-full sm:w-auto`}
       >
@@ -130,8 +132,9 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
 }
 
 export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" | "completed" }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [refreshing, refresh] = useRefresh();
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const label = to === "completed" ? "ยืนยันว่างานเสร็จแล้ว" : "ยกเลิกงาน";
   return (
     <button
@@ -143,7 +146,7 @@ export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" 
         const r = await post(`/api/jobs/${jobId}/status`, { to });
         setBusy(false);
         if (!r.ok) return alert(r.error ?? "ไม่สำเร็จ");
-        router.refresh();
+        refresh();
       }}
       className={
         to === "completed"
@@ -158,12 +161,13 @@ export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" 
 }
 
 export function ReviewForm({ jobId, techName }: { jobId: string; techName: string }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const labels = ["", "แย่", "พอใช้", "ดี", "ดีมาก", "ยอดเยี่ยม"];
   const shown = hover || rating;
 
@@ -178,7 +182,7 @@ export function ReviewForm({ jobId, techName }: { jobId: string; techName: strin
         const r = await post(`/api/jobs/${jobId}/review`, { rating, comment });
         setBusy(false);
         if (!r.ok) return setErr(r.error ?? "ส่งไม่สำเร็จ");
-        router.refresh();
+        refresh();
       }}
     >
       <fieldset>
@@ -245,9 +249,10 @@ export function MyOfferPanel({
   price: number;
   message: string;
 }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [err, setErr] = useState("");
   if (editing)
     return (
@@ -276,7 +281,7 @@ export function MyOfferPanel({
           const r = await post(`/api/jobs/${jobId}/offers`, undefined, "DELETE");
           setBusy(false);
           if (!r.ok) return setErr(r.error ?? "ถอนไม่สำเร็จ");
-          router.refresh();
+          refresh();
         }}
         className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-destructive hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-destructive disabled:opacity-60"
       >

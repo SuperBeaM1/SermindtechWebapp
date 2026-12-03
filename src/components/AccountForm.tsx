@@ -1,16 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 import { NAME_MAX, validateName } from "@/lib/platform-shared";
 
 export function AccountForm({ firstName, lastName }: { firstName: string; lastName: string }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [v, setV] = useState({ firstName, lastName });
   const [errors, setErrors] = useState<{ firstName?: string; lastName?: string }>({});
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   return (
@@ -35,7 +36,7 @@ export function AccountForm({ firstName, lastName }: { firstName: string; lastNa
           return setMsg({ ok: false, text: data?.error ?? "บันทึกไม่สำเร็จ" });
         }
         setMsg({ ok: true, text: "บันทึกแล้ว" });
-        router.refresh();
+        refresh();
       }}
     >
       <div className="grid gap-5 sm:grid-cols-2">

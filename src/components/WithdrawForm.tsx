@@ -1,15 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 
 export function WithdrawForm({ available }: { available: number }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [amount, setAmount] = useState("");
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const disabled = available < 100;
 
   return (
@@ -31,7 +32,7 @@ export function WithdrawForm({ available }: { available: number }) {
         setBusy(false);
         if (!res?.ok) return setErr(data?.error ?? "ถอนไม่สำเร็จ");
         setAmount("");
-        router.refresh();
+        refresh();
       }}
     >
       <Field id="amount" label="จำนวนเงินที่ถอน (บาท)" error={err || undefined} hint="ขั้นต่ำ 100 บาท">

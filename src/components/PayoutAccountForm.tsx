@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
@@ -10,7 +10,7 @@ import { BANKS, validatePayout, type PayoutInput } from "@/lib/platform-shared";
 type Saved = { bankCode: string; accountMasked: string; accountName: string } | null;
 
 export function PayoutAccountForm({ saved }: { saved: Saved }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [editing, setEditing] = useState(!saved);
   const [v, setV] = useState<PayoutInput>({
     bankCode: saved?.bankCode ?? "",
@@ -18,7 +18,8 @@ export function PayoutAccountForm({ saved }: { saved: Saved }) {
     accountName: saved?.accountName ?? "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof PayoutInput | "form", string>>>({});
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
 
   if (saved && !editing)
     return (
@@ -61,7 +62,7 @@ export function PayoutAccountForm({ saved }: { saved: Saved }) {
         if (!res?.ok) return setErrors({ ...(data?.errors ?? {}), form: data?.error ?? "บันทึกไม่สำเร็จ" });
         setEditing(false);
         setV((x) => ({ ...x, accountNumber: "" }));
-        router.refresh();
+        refresh();
       }}
     >
       <Field id="bankCode" label="ธนาคาร" error={errors.bankCode}>

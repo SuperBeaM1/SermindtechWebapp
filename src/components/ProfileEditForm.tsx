@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { TechnicianFields } from "./TechnicianFields";
@@ -10,10 +10,11 @@ import { validateProfile, type ProfileErrors, type TechnicianProfile } from "@/l
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
 export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [profile, setProfile] = useState(initial);
   const [errors, setErrors] = useState<ProfileErrors>({});
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const onChange = (p: TechnicianProfile) => {
@@ -48,7 +49,7 @@ export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
           return setMsg({ ok: false, text: data?.error ?? "บันทึกไม่สำเร็จ ลองอีกครั้ง" });
         }
         setMsg({ ok: true, text: "บันทึกโปรไฟล์แล้ว" });
-        router.refresh();
+        refresh();
       }}
     >
       <section className={card} aria-labelledby="sec-edu">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 import { Field, badCls, okCls } from "./TechnicianFields";
@@ -9,11 +9,12 @@ import { DOC_TYPES, type DocType } from "@/lib/platform-shared";
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/technician";
 
 export function VerifyForm() {
-  const router = useRouter();
+  const [refreshing, refresh] = useRefresh();
   const [docType, setDocType] = useState<DocType | "">("");
   const [file, setFile] = useState<{ id: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [err, setErr] = useState<{ field?: string; msg: string } | null>(null);
 
   async function upload(f: File) {
@@ -47,7 +48,7 @@ export function VerifyForm() {
         const data = await res?.json().catch(() => ({}));
         setBusy(false);
         if (!res?.ok) return setErr({ field: data?.field, msg: data?.error ?? "ส่งไม่สำเร็จ" });
-        router.refresh();
+        refresh();
       }}
     >
       <Field id="docType" label="ประเภทเอกสาร" error={err?.field === "docType" ? err.msg : undefined}>

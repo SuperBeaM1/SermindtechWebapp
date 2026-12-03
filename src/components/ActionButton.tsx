@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -35,8 +35,9 @@ export function ActionButton({
   size?: "sm" | "md";
   icon?: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [refreshing, refresh] = useRefresh();
+  const [sending, setBusy] = useState(false);
+  const busy = sending || refreshing;
   const [err, setErr] = useState("");
   return (
     <span className="inline-flex flex-col">
@@ -55,7 +56,7 @@ export function ActionButton({
           const data = await res?.json().catch(() => ({}));
           setBusy(false);
           if (!res?.ok) return setErr(data?.error ?? "ไม่สำเร็จ ลองอีกครั้ง");
-          router.refresh();
+          refresh();
         }}
         className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
           size === "sm" ? "h-9 px-3 text-sm" : "h-11 px-5 text-sm"

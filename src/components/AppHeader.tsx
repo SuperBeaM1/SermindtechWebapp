@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { Bell } from "lucide-react";
 import { Logo } from "./Logo";
 import { LogoutButton } from "./LogoutButton";
 import { NotificationBell } from "./NotificationBell";
@@ -33,7 +35,11 @@ export async function AppHeader({ role }: { role: Role }) {
           <Logo dark />
         </Link>
         <div className="flex items-center gap-1">
-          {user && <NotificationBell userId={user.id} />}
+          {user && (
+            <Suspense fallback={<span className="grid size-11 place-items-center text-slate-200"><Bell className="size-5" aria-hidden /></span>}>
+              <NotificationBell userId={user.id} />
+            </Suspense>
+          )}
           <LogoutButton />
         </div>
       </div>
