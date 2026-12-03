@@ -161,7 +161,12 @@ export default async function JobPage({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p className="font-semibold text-foreground">{o.technician.name}</p>
+                            <Link
+                              href={`/technicians/${o.technician.id}`}
+                              className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                            >
+                              {o.technician.name}
+                            </Link>
                             <p className="mt-0.5">
                               <RatingSummary rating={o.technician.rating} />
                             </p>

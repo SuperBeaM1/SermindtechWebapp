@@ -13,6 +13,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
     { href: "/dashboard", label: "หน้าหลัก" },
     { href: "/board", label: "เรดาร์รับงาน" },
     { href: "/board?tab=mine", label: "ข้อเสนอของฉัน" },
+    { href: "/technicians/me", label: "พอร์ตโฟลิโอ" },
   ],
 };
 

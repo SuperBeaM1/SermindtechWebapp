@@ -24,7 +24,7 @@ const menus = {
   technician: [
     { icon: Radar, title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
     { icon: Wallet, title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน" },
-    { icon: FolderKanban, title: "พอร์ตโฟลิโอ", text: "ประวัติงานและใบรับรองทักษะ" },
+    { icon: FolderKanban, title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
     { icon: IdCard, title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร" },
   ],
 };

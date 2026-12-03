@@ -359,3 +359,38 @@ export async function createReview(jobId: string, customerId: string, rating: nu
   if (res.error?.code === "23505") throw new ReviewError("คุณรีวิวงานนี้ไปแล้ว");
   check(res);
 }
+
+export type PortfolioJob = {
+  id: string;
+  title: string;
+  category: string;
+  postedAt: string;
+  review: Review | null;
+};
+
+/** Completed jobs of a technician, newest first, with the customer's review if any. Public-safe fields only. */
+export async function listTechnicianPortfolio(technicianId: string, limit = 30): Promise<PortfolioJob[]> {
+  if (!isId(technicianId)) return [];
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .select("id, title, category, created_at, job_reviews(rating, comment, created_at)")
+      .eq("assigned_technician_id", technicianId)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  );
+  return (rows ?? []).map((r) => {
+    const rv = (Array.isArray(r.job_reviews) ? r.job_reviews[0] : r.job_reviews) as
+      | { rating: number; comment: string; created_at: string }
+      | null
+      | undefined;
+    return {
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      postedAt: r.created_at,
+      review: rv ? { rating: rv.rating, comment: rv.comment, createdAt: rv.created_at } : null,
+    };
+  });
+}
