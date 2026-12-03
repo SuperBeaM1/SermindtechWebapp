@@ -39,9 +39,17 @@ function TechnicianProfileCard({ p, rating, reviews }: { p: TechnicianProfile; r
   ];
   return (
     <section aria-labelledby="profile-title" className="mt-10 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-      <h2 id="profile-title" className="text-lg font-semibold text-foreground">
-        โปรไฟล์ช่าง
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="profile-title" className="text-lg font-semibold text-foreground">
+          โปรไฟล์ช่าง
+        </h2>
+        <Link
+          href="/profile/edit"
+          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-primary hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          แก้ไขโปรไฟล์
+        </Link>
+      </div>
       <p className="mt-1">
         <RatingSummary rating={rating} />
       </p>

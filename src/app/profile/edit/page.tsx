@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation";
+import { AppHeader } from "@/components/AppHeader";
+import { ProfileEditForm } from "@/components/ProfileEditForm";
+import { getCurrentUser } from "@/lib/auth";
+
+// Session-dependent page: render per request.
+export const instant = false;
+
+export const metadata = { title: "แก้ไขโปรไฟล์ | SermindTech" };
+
+export default async function EditProfilePage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "technician" || !user.technician) redirect("/dashboard");
+
+  return (
+    <div className="min-h-dvh">
+      <AppHeader role={user.role} />
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">แก้ไขโปรไฟล์ช่าง</h1>
+        <p className="mt-1 text-muted-foreground">
+          {user.firstName} {user.lastName} · ข้อมูลนี้แสดงในพอร์ตโฟลิโอที่ลูกค้าเห็น
+        </p>
+        <div className="mt-6">
+          <ProfileEditForm initial={user.technician} />
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Award, BadgeCheck, Briefcase, Cake, Clock, GraduationCap, MapPin, School } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
@@ -67,7 +68,10 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
           </div>
           {isMe && (
             <p className="mt-4 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-900">
-              นี่คือหน้าที่ลูกค้าเห็นเมื่อกดดูโปรไฟล์คุณจากข้อเสนอ เบอร์โทรของคุณจะไม่แสดงที่นี่
+              นี่คือหน้าที่ลูกค้าเห็นเมื่อกดดูโปรไฟล์คุณจากข้อเสนอ เบอร์โทรของคุณจะไม่แสดงที่นี่{" "}
+              <Link href="/profile/edit" className="font-semibold underline underline-offset-4">
+                แก้ไขโปรไฟล์
+              </Link>
             </p>
           )}
         </section>

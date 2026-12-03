@@ -174,3 +174,9 @@ export async function getUnclaimedUploads(ids: string[]) {
   if (!ids.length) return [];
   return must(await supabase.from("uploads").select("id, name").in("id", ids).is("owner_id", null)) ?? [];
 }
+
+/** Replaces a technician's profile fields and certificate list in one transaction. */
+export async function updateTechnicianProfile(userId: string, profile: TechnicianProfile) {
+  const { error } = await supabase.rpc("update_technician_profile", { p_user_id: userId, p_technician: profile });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+}

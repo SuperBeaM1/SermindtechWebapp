@@ -5,7 +5,8 @@ import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { AcceptOfferButton, JobStatusButton, OfferForm, ReviewForm } from "@/components/JobActions";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { getCurrentUser } from "@/lib/auth";
-import { getJob, getMyOffer, getReview, listOffers } from "@/lib/jobs-db";
+import { getJob, getMyOffer, getReview, listMessages, listOffers } from "@/lib/jobs-db";
+import { ChatPanel } from "@/components/ChatPanel";
 import { JOB_MODES, JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 
 // Session-dependent page: render per request.
@@ -41,6 +42,8 @@ export default async function JobPage({
   const offers = isOwner ? await listOffers(job.id) : [];
   const accepted = offers.find((o) => o.status === "accepted");
   const review = job.status === "completed" && showPrivate ? await getReview(job.id) : null;
+  const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
+  const messages = chatOpen ? await listMessages(job.id) : [];
   const reviewBlock = review && (
     <div className="mt-4 rounded-xl bg-amber-50 p-4">
       <Stars value={review.rating} size="size-5" />
@@ -200,6 +203,15 @@ export default async function JobPage({
                   </ul>
                 )}
               </section>
+            )}
+            {chatOpen && (
+              <ChatPanel
+                jobId={job.id}
+                meId={user.id}
+                otherName={isOwner ? (accepted?.technician.name ?? "ช่าง") : `${customer.firstName} ${customer.lastName}`}
+                initial={messages}
+                canSend={job.status === "assigned"}
+              />
             )}
           </div>
 

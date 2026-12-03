@@ -394,3 +394,40 @@ export async function listTechnicianPortfolio(technicianId: string, limit = 30):
     };
   });
 }
+
+export type Message = { id: string; senderId: string; body: string; createdAt: string };
+
+/** Chat is open to the job's customer and its assigned technician. Sending only while the job is assigned. */
+export async function getChatAccess(jobId: string, userId: string) {
+  if (!isId(jobId)) return null;
+  const job = check(
+    await supabase.from("jobs").select("customer_id, assigned_technician_id, status").eq("id", jobId).maybeSingle(),
+  );
+  if (!job || !job.assigned_technician_id) return null;
+  if (userId !== job.customer_id && userId !== job.assigned_technician_id) return null;
+  if (job.status !== "assigned" && job.status !== "completed") return null;
+  return { canSend: job.status === "assigned" };
+}
+
+export async function listMessages(jobId: string, after?: string): Promise<Message[]> {
+  let q = supabase
+    .from("job_messages")
+    .select("id, sender_id, body, created_at")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (after) q = q.gt("created_at", after);
+  const rows = check(await q);
+  return (rows ?? []).map((m) => ({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at }));
+}
+
+export async function sendMessage(jobId: string, senderId: string, body: string): Promise<Message> {
+  const r = check(
+    await supabase
+      .from("job_messages")
+      .insert({ job_id: jobId, sender_id: senderId, body })
+      .select("id, sender_id, body, created_at")
+      .single(),
+  )!;
+  return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at };
+}
