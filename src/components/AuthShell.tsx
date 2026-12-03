@@ -38,7 +38,15 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             ))}
           </ul>
         </div>
-        <p className="relative z-10 hidden text-xs text-slate-500 lg:block">© SermindTech</p>
+        <p className="relative z-10 hidden gap-4 text-xs text-slate-500 lg:flex">
+          <span>© SermindTech</span>
+          <Link href="/terms" className="hover:text-slate-300">
+            ข้อตกลงการใช้งาน
+          </Link>
+          <Link href="/privacy" className="hover:text-slate-300">
+            นโยบายความเป็นส่วนตัว
+          </Link>
+        </p>
       </aside>
       <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-8 sm:py-12">
         <div className="w-full max-w-md">{children}</div>

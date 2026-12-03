@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { findUserByPhone, getOtp, getUnclaimedUploads, saveOtp, type OtpRecord, type Role } from "@/lib/db";
 import { sanitizeProfile, validateProfile } from "@/lib/technician";
+import { TERMS_VERSION } from "@/lib/legal";
 import { generateOtp, hashOtp, normalizePhone, OTP_MOCK, OTP_RESEND_MS, OTP_TTL_MS } from "@/lib/auth";
 
 const err = (message: string, status = 400, field?: string) =>
@@ -22,7 +23,8 @@ export async function POST(req: Request) {
     if (!firstName || firstName.length > 60) return err("กรุณากรอกชื่อ", 400, "firstName");
     if (!lastName || lastName.length > 60) return err("กรุณากรอกนามสกุล", 400, "lastName");
     if (existing) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409, "phone");
-    pending = { firstName, lastName, role };
+    if (body.acceptTerms !== true) return err("กรุณายอมรับข้อตกลงการใช้งานและนโยบายความเป็นส่วนตัว", 400, "terms");
+    pending = { firstName, lastName, role, termsVersion: TERMS_VERSION };
 
     if (role === "technician") {
       const profile = sanitizeProfile(body.technician);

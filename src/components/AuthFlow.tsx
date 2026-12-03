@@ -10,7 +10,7 @@ import { emptyProfile, validateProfile, type ProfileErrors } from "@/lib/technic
 
 type Mode = "register" | "login";
 type Role = "customer" | "technician";
-type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "form", string>>;
+type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "terms" | "form", string>>;
 
 const formatPhone = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 10);
@@ -37,6 +37,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
   const [profile, setProfile] = useState(emptyProfile);
   const [profileErrors, setProfileErrors] = useState<ProfileErrors>({});
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const isTechSignup = mode === "register" && role === "technician";
   const totalSteps = isTechSignup ? 3 : 1;
 
@@ -78,6 +79,10 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   }
 
   async function requestOtp() {
+    if (mode === "register" && !acceptTerms) {
+      setErrors((e) => ({ ...e, terms: "กรุณายอมรับข้อตกลงการใช้งานและนโยบายความเป็นส่วนตัว" }));
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/request-otp", {
@@ -89,6 +94,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           firstName,
           lastName,
           role,
+          acceptTerms,
           ...(isTechSignup ? { technician: profile } : {}),
         }),
       });
@@ -101,7 +107,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           goTo(Object.keys(validateProfile(profile, 2)).length ? 2 : 3);
         } else {
           setErrors({ [data.field ?? "form"]: data.error });
-          if (data.field) goTo(1);
+          if (data.field && data.field !== "terms") goTo(1);
         }
         return;
       }
@@ -373,6 +379,41 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </Field>
         )}
 
+        {isRegister && formStep === totalSteps && (
+          <div>
+            <label htmlFor="acceptTerms" className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-foreground">
+              <input
+                id="acceptTerms"
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => {
+                  setAcceptTerms(e.target.checked);
+                  if (e.target.checked) setErrors((x) => ({ ...x, terms: undefined }));
+                }}
+                aria-invalid={!!errors.terms}
+                aria-describedby={errors.terms ? "terms-err" : undefined}
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--color-primary)]"
+              />
+              <span>
+                ฉันได้อ่านและยอมรับ{" "}
+                <Link href="/terms" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">
+                  ข้อตกลงการใช้งาน
+                </Link>{" "}
+                และ{" "}
+                <Link href="/privacy" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">
+                  นโยบายความเป็นส่วนตัว (PDPA)
+                </Link>
+                {isTechSignup && " รวมถึงยินยอมให้เก็บไฟล์ใบรับรองเพื่อแสดงในโปรไฟล์"}
+              </span>
+            </label>
+            {errors.terms && (
+              <p id="terms-err" role="alert" className="mt-1.5 text-sm text-destructive">
+                {errors.terms}
+              </p>
+            )}
+          </div>
+        )}
+
         {errors.form && (
           <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
             {errors.form}
@@ -399,11 +440,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </button>
         </div>
 
-        {isRegister && formStep === totalSteps && (
-          <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            การสมัครถือว่าคุณยอมรับเงื่อนไขการใช้งานและนโยบายความเป็นส่วนตัว (PDPA)
-          </p>
-        )}
+
       </form>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">

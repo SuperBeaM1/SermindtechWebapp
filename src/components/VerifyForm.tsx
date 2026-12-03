@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
@@ -93,6 +94,12 @@ export function VerifyForm() {
             }}
           />
         </label>
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+          ถ้าใช้บัตรประชาชน กรุณาปิดบัง<strong>ศาสนาและหมู่โลหิต</strong>ก่อนถ่าย เป็นข้อมูลอ่อนไหวที่เราไม่ต้องการ ·{" "}
+          <Link href="/privacy" target="_blank" className="font-semibold underline">
+            นโยบายความเป็นส่วนตัว
+          </Link>
+        </p>
       </Field>
 
       {err && !err.field && (

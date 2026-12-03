@@ -24,7 +24,7 @@ export type OtpRecord = {
   expiresAt: number;
   attempts: number;
   sentAt: number;
-  pending?: Pick<User, "firstName" | "lastName" | "role" | "technician">;
+  pending?: Pick<User, "firstName" | "lastName" | "role" | "technician"> & { termsVersion?: string };
 };
 
 const BUCKET = "certificates";
@@ -185,6 +185,15 @@ export async function getUnclaimedUploads(ids: string[]) {
 export async function updateTechnicianProfile(userId: string, profile: TechnicianProfile) {
   const { error } = await supabase.rpc("update_technician_profile", { p_user_id: userId, p_technician: profile });
   if (error) throw new Error(`Supabase: ${error.message}`);
+}
+
+export async function recordTermsAcceptance(userId: string, version: string) {
+  must(
+    await supabase
+      .from("app_users")
+      .update({ terms_accepted_at: new Date().toISOString(), terms_version: version })
+      .eq("id", userId),
+  );
 }
 
 export async function updateAccountName(userId: string, firstName: string, lastName: string) {

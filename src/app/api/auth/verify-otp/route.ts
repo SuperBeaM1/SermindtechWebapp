@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createUser, deleteOtp, DuplicatePhoneError, findUserByPhone, getOtp, saveOtp } from "@/lib/db";
+import { createUser, deleteOtp, DuplicatePhoneError, findUserByPhone, getOtp, recordTermsAcceptance, saveOtp } from "@/lib/db";
 import { createSession, hashOtp, normalizePhone, OTP_MAX_ATTEMPTS, safeEqual } from "@/lib/auth";
 
 const err = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
@@ -31,7 +31,9 @@ export async function POST(req: Request) {
     if (user) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409);
     if (!otp.pending) return err("ข้อมูลการสมัครไม่ครบ กรุณาเริ่มใหม่");
     try {
-      user = await createUser({ phone, ...otp.pending });
+      const { termsVersion, ...profile } = otp.pending;
+      user = await createUser({ phone, ...profile });
+      if (termsVersion) await recordTermsAcceptance(user.id, termsVersion);
     } catch (e) {
       if (e instanceof DuplicatePhoneError) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409);
       throw e;

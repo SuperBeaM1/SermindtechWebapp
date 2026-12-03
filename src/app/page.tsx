@@ -62,6 +62,15 @@ export default async function Home() {
           ))}
         </ul>
       </main>
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 pb-10 text-sm text-slate-400 sm:px-8">
+        <span>© SermindTech</span>
+        <Link href="/terms" className="hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300">
+          ข้อตกลงการใช้งาน
+        </Link>
+        <Link href="/privacy" className="hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300">
+          นโยบายความเป็นส่วนตัว
+        </Link>
+      </footer>
     </div>
   );
 }
