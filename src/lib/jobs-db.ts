@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
-import { notify } from "./platform";
+import { cancelAssignedJob, notify } from "./platform";
 import type { JobInput, JobMode, JobStatus } from "./jobs";
 
 const PHOTO_BUCKET = "job-photos";
@@ -352,17 +352,18 @@ export async function updateJobStatus(jobId: string, customerId: string, to: "ca
       await notify(job.assigned_technician_id, "งานเสร็จแล้ว เงินเข้ากระเป๋า", job.title, "/wallet");
     return true;
   }
-  const from = "open";
   const rows = check(
     await supabase
       .from("jobs")
       .update({ status: to })
       .eq("id", jobId)
       .eq("customer_id", customerId)
-      .eq("status", from)
+      .eq("status", "open")
       .select("id"),
   );
-  return (rows ?? []).length === 1;
+  if ((rows ?? []).length === 1) return true;
+  // Assigned but not paid yet: cancel and tell the technician.
+  return cancelAssignedJob(jobId, customerId);
 }
 
 /** Average rating per technician. */

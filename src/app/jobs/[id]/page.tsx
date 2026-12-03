@@ -5,7 +5,8 @@ import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { AcceptOfferButton, JobStatusButton, MyOfferPanel, OfferForm, ReviewForm } from "@/components/JobActions";
 import { ActionButton } from "@/components/ActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getPayment } from "@/lib/platform";
+import { getDispute, getPayment } from "@/lib/platform";
+import { DisputeForm } from "@/components/DisputeForm";
 import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { getCurrentUser } from "@/lib/auth";
@@ -46,7 +47,10 @@ export default async function JobPage({
   const offers = isOwner ? await listOffers(job.id) : [];
   const accepted = offers.find((o) => o.status === "accepted");
   const review = job.status === "completed" && showPrivate ? await getReview(job.id) : null;
-  const payment = showPrivate && job.status !== "open" ? await getPayment(job.id) : null;
+  const [payment, dispute] =
+    showPrivate && job.status !== "open" ? await Promise.all([getPayment(job.id), getDispute(job.id)]) : [null, null];
+  const payLabel = (p: NonNullable<typeof payment>) =>
+    p.status === "held" ? "พักไว้ที่ระบบ" : p.status === "released" ? "โอนให้ช่างแล้ว" : "คืนเงินให้ลูกค้าแล้ว";
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const messages = chatOpen ? await listMessages(job.id) : [];
   const reviewBlock = review && (
@@ -234,7 +238,7 @@ export default async function JobPage({
                   {job.status === "assigned" &&
                     (payment
                       ? `${accepted?.technician.name ?? "ช่าง"} รับงานแล้ว เงินพักไว้ที่ระบบ กดยืนยันเมื่องานเสร็จเพื่อจ่ายช่าง`
-                      : `เลือก ${accepted?.technician.name ?? "ช่าง"} แล้ว ชำระเงินเข้าระบบเพื่อให้ช่างเริ่มงาน`)}
+                      : `เลือก ${accepted?.technician.name ?? "ช่าง"} แล้ว ชำระเงินเข้าระบบเพื่อให้ช่างเริ่มงาน หรือยกเลิกถ้าเปลี่ยนใจ`)}
                   {job.status === "completed" && "งานนี้เสร็จสิ้นแล้ว"}
                   {job.status === "cancelled" && "งานนี้ถูกยกเลิกแล้ว"}
                 </p>
@@ -249,13 +253,16 @@ export default async function JobPage({
                         confirmText={`ชำระ ${accepted.price.toLocaleString("th-TH")} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)`}
                       />
                       <p className="text-xs text-muted-foreground">เงินจะพักไว้ที่ระบบ และโอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จ</p>
+                      <div className="pt-2">
+                        <JobStatusButton jobId={job.id} to="cancelled" />
+                      </div>
                     </div>
                   )}
                   {job.status === "assigned" && payment && <JobStatusButton jobId={job.id} to="completed" />}
                 </div>
                 {payment && (
                   <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-                    ชำระแล้ว {baht(payment.amount)} · {payment.status === "held" ? "พักไว้ที่ระบบ" : "โอนให้ช่างแล้ว"}
+                    ชำระแล้ว {baht(payment.amount)} · {payLabel(payment)}
                   </p>
                 )}
                 {job.status === "completed" &&
@@ -273,34 +280,74 @@ export default async function JobPage({
               </section>
             )}
 
+            {showPrivate && (dispute || (job.status === "assigned" && payment?.status === "held")) && (
+              <section className={card} aria-labelledby="dispute-title">
+                <h2 id="dispute-title" className="font-semibold text-foreground">
+                  {dispute ? "การแจ้งปัญหา" : "มีปัญหากับงานนี้?"}
+                </h2>
+                {dispute ? (
+                  <div
+                    className={`mt-3 rounded-lg px-3 py-2 text-sm ${dispute.status === "open" ? "bg-amber-50 text-amber-900" : "bg-muted/60 text-foreground"}`}
+                  >
+                    <p className="font-semibold">
+                      {dispute.status === "open"
+                        ? "รอแอดมินตัดสิน · เงินพักไว้ที่ระบบ"
+                        : dispute.status === "refunded"
+                          ? "ตัดสินแล้ว: คืนเงินให้ลูกค้า"
+                          : "ตัดสินแล้ว: จ่ายเงินให้ช่าง"}
+                    </p>
+                    <p className="mt-1">
+                      {dispute.openedBy === job.customerId ? "ลูกค้า" : "ช่าง"}แจ้ง: &ldquo;{dispute.reason}&rdquo;
+                    </p>
+                    {dispute.note && <p className="mt-1">เหตุผล: {dispute.note}</p>}
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      ลองคุยในแชทก่อน ถ้าตกลงกันไม่ได้ ส่งเรื่องให้แอดมินตัดสินได้ เงินจะพักไว้จนกว่าจะตัดสิน
+                    </p>
+                    <div className="mt-3">
+                      <DisputeForm jobId={job.id} />
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
             {isTech && (
               <section className={card}>
                 {isAssignedTech ? (
                   <>
                     <h2 className="flex items-center gap-2 font-semibold text-emerald-800">
-                      <CheckCircle2 className="size-5" aria-hidden /> คุณได้งานนี้
+                      <CheckCircle2 className="size-5" aria-hidden /> {job.status === "cancelled" ? "งานนี้ถูกยกเลิกแล้ว" : "คุณได้งานนี้"}
                     </h2>
                     <p className="mt-3 text-sm text-muted-foreground">ลูกค้า</p>
                     <p className="font-semibold text-foreground">
                       {customer.firstName} {customer.lastName}
                     </p>
-                    <a
-                      href={`tel:${customer.phone}`}
-                      className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary hover:bg-primary-hover"
-                    >
-                      <Phone className="size-5" aria-hidden /> โทร {fmtPhone(customer.phone)}
-                    </a>
+                    {job.status !== "cancelled" && (
+                      <a
+                        href={`tel:${customer.phone}`}
+                        className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary hover:bg-primary-hover"
+                      >
+                        <Phone className="size-5" aria-hidden /> โทร {fmtPhone(customer.phone)}
+                      </a>
+                    )}
                     {myOffer && <p className="mt-3 text-sm text-muted-foreground">ราคาที่ตกลง {baht(myOffer.price)}</p>}
                     {myOffer && (
                       <p
                         className={`mt-2 rounded-lg px-3 py-2 text-sm ${payment ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}
                       >
                         {!payment
-                          ? "รอลูกค้าชำระเงินเข้าระบบ"
+                          ? job.status === "cancelled"
+                            ? "ลูกค้ายกเลิกก่อนชำระเงิน"
+                            : "รอลูกค้าชำระเงินเข้าระบบ"
                           : payment.status === "held"
                             ? `ลูกค้าชำระแล้ว · ได้รับ ${baht(payment.amount - payment.fee)} เมื่อปิดงาน`
-                            : `โอนเข้ากระเป๋าแล้ว ${baht(payment.amount - payment.fee)}`}
-                        {!payment && ` · คุณจะได้รับ ${baht(myOffer.price - feeOf(myOffer.price))} หลังหักค่าบริการ`}
+                            : payment.status === "released"
+                              ? `โอนเข้ากระเป๋าแล้ว ${baht(payment.amount - payment.fee)}`
+                              : "คืนเงินให้ลูกค้าแล้ว"}
+                        {!payment && job.status === "assigned" && ` · คุณจะได้รับ ${baht(myOffer.price - feeOf(myOffer.price))} หลังหักค่าบริการ`}
                       </p>
                     )}
                     {job.status === "completed" && (

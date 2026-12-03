@@ -3,11 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
 import { AdminVerifyActions } from "@/components/AdminVerifyActions";
+import { AdminDisputeActions } from "@/components/AdminDisputeActions";
+import { listMessages } from "@/lib/jobs-db";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
-import { adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
+import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { DOC_TYPES } from "@/lib/platform-shared";
 
 // Session-dependent page: render per request.
@@ -18,6 +20,7 @@ export const metadata = { title: "แอดมิน | SermindTech" };
 const TABS = [
   { key: "verify", label: "ยืนยันตัวตน" },
   { key: "withdraw", label: "ถอนเงิน" },
+  { key: "disputes", label: "ข้อพิพาท" },
   { key: "users", label: "ผู้ใช้" },
   { key: "jobs", label: "งาน" },
 ] as const;
@@ -56,6 +59,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div className="mt-6">
           {tab === "verify" && <Verifications />}
           {tab === "withdraw" && <Withdrawals />}
+          {tab === "disputes" && <Disputes />}
           {tab === "users" && <Users q={q} meId={user.id} />}
           {tab === "jobs" && <Jobs />}
         </div>
@@ -88,6 +92,59 @@ async function Verifications() {
             <p className="mt-2 text-sm text-destructive">ไม่พบไฟล์</p>
           )}
           <AdminVerifyActions id={v.id} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Disputes() {
+  const list = await adminListDisputes();
+  if (!list.length) return <EmptyState title="ไม่มีข้อพิพาท" text="เมื่อลูกค้าหรือช่างแจ้งปัญหางานที่ชำระเงินแล้ว จะขึ้นที่นี่" />;
+  const chats = await Promise.all(list.map((d) => listMessages(d.jobId)));
+  return (
+    <ul className="space-y-4">
+      {list.map((d, i) => (
+        <li key={d.jobId} className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">{d.title}</h2>
+              <p className="text-sm text-muted-foreground">
+                {d.openedByCustomer ? "ลูกค้า" : "ช่าง"}แจ้ง · {timeAgo(d.createdAt)}
+              </p>
+            </div>
+            <p className="text-right">
+              <span className="block text-xl font-bold tabular-nums text-foreground">{baht(d.amount)}</span>
+              <span className="text-xs text-muted-foreground">ช่างจะได้ {baht(d.amount - d.fee)}</span>
+            </p>
+          </div>
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">&ldquo;{d.reason}&rdquo;</p>
+          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">ลูกค้า</dt>
+              <dd className="text-foreground">
+                {d.customer ? `${d.customer.name} · ${fmtPhone(d.customer.phone)}` : "-"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">ช่าง</dt>
+              <dd className="text-foreground">
+                {d.technician ? `${d.technician.name} · ${fmtPhone(d.technician.phone)}` : "-"}
+              </dd>
+            </div>
+          </dl>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-primary">แชทของงานนี้ ({chats[i].length} ข้อความ)</summary>
+            <ol className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-lg bg-muted/40 p-3 text-sm">
+              {chats[i].length === 0 && <li className="text-muted-foreground">ไม่มีข้อความ</li>}
+              {chats[i].map((m) => (
+                <li key={m.id}>
+                  <span className="font-semibold">{m.senderId === d.customerId ? "ลูกค้า" : "ช่าง"}:</span> {m.body}
+                </li>
+              ))}
+            </ol>
+          </details>
+          <AdminDisputeActions jobId={d.jobId} refundLabel="คืนเงินลูกค้า" releaseLabel="จ่ายเงินช่าง" />
         </li>
       ))}
     </ul>

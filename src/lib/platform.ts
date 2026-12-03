@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
-import { feeOf, type DocType } from "./platform-shared";
+import { PLATFORM_FEE_RATE, type DocType } from "./platform-shared";
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -119,23 +119,16 @@ export async function payForJob(jobId: string, customerId: string) {
   const job = check(
     await supabase
       .from("jobs")
-      .select("customer_id, status, assigned_technician_id, title, job_offers(price, status)")
+      .select("customer_id, status, assigned_technician_id, title")
       .eq("id", jobId)
       .maybeSingle(),
   );
   if (!job || job.customer_id !== customerId) throw new PlatformError("ไม่พบงานนี้");
   if (job.status !== "assigned" || !job.assigned_technician_id) throw new PlatformError("ชำระเงินได้หลังเลือกช่างแล้วเท่านั้น");
-  const offer = (job.job_offers ?? []).find((o) => o.status === "accepted");
-  if (!offer) throw new PlatformError("ไม่พบข้อเสนอที่เลือก");
-  const res = await supabase.from("payments").insert({
-    job_id: jobId,
-    customer_id: customerId,
-    technician_id: job.assigned_technician_id,
-    amount: offer.price,
-    fee: feeOf(offer.price),
-  });
-  if (res.error?.code === "23505") throw new PlatformError("งานนี้ชำระเงินแล้ว");
-  check(res);
+  if (await getPayment(jobId)) throw new PlatformError("งานนี้ชำระเงินแล้ว");
+  const paid = await supabase.rpc("pay_for_job", { p_job_id: jobId, p_customer_id: customerId, p_fee_rate: PLATFORM_FEE_RATE });
+  if (paid.error) throw new Error(`Supabase: ${paid.error.message}`);
+  if (paid.data === null) throw new PlatformError("งานนี้ชำระเงินแล้ว หรือสถานะงานเปลี่ยนไปแล้ว");
   await notify(job.assigned_technician_id, "ลูกค้าชำระเงินเข้าระบบแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
 }
 
@@ -324,5 +317,136 @@ export async function processWithdrawal(id: string, paid: boolean) {
     `${w.amount.toLocaleString("th-TH")} บาท${paid ? " เข้าพร้อมเพย์เบอร์ที่ลงทะเบียน" : " · ยอดกลับเข้ากระเป๋าแล้ว"}`,
     "/wallet",
   );
+  return true;
+}
+
+/* ---------------- Cancellation and disputes ---------------- */
+
+export type Dispute = {
+  openedBy: string;
+  reason: string;
+  status: "open" | "refunded" | "released";
+  note: string;
+  createdAt: string;
+  resolvedAt: string | null;
+};
+
+export async function getDispute(jobId: string): Promise<Dispute | null> {
+  if (!isId(jobId)) return null;
+  const r = check(
+    await supabase
+      .from("job_disputes")
+      .select("opened_by, reason, status, note, created_at, resolved_at")
+      .eq("job_id", jobId)
+      .maybeSingle(),
+  );
+  return r
+    ? {
+        openedBy: r.opened_by,
+        reason: r.reason,
+        status: r.status as Dispute["status"],
+        note: r.note,
+        createdAt: r.created_at,
+        resolvedAt: r.resolved_at,
+      }
+    : null;
+}
+
+/** Users whose phone is listed in ADMIN_PHONES. */
+async function adminUserIds() {
+  const phones = (process.env.ADMIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (!phones.length) return [];
+  const rows = check(await supabase.from("app_users").select("id").in("phone", phones));
+  return (rows ?? []).map((r) => r.id as string);
+}
+
+async function jobParties(jobId: string) {
+  return check(
+    await supabase.from("jobs").select("title, customer_id, assigned_technician_id").eq("id", jobId).maybeSingle(),
+  );
+}
+
+/** Customer cancels an assigned job before paying. */
+export async function cancelAssignedJob(jobId: string, customerId: string) {
+  if (!isId(jobId)) return false;
+  const { data, error } = await supabase.rpc("cancel_assigned_job", { p_job_id: jobId, p_customer_id: customerId });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data !== true) return false;
+  const job = await jobParties(jobId);
+  if (job?.assigned_technician_id)
+    await notify(job.assigned_technician_id, "ลูกค้ายกเลิกงาน", job.title, `/jobs/${jobId}`);
+  return true;
+}
+
+export const DISPUTE_REASON_MIN = 10;
+export const DISPUTE_REASON_MAX = 1000;
+
+/** Customer or assigned technician reports a problem on a paid job; money stays held until an admin decides. */
+export async function openDispute(jobId: string, userId: string, reason: string) {
+  if (!isId(jobId)) throw new PlatformError("ไม่พบงานนี้");
+  const { data, error } = await supabase.rpc("open_dispute", { p_job_id: jobId, p_user_id: userId, p_reason: reason });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data !== true) throw new PlatformError("แจ้งปัญหาไม่ได้ งานต้องชำระเงินแล้วและยังไม่ปิด หรือมีการแจ้งปัญหาไปแล้ว");
+  const job = await jobParties(jobId);
+  if (!job) return;
+  const other = userId === job.customer_id ? job.assigned_technician_id : job.customer_id;
+  if (other) await notify(other, "มีการแจ้งปัญหางาน", `${job.title} · แอดมินจะตรวจสอบและติดต่อกลับ`, `/jobs/${jobId}`);
+  for (const id of await adminUserIds()) await notify(id, "ข้อพิพาทใหม่รอตัดสิน", job.title, "/admin?tab=disputes");
+}
+
+export async function adminListDisputes() {
+  const rows = check(
+    await supabase
+      .from("job_disputes")
+      .select(
+        "job_id, opened_by, reason, created_at, jobs(title, customer_id, assigned_technician_id, payments(amount, fee))",
+      )
+      .eq("status", "open")
+      .order("created_at", { ascending: true })
+      .limit(50),
+  );
+  type JobJoin = {
+    title: string;
+    customer_id: string;
+    assigned_technician_id: string | null;
+    payments: { amount: number; fee: number } | null;
+  };
+  const list = (rows ?? []).map((d) => ({ ...d, job: d.jobs as unknown as JobJoin | null }));
+  const ids = [...new Set(list.flatMap((d) => [d.job?.customer_id, d.job?.assigned_technician_id]).filter(Boolean))] as string[];
+  const users = ids.length
+    ? (check(await supabase.from("app_users").select("id, first_name, last_name, phone").in("id", ids)) ?? [])
+    : [];
+  const who = new Map(users.map((u) => [u.id, { name: `${u.first_name} ${u.last_name}`, phone: u.phone }]));
+  return list.map((d) => ({
+    jobId: d.job_id,
+    title: d.job?.title ?? "",
+    reason: d.reason,
+    createdAt: d.created_at,
+    customerId: d.job?.customer_id ?? "",
+    openedByCustomer: d.opened_by === d.job?.customer_id,
+    amount: d.job?.payments?.amount ?? 0,
+    fee: d.job?.payments?.fee ?? 0,
+    customer: who.get(d.job?.customer_id ?? "") ?? null,
+    technician: who.get(d.job?.assigned_technician_id ?? "") ?? null,
+  }));
+}
+
+export async function resolveDispute(jobId: string, refund: boolean, note: string) {
+  if (!isId(jobId)) return false;
+  const { data, error } = await supabase.rpc("resolve_dispute", { p_job_id: jobId, p_refund: refund, p_note: note });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data !== true) return false;
+  const job = await jobParties(jobId);
+  if (job) {
+    const why = note ? ` · ${note}` : "";
+    await notify(job.customer_id, refund ? "คืนเงินให้คุณแล้ว" : "แอดมินตัดสินให้จ่ายเงินช่าง", `${job.title}${why}`, `/jobs/${jobId}`);
+    if (job.assigned_technician_id)
+      await notify(
+        job.assigned_technician_id,
+        refund ? "แอดมินตัดสินคืนเงินลูกค้า" : "งานปิดแล้ว เงินเข้ากระเป๋า",
+        `${job.title}${why}`,
+        refund ? `/jobs/${jobId}` : "/wallet",
+      );
+  }
   return true;
 }
