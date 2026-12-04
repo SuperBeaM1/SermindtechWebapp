@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone } from "lucide-react";
+import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { ageFrom, type TechnicianProfile } from "@/lib/technician";
 import { getRatings, listTechnicianReviews, type Rating, type Review } from "@/lib/jobs-db";
 import { timeAgo } from "@/lib/jobs";
@@ -144,6 +144,11 @@ export default async function Dashboard() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const isTech = user.role === "technician";
+  const admin = isAdmin(user);
+  const menu = [
+    ...(menus[user.role] as { icon: typeof Zap; title: string; text: string; href?: string }[]),
+    ...(admin ? [{ icon: ShieldCheck, title: "แอดมิน", text: "ตรวจยืนยันตัวตน ถอนเงิน ข้อพิพาท ผู้ใช้ และงาน", href: "/admin" }] : []),
+  ];
   const [ratings, reviews] = isTech
     ? await Promise.all([getRatings([user.id]), listTechnicianReviews(user.id)])
     : [new Map<string, Rating>(), [] as Review[]];
@@ -154,6 +159,15 @@ export default async function Dashboard() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-8">
           <Logo dark />
           <div className="flex items-center gap-1">
+            {admin && (
+              <Link
+                href="/admin"
+                className="mr-1 inline-flex h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300"
+              >
+                <ShieldCheck className="size-4" aria-hidden />
+                แอดมิน
+              </Link>
+            )}
             <NotificationBell userId={user.id} />
             <LogoutButton />
           </div>
@@ -175,7 +189,7 @@ export default async function Dashboard() {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <h2 className="text-lg font-semibold text-foreground">{isTech ? "เริ่มรับงาน" : "ต้องการช่างแบบไหน?"}</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(menus[user.role] as { icon: typeof Zap; title: string; text: string; href?: string }[]).map(
+          {menu.map(
             ({ icon: Icon, title, text, href }) => {
               const body = (
                 <>
