@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,6 +7,7 @@ import { listMessages } from "@/lib/jobs-db";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { TabbedSection } from "@/components/TabbedSection";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
@@ -42,27 +42,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">แอดมิน</h1>
-        <nav aria-label="หมวดแอดมิน" className="mt-5 flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <Link
-              key={t.key}
-              href={`/admin?tab=${t.key}`}
-              aria-current={tab === t.key ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                tab === t.key ? "bg-primary text-on-primary" : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
+        <TabbedSection
+          label="หมวดแอดมิน"
+          current={tab}
+          tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/admin?tab=${t.key}` }))}
+        >
         <div className="mt-6">
           {tab === "verify" && <Verifications />}
           {tab === "withdraw" && <Withdrawals />}
           {tab === "disputes" && <Disputes />}
           {tab === "users" && <Users q={q} meId={user.id} />}
           {tab === "jobs" && <Jobs />}
-        </div>
+          </div>
+        </TabbedSection>
       </main>
     </div>
   );

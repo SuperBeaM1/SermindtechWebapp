@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, LocateFixed, X } from "lucide-react";
 
@@ -12,6 +12,8 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
   const params = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  const [shownKm, setShownKm] = useOptimistic(km);
 
   const push = (next: Record<string, string | null>) => {
     const q = new URLSearchParams(params.toString());
@@ -19,7 +21,10 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
       if (v === null) q.delete(k);
       else q.set(k, v);
     }
-    router.push(`${pathname}?${q.toString()}`);
+    start(() => {
+      if (next.km) setShownKm(Number(next.km));
+      router.push(`${pathname}?${q.toString()}`);
+    });
   };
 
   const locate = (radius: number) => {
@@ -45,10 +50,10 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
         <button
           type="button"
           onClick={() => locate(km)}
-          disabled={busy}
+          disabled={busy || pending}
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         >
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4 text-primary" aria-hidden />}
+          {busy || pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4 text-primary" aria-hidden />}
           หางานใกล้ฉัน
         </button>
       ) : (
@@ -59,12 +64,13 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
               key={r}
               type="button"
               onClick={() => push({ km: String(r) })}
-              aria-pressed={r === km}
+              aria-pressed={r === shownKm}
               className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary ${
-                r === km ? "bg-primary text-on-primary" : "border border-border bg-card text-foreground hover:bg-muted"
+                r === shownKm ? "bg-primary text-on-primary" : "border border-border bg-card text-foreground hover:bg-muted"
               }`}
             >
               {r} กม.
+              {r === shownKm && pending && <Loader2 className="ml-1.5 size-3.5 animate-spin" aria-hidden />}
             </button>
           ))}
           <button

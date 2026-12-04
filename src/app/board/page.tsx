@@ -7,6 +7,7 @@ import { listOpenJobs, listTechnicianOffers } from "@/lib/jobs-db";
 import { baht } from "@/lib/jobs";
 import { distanceKm } from "@/lib/platform-shared";
 import { RadarControl } from "@/components/RadarControl";
+import { TabbedSection } from "@/components/TabbedSection";
 
 const RADII = [5, 10, 25, 50];
 type Origin = { lat: number; lng: number; km: number } | null;
@@ -40,26 +41,21 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   const skills = user.technician?.skills ?? [];
   const showAll = all === "1" || skills.length === 0;
 
-  const tabCls = (on: boolean) =>
-    `inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-      on ? "bg-primary text-on-primary" : "text-muted-foreground hover:bg-muted"
-    }`;
-
   return (
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{mine ? "ข้อเสนอของฉัน" : "เรดาร์รับงาน"}</h1>
-        <nav aria-label="มุมมอง" className="mt-5 flex gap-2">
-          <Link href="/board" className={tabCls(!mine)} aria-current={!mine ? "page" : undefined}>
-            งานที่เปิดรับ
-          </Link>
-          <Link href="/board?tab=mine" className={tabCls(mine)} aria-current={mine ? "page" : undefined}>
-            ข้อเสนอของฉัน
-          </Link>
-        </nav>
-
+        <TabbedSection
+          label="มุมมอง"
+          current={mine ? "mine" : "open"}
+          tabs={[
+            { key: "open", label: "งานที่เปิดรับ", href: "/board" },
+            { key: "mine", label: "ข้อเสนอของฉัน", href: "/board?tab=mine" },
+          ]}
+        >
         {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs technicianId={user.id} skills={skills} showAll={showAll} origin={origin} />}
+        </TabbedSection>
       </main>
     </div>
   );
