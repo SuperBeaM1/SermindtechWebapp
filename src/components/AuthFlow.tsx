@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Hammer, Home, Loader2, MessageSquareText, Smartphone } from "lucide-react";
+import { ArrowLeft, Hammer, Home, Loader2, Mail, MessageSquareText, Smartphone } from "lucide-react";
 import { OtpInput } from "./OtpInput";
 import { Field, TechnicianFields, badCls, inputCls, okCls } from "./TechnicianFields";
 import { emptyProfile, validateProfile, type ProfileErrors } from "@/lib/technician";
 
 type Mode = "register" | "login";
 type Role = "customer" | "technician";
-type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "terms" | "form", string>>;
+type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "email" | "terms" | "form", string>>;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const formatPhone = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 10);
@@ -28,6 +29,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [method, setMethod] = useState<"phone" | "email">("phone");
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -48,6 +51,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   }, [cooldown]);
 
   const rawPhone = phone.replace(/\D/g, "");
+  const cleanEmail = email.trim().toLowerCase();
+  const byEmail = mode === "login" && method === "email";
 
   function validateBasic() {
     const next: Errors = {};
@@ -55,7 +60,10 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       if (!firstName.trim()) next.firstName = "กรุณากรอกชื่อ";
       if (!lastName.trim()) next.lastName = "กรุณากรอกนามสกุล";
     }
-    if (!/^0[689]\d{8}$/.test(rawPhone)) next.phone = "กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09";
+    if (byEmail) {
+      if (!EMAIL_RE.test(cleanEmail)) next.email = "กรุณากรอกอีเมลให้ถูกต้อง";
+    } else if (!/^0[689]\d{8}$/.test(rawPhone)) next.phone = "กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09";
+    if (mode === "register" && cleanEmail && !EMAIL_RE.test(cleanEmail)) next.email = "รูปแบบอีเมลไม่ถูกต้อง";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -88,15 +96,20 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       const res = await fetch("/api/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          purpose: mode,
-          phone: rawPhone,
-          firstName,
-          lastName,
-          role,
-          acceptTerms,
-          ...(isTechSignup ? { technician: profile } : {}),
-        }),
+        body: JSON.stringify(
+          byEmail
+            ? { purpose: "login", email: cleanEmail }
+            : {
+                purpose: mode,
+                phone: rawPhone,
+                firstName,
+                lastName,
+                role,
+                acceptTerms,
+                ...(mode === "register" && cleanEmail ? { email: cleanEmail } : {}),
+                ...(isTechSignup ? { technician: profile } : {}),
+              },
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -131,7 +144,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       const res = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: rawPhone, code: value }),
+        body: JSON.stringify(byEmail ? { email: cleanEmail, code: value } : { phone: rawPhone, code: value }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -160,7 +173,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           }}
           className="-ml-2 mb-6 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <ArrowLeft className="size-4" aria-hidden /> เปลี่ยนเบอร์
+          <ArrowLeft className="size-4" aria-hidden /> {byEmail ? "เปลี่ยนอีเมล" : "เปลี่ยนเบอร์"}
         </button>
         <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-violet-100 text-primary">
           <MessageSquareText className="size-7" aria-hidden />
@@ -169,7 +182,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           ยืนยันรหัส OTP
         </h1>
         <p className="mt-2 text-muted-foreground">
-          กรอกรหัส 6 หลักที่ส่งไปยัง <span className="font-semibold text-foreground">{formatPhone(rawPhone)}</span>
+          กรอกรหัส 6 หลักที่ส่งไปยัง <span className="break-all font-semibold text-foreground">{byEmail ? cleanEmail : formatPhone(rawPhone)}</span>
         </p>
 
         {devCode && (
@@ -177,7 +190,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
             className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
             role="status"
           >
-            <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่ง SMS จริง รหัสของคุณคือ{" "}
+            <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่ง{byEmail ? "อีเมล" : " SMS "}จริง รหัสของคุณคือ{" "}
             <button
               type="button"
               onClick={() => {
@@ -250,7 +263,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       <p className="mt-2 text-muted-foreground">
         {isRegister
           ? "ใช้เบอร์มือถือสมัครได้ทันที ไม่ต้องตั้งรหัสผ่าน"
-          : "กรอกเบอร์มือถือที่ลงทะเบียนไว้ เราจะส่งรหัส OTP ให้"}
+          : "รับรหัส OTP ทางเบอร์มือถือ หรืออีเมลที่ยืนยันแล้ว"}
       </p>
 
       {totalSteps > 1 && (
@@ -356,7 +369,40 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </div>
         )}
 
-        {formStep === 1 && (
+        {!isRegister && (
+          <div role="tablist" aria-label="วิธีรับรหัส" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+            {(
+              [
+                ["phone", "เบอร์มือถือ"],
+                ["email", "อีเมล"],
+              ] as const
+            ).map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={method === k}
+                onClick={() => {
+                  setMethod(k);
+                  setErrors({});
+                }}
+                className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                  method === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {formStep === 1 && byEmail && (
+          <Field id="email" label="อีเมล" error={errors.email} hint="ใช้อีเมลที่ยืนยันแล้วในหน้าบัญชีของฉัน">
+            <EmailInput value={email} onChange={setEmail} invalid={!!errors.email} />
+          </Field>
+        )}
+
+        {formStep === 1 && !byEmail && (
           <Field id="phone" label="เบอร์มือถือ" error={errors.phone} hint="เราจะส่งรหัส OTP 6 หลักไปที่เบอร์นี้">
             <div className="relative">
               <Smartphone
@@ -376,6 +422,12 @@ export function AuthFlow({ mode }: { mode: Mode }) {
                 className={`${inputCls} pl-12 tabular-nums tracking-wide ${errors.phone ? badCls : okCls}`}
               />
             </div>
+          </Field>
+        )}
+
+        {isRegister && formStep === 1 && (
+          <Field id="email" label="อีเมล (ไม่บังคับ)" error={errors.email} hint="ใช้รับใบเสร็จ กู้บัญชี และเข้าสู่ระบบด้วยอีเมลได้หลังยืนยัน">
+            <EmailInput value={email} onChange={setEmail} invalid={!!errors.email} />
           </Field>
         )}
 
@@ -453,5 +505,26 @@ export function AuthFlow({ mode }: { mode: Mode }) {
         </Link>
       </p>
     </section>
+  );
+}
+
+function EmailInput({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid: boolean }) {
+  return (
+    <div className="relative">
+      <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden />
+      <input
+        id="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        maxLength={254}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="you@example.com"
+        aria-invalid={invalid}
+        aria-describedby={invalid ? "email-err" : undefined}
+        className={`${inputCls} pl-12 ${invalid ? badCls : okCls}`}
+      />
+    </div>
   );
 }

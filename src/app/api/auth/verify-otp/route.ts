@@ -1,39 +1,50 @@
 import { NextResponse } from "next/server";
-import { createUser, deleteOtp, DuplicatePhoneError, findUserByPhone, getOtp, recordTermsAcceptance, saveOtp } from "@/lib/db";
-import { createSession, hashOtp, normalizePhone, OTP_MAX_ATTEMPTS, safeEqual } from "@/lib/auth";
+import {
+  createUser,
+  DuplicatePhoneError,
+  findUserByEmail,
+  findUserByPhone,
+  recordTermsAcceptance,
+  setUnverifiedEmail,
+} from "@/lib/db";
+import { createSession, normalizePhone } from "@/lib/auth";
+import { consumeOtp } from "@/lib/otp";
+import { normalizeEmail } from "@/lib/platform-shared";
 
 const err = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const phone = normalizePhone(body.phone);
   const code = typeof body.code === "string" ? body.code.trim() : "";
-  if (!phone || !/^\d{6}$/.test(code)) return err("กรุณากรอกรหัส OTP 6 หลัก");
+  if (!/^\d{6}$/.test(code)) return err("กรุณากรอกรหัส OTP 6 หลัก");
 
-  const otp = await getOtp(phone);
-  if (!otp || otp.expiresAt < Date.now()) {
-    if (otp) await deleteOtp(phone);
-    return err("รหัส OTP หมดอายุ กรุณาขอรหัสใหม่", 410);
-  }
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) {
-    await deleteOtp(phone);
-    return err("กรอกผิดเกินจำนวนครั้งที่กำหนด กรุณาขอรหัสใหม่", 429);
-  }
-  if (!safeEqual(otp.codeHash, hashOtp(phone, code))) {
-    await saveOtp({ ...otp, attempts: otp.attempts + 1 });
-    const left = OTP_MAX_ATTEMPTS - otp.attempts - 1;
-    return err(left > 0 ? `รหัสไม่ถูกต้อง เหลืออีก ${left} ครั้ง` : "กรอกผิดเกินจำนวนครั้งที่กำหนด กรุณาขอรหัสใหม่");
+  // Email login: the code was sent to a verified email.
+  if (body.email !== undefined) {
+    const email = normalizeEmail(body.email);
+    if (!email) return err("กรุณากรอกอีเมลให้ถูกต้อง");
+    const r = await consumeOtp(`email:${email}`, code);
+    if (!r.ok) return err(r.error, r.status);
+    const user = await findUserByEmail(email);
+    if (!user || user.closedAt || user.bannedAt) return err("ไม่พบบัญชีผู้ใช้", 404);
+    await createSession(user.id);
+    return NextResponse.json({ ok: true });
   }
 
-  await deleteOtp(phone);
+  const phone = normalizePhone(body.phone);
+  if (!phone) return err("กรุณากรอกรหัส OTP 6 หลัก");
+  const r = await consumeOtp(phone, code);
+  if (!r.ok) return err(r.error, r.status);
+  const otp = r.otp;
+
   let user = await findUserByPhone(phone);
   if (otp.purpose === "register") {
     if (user) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409);
     if (!otp.pending) return err("ข้อมูลการสมัครไม่ครบ กรุณาเริ่มใหม่");
     try {
-      const { termsVersion, ...profile } = otp.pending;
+      const { termsVersion, email, ...profile } = otp.pending;
       user = await createUser({ phone, ...profile });
       if (termsVersion) await recordTermsAcceptance(user.id, termsVersion);
+      if (email) await setUnverifiedEmail(user.id, email);
     } catch (e) {
       if (e instanceof DuplicatePhoneError) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409);
       throw e;

@@ -76,3 +76,11 @@ export function validatePayout(p: PayoutInput) {
 
 /** Shows only the last 4 digits, e.g. xxx-x-x1234. */
 export const maskAccount = (n: string) => `xxx-x-x${n.slice(-4)}`;
+
+export const EMAIL_MAX = 254;
+/** Lower-cased, trimmed email, or null when it is not a plausible address. */
+export function normalizeEmail(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const e = input.trim().toLowerCase();
+  return e.length <= EMAIL_MAX && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+}

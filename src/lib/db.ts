@@ -15,17 +15,24 @@ export type User = {
   verifiedAt?: string | null;
   bannedAt?: string | null;
   closedAt?: string | null;
+  email?: string | null;
+  /** Set once the user entered a code sent to `email`. */
+  emailVerifiedAt?: string | null;
   createdAt: string;
 };
 
 export type OtpRecord = {
   phone: string;
-  purpose: "register" | "login";
+  purpose: "register" | "login" | "verify_email";
   codeHash: string;
   expiresAt: number;
   attempts: number;
   sentAt: number;
-  pending?: Pick<User, "firstName" | "lastName" | "role" | "technician"> & { termsVersion?: string };
+  // Sign-up data for "register"; for "verify_email" only `email` is set.
+  pending?: Pick<User, "firstName" | "lastName" | "role" | "technician"> & {
+    termsVersion?: string;
+    email?: string;
+  };
 };
 
 const BUCKET = "certificates";
@@ -36,6 +43,7 @@ export const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, proc
 });
 
 export class DuplicatePhoneError extends Error {}
+export class DuplicateEmailError extends Error {}
 
 function must<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -50,6 +58,8 @@ type UserRow = {
   role: Role;
   banned_at?: string | null;
   closed_at?: string | null;
+  email?: string | null;
+  email_verified_at?: string | null;
   created_at: string;
 };
 
@@ -61,12 +71,36 @@ const toUser = (r: UserRow): User => ({
   role: r.role,
   bannedAt: r.banned_at ?? null,
   closedAt: r.closed_at ?? null,
+  email: r.email ?? null,
+  emailVerifiedAt: r.email_verified_at ?? null,
   createdAt: r.created_at,
 });
 
 export async function findUserByPhone(phone: string) {
   const row = must(await supabase.from("app_users").select("*").eq("phone", phone).maybeSingle<UserRow>());
   return row ? toUser(row) : undefined;
+}
+
+/** Only a verified email identifies a user. */
+export async function findUserByEmail(email: string) {
+  const row = must(
+    await supabase.from("app_users").select("*").eq("email", email).not("email_verified_at", "is", null).maybeSingle<UserRow>(),
+  );
+  return row ? toUser(row) : undefined;
+}
+
+/** Saves an email the user has not proven yet (e.g. typed at sign-up). */
+export async function setUnverifiedEmail(userId: string, email: string | null) {
+  must(await supabase.from("app_users").update({ email, email_verified_at: null }).eq("id", userId));
+}
+
+export async function setVerifiedEmail(userId: string, email: string) {
+  const { error } = await supabase
+    .from("app_users")
+    .update({ email, email_verified_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (error?.code === "23505") throw new DuplicateEmailError();
+  if (error) throw new Error(`Supabase: ${error.message}`);
 }
 
 export async function findUserById(id: string) {
@@ -105,7 +139,7 @@ export async function findUserById(id: string) {
 }
 
 /** Creates the user, technician profile and certificates in one transaction. */
-export async function createUser(data: Omit<User, "id" | "createdAt">) {
+export async function createUser(data: Pick<User, "phone" | "firstName" | "lastName" | "role" | "technician">) {
   const { data: id, error } = await supabase.rpc("register_user", {
     p_phone: data.phone,
     p_first_name: data.firstName,

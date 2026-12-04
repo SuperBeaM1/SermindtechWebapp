@@ -50,7 +50,7 @@ async function purgeUser(db: SupabaseClient, userId: string) {
   await run(
     db
       .from("app_users")
-      .update({ first_name: "ผู้ใช้", last_name: "ที่ปิดบัญชี", phone: null, purged_at: new Date().toISOString() })
+      .update({ first_name: "ผู้ใช้", last_name: "ที่ปิดบัญชี", phone: null, email: null, email_verified_at: null, purged_at: new Date().toISOString() })
       .eq("id", userId),
   );
 }

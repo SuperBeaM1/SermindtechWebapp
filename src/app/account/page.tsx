@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
 import { CloseAccountForm } from "@/components/CloseAccountForm";
+import { EmailSettings } from "@/components/EmailSettings";
 import { AppHeader } from "@/components/AppHeader";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -32,6 +33,13 @@ export default async function AccountPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             ใช้เข้าสู่ระบบด้วย OTP · เปลี่ยนเบอร์ไม่ได้ในตอนนี้
           </p>
+        </section>
+        <section className={card}>
+          <h2 className="font-semibold text-foreground">อีเมล</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            ไม่บังคับ · อีเมลที่ยืนยันแล้วใช้เข้าสู่ระบบ รับใบเสร็จ และกู้บัญชีได้
+          </p>
+          <EmailSettings email={user.email ?? null} verified={!!user.emailVerifiedAt} />
         </section>
         {user.role === "technician" && (
           <section className={card}>
