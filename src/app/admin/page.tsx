@@ -218,9 +218,13 @@ async function Users({ q, meId }: { q: string; meId: string }) {
               <div>
                 <p className="font-medium text-foreground">
                   {u.name}{" "}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    · {u.role === "technician" ? "ช่าง" : "ผู้ว่าจ้าง"}
-                  </span>
+                  {u.phone && isAdmin({ phone: u.phone }) ? (
+                    <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-primary">แอดมิน</span>
+                  ) : (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      · {u.role === "technician" ? "ช่าง" : "ผู้ว่าจ้าง"}
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {u.phone ? fmtPhone(u.phone) : "ลบข้อมูลแล้ว"} · สมัคร {timeAgo(u.createdAt)}
