@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ShieldCheck, Zap, ClipboardList, GraduationCap, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { getCurrentUser } from "@/lib/auth";
 
 const features = [
   { icon: Zap, title: "โหมดเรียกด่วน", text: "หาช่างใกล้ที่สุดแบบเรียลไทม์ ภายในเวลาที่กำหนด" },
@@ -11,12 +9,8 @@ const features = [
   { icon: GraduationCap, title: "ช่างรุ่นใหม่ผ่านการคัดกรอง", text: "ยืนยันตัวตนด้วยบัตรนักศึกษา/วิศวกร และสะสมพอร์ต" },
 ];
 
-// Session-dependent page: render per request.
-export const instant = false;
-
-export default async function Home() {
-  if (await getCurrentUser()) redirect("/dashboard");
-
+// Static landing page; src/proxy.ts sends signed-in visitors to /dashboard.
+export default function Home() {
   return (
     <div className="ink-bg flex min-h-dvh flex-col text-white">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
