@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { findUserByEmail, findUserByPhone, getOtp, getUnclaimedUploads, saveOtp, type OtpRecord, type Role } from "@/lib/db";
-import { EMAIL_OFF, SHOW_CODES, sendOtpEmail } from "@/lib/email";
+import { deleteOtp, findUserByEmail, findUserByPhone, getOtp, getUnclaimedUploads, saveOtp, type OtpRecord, type Role } from "@/lib/db";
+import { EMAIL_OFF, SEND_FAILED, SHOW_CODES, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 import { sanitizeProfile, validateProfile } from "@/lib/technician";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -77,7 +77,10 @@ export async function POST(req: Request) {
   }
 
   const code = await issue(key, "register", pending);
-  await sendOtpEmail(email, code, "verify");
+  if (!(await sendOtpEmail(email, code, "verify"))) {
+    await deleteOtp(key);
+    return err(SEND_FAILED, 502, "email");
+  }
   return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(SHOW_CODES ? { devCode: code } : {}) });
 }
 
@@ -95,7 +98,10 @@ async function requestReset(rawPhone: unknown) {
   const wait = await cooldown(key);
   if (wait) return err(`ขอรหัสใหม่ได้อีกครั้งใน ${wait} วินาที`, 429);
   const code = await issue(key, "reset_password");
-  await sendOtpEmail(user.email, code, "reset");
+  if (!(await sendOtpEmail(user.email, code, "reset"))) {
+    await deleteOtp(key);
+    return err(SEND_FAILED, 502);
+  }
   return NextResponse.json({
     email: maskEmail(user.email),
     resendIn: OTP_RESEND_MS / 1000,

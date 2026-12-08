@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, generateOtp, hashOtp, OTP_RESEND_MS, OTP_TTL_MS } from "@/lib/auth";
-import { findUserByEmail, getOtp, saveOtp } from "@/lib/db";
-import { EMAIL_OFF, SHOW_CODES, sendOtpEmail } from "@/lib/email";
+import { deleteOtp, findUserByEmail, getOtp, saveOtp } from "@/lib/db";
+import { EMAIL_OFF, SEND_FAILED, SHOW_CODES, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -37,6 +37,9 @@ export async function POST(req: Request) {
     sentAt: Date.now(),
     pending: { email } as never,
   });
-  await sendOtpEmail(email, code, "verify");
+  if (!(await sendOtpEmail(email, code, "verify"))) {
+    await deleteOtp(key);
+    return err(SEND_FAILED, 502);
+  }
   return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(SHOW_CODES ? { devCode: code } : {}) });
 }

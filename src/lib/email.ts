@@ -23,7 +23,8 @@ export async function sendEmail(to: string, subject: string, text: string, html:
   return true;
 }
 
-export function sendOtpEmail(to: string, code: string, why: "verify" | "reset") {
+/** Sends a code email. Returns false (and logs) if the provider refused it, instead of throwing. */
+export async function sendOtpEmail(to: string, code: string, why: "verify" | "reset") {
   const action = why === "reset" ? "ตั้งรหัสผ่านใหม่ของบัญชี SermindTech" : "ยืนยันอีเมลของบัญชี SermindTech";
   const subject = `รหัส ${code} สำหรับ${action}`;
   const text = `รหัส OTP ของคุณคือ ${code}\nใช้สำหรับ${action} รหัสหมดอายุใน 5 นาที\nถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร`;
@@ -31,5 +32,13 @@ export function sendOtpEmail(to: string, code: string, why: "verify" | "reset") 
 <p>รหัส OTP สำหรับ${action}</p>
 <p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:16px 0">${code}</p>
 <p style="color:#5b6178">รหัสหมดอายุใน 5 นาที ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร</p></div>`;
-  return sendEmail(to, subject, text, html);
+  try {
+    await sendEmail(to, subject, text, html);
+    return true;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    return false;
+  }
 }
+
+export const SEND_FAILED = "ส่งอีเมลไม่สำเร็จ กรุณาตรวจสอบอีเมลแล้วลองใหม่ หรือติดต่อผู้ดูแลระบบ";
