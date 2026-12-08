@@ -4,6 +4,7 @@ import { EMAIL_LIVE, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 import { sanitizeProfile, validateProfile } from "@/lib/technician";
 import { TERMS_VERSION } from "@/lib/legal";
+import { rateLimit } from "@/lib/rate-limit";
 import { checkPassword, generateOtp, hashOtp, hashPassword, normalizePhone, OTP_RESEND_MS, OTP_TTL_MS } from "@/lib/auth";
 
 const err = (message: string, status = 400, field?: string) =>
@@ -15,6 +16,8 @@ const err = (message: string, status = 400, field?: string) =>
  * - purpose "reset": forgot password, sent to the account's verified email; key "reset:<user id>".
  */
 export async function POST(req: Request) {
+  const limited = await rateLimit(req, "otp");
+  if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   if (body.purpose === "reset") return requestReset(body.phone);
   if (body.purpose !== "register") return err("คำขอไม่ถูกต้อง");

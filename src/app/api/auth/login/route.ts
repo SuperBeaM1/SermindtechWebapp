@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getLoginState, recordLoginFailure, resetLoginFailures } from "@/lib/db";
 import { createSession, LOGIN_LOCK_MS, LOGIN_MAX_FAILS, normalizePhone, verifyPassword } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 
 const err = (message: string, status = 400, field?: string) =>
   NextResponse.json({ error: message, field }, { status });
@@ -9,6 +10,8 @@ const WRONG = "เบอร์มือถือหรือรหัสผ่�
 
 /** Phone + password. After LOGIN_MAX_FAILS wrong passwords the account is locked for LOGIN_LOCK_MS. */
 export async function POST(req: Request) {
+  const limited = await rateLimit(req, "login");
+  if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   const phone = normalizePhone(body.phone);
   if (!phone) return err("กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09", 400, "phone");

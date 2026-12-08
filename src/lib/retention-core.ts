@@ -56,6 +56,8 @@ async function purgeUser(db: SupabaseClient, userId: string) {
 }
 
 export async function purgeExpiredData(db: SupabaseClient, now = Date.now()) {
+  // Rate-limit counters (IP addresses) are only needed for the current window.
+  await run(db.from("rate_limits").delete().lt("window_start", new Date(now - DAY).toISOString()));
   const closedBefore = new Date(now - CLOSED_ACCOUNT_RETENTION_DAYS * DAY).toISOString();
   const users = await rows<{ id: string }>(
     db.from("app_users").select("id").lt("closed_at", closedBefore).is("purged_at", null).limit(50),

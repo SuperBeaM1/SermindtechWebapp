@@ -3,11 +3,14 @@ import { getCurrentUser, generateOtp, hashOtp, OTP_RESEND_MS, OTP_TTL_MS } from 
 import { findUserByEmail, getOtp, saveOtp } from "@/lib/db";
 import { EMAIL_LIVE, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
+import { rateLimit } from "@/lib/rate-limit";
 
 const err = (message: string, status = 400) => NextResponse.json({ error: message, field: "email" }, { status });
 
 // Send a code to a new email. The account keeps its current email until the code is entered.
 export async function POST(req: Request) {
+  const limited = await rateLimit(req, "otp");
+  if (limited) return limited;
   const user = await getCurrentUser();
   if (!user) return err("กรุณาเข้าสู่ระบบ", 401);
   const body = await req.json().catch(() => ({}));
