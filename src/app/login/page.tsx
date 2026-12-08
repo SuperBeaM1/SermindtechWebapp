@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
-import { AuthFlow } from "@/components/AuthFlow";
+import { LoginForm } from "@/components/LoginForm";
 import { getCurrentUser } from "@/lib/auth";
 
 // Session-dependent page: render per request.
@@ -12,7 +12,7 @@ export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/dashboard");
   return (
     <AuthShell>
-      <AuthFlow mode="login" />
+      <LoginForm />
     </AuthShell>
   );
 }

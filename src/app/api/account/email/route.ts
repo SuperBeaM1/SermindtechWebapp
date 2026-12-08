@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, generateOtp, hashOtp, OTP_RESEND_MS, OTP_TTL_MS } from "@/lib/auth";
-import { findUserByEmail, getOtp, saveOtp, setUnverifiedEmail } from "@/lib/db";
+import { findUserByEmail, getOtp, saveOtp } from "@/lib/db";
 import { EMAIL_LIVE, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 
@@ -35,12 +35,4 @@ export async function POST(req: Request) {
   });
   await sendOtpEmail(email, code, "verify");
   return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(EMAIL_LIVE ? {} : { devCode: code }) });
-}
-
-// Remove the email from the account.
-export async function DELETE() {
-  const user = await getCurrentUser();
-  if (!user) return err("กรุณาเข้าสู่ระบบ", 401);
-  await setUnverifiedEmail(user.id, null);
-  return NextResponse.json({ ok: true });
 }

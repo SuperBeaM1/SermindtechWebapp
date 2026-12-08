@@ -3,26 +3,36 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Hammer, Home, Loader2, Mail, MessageSquareText, Smartphone } from "lucide-react";
+import { ArrowLeft, Hammer, Home, Loader2, Mail, Smartphone } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 import { OtpInput } from "./OtpInput";
 import { Field, TechnicianFields, badCls, inputCls, okCls } from "./TechnicianFields";
 import { emptyProfile, validateProfile, type ProfileErrors } from "@/lib/technician";
 
-type Mode = "register" | "login";
 type Role = "customer" | "technician";
-type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "email" | "terms" | "form", string>>;
+type Errors = Partial<Record<"firstName" | "lastName" | "phone" | "email" | "password" | "confirm" | "terms" | "form", string>>;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-const formatPhone = (v: string) => {
+export const formatPhone = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 10);
   if (d.length <= 3) return d;
   if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
   return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
 };
 
+export const PASSWORD_HINT = "อย่างน้อย 8 ตัว มีตัวอักษรภาษาอังกฤษและตัวเลข";
+/** Mirrors checkPassword in src/lib/auth.ts. */
+export function passwordError(pw: string) {
+  if (pw.length < 8) return "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
+  if (pw.length > 128) return "รหัสผ่านยาวได้ไม่เกิน 128 ตัวอักษร";
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "รหัสผ่านต้องมีทั้งตัวอักษรภาษาอังกฤษและตัวเลข";
+  return null;
+}
+
 const STEP_TITLES = ["ข้อมูลพื้นฐาน", "การศึกษา", "ทักษะและใบรับรอง"];
 
-export function AuthFlow({ mode }: { mode: Mode }) {
+/** Sign-up: details (+ technician profile), then a code sent to the email creates the account. */
+export function AuthFlow() {
   const router = useRouter();
   const [step, setStep] = useState<"form" | "otp">("form");
   const [role, setRole] = useState<Role>("customer");
@@ -30,7 +40,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -41,7 +52,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [profile, setProfile] = useState(emptyProfile);
   const [profileErrors, setProfileErrors] = useState<ProfileErrors>({});
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const isTechSignup = mode === "register" && role === "technician";
+  const isTechSignup = role === "technician";
   const totalSteps = isTechSignup ? 3 : 1;
 
   useEffect(() => {
@@ -52,18 +63,16 @@ export function AuthFlow({ mode }: { mode: Mode }) {
 
   const rawPhone = phone.replace(/\D/g, "");
   const cleanEmail = email.trim().toLowerCase();
-  const byEmail = mode === "login" && method === "email";
 
   function validateBasic() {
     const next: Errors = {};
-    if (mode === "register") {
-      if (!firstName.trim()) next.firstName = "กรุณากรอกชื่อ";
-      if (!lastName.trim()) next.lastName = "กรุณากรอกนามสกุล";
-    }
-    if (byEmail) {
-      if (!EMAIL_RE.test(cleanEmail)) next.email = "กรุณากรอกอีเมลให้ถูกต้อง";
-    } else if (!/^0[689]\d{8}$/.test(rawPhone)) next.phone = "กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09";
-    if (mode === "register" && cleanEmail && !EMAIL_RE.test(cleanEmail)) next.email = "รูปแบบอีเมลไม่ถูกต้อง";
+    if (!firstName.trim()) next.firstName = "กรุณากรอกชื่อ";
+    if (!lastName.trim()) next.lastName = "กรุณากรอกนามสกุล";
+    if (!/^0[689]\d{8}$/.test(rawPhone)) next.phone = "กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09";
+    if (!EMAIL_RE.test(cleanEmail)) next.email = "กรุณากรอกอีเมลให้ถูกต้อง";
+    const pw = passwordError(password);
+    if (pw) next.password = pw;
+    else if (confirm !== password) next.confirm = "รหัสผ่านทั้งสองช่องไม่ตรงกัน";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -87,7 +96,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   }
 
   async function requestOtp() {
-    if (mode === "register" && !acceptTerms) {
+    if (!acceptTerms) {
       setErrors((e) => ({ ...e, terms: "กรุณายอมรับข้อตกลงการใช้งานและนโยบายความเป็นส่วนตัว" }));
       return;
     }
@@ -96,20 +105,17 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       const res = await fetch("/api/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          byEmail
-            ? { purpose: "login", email: cleanEmail }
-            : {
-                purpose: mode,
-                phone: rawPhone,
-                firstName,
-                lastName,
-                role,
-                acceptTerms,
-                ...(mode === "register" && cleanEmail ? { email: cleanEmail } : {}),
-                ...(isTechSignup ? { technician: profile } : {}),
-              },
-        ),
+        body: JSON.stringify({
+          purpose: "register",
+          phone: rawPhone,
+          email: cleanEmail,
+          password,
+          firstName,
+          lastName,
+          role,
+          acceptTerms,
+          ...(isTechSignup ? { technician: profile } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -144,7 +150,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       const res = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(byEmail ? { email: cleanEmail, code: value } : { phone: rawPhone, code: value }),
+        body: JSON.stringify({ email: cleanEmail, code: value }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -173,16 +179,16 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           }}
           className="-ml-2 mb-6 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <ArrowLeft className="size-4" aria-hidden /> {byEmail ? "เปลี่ยนอีเมล" : "เปลี่ยนเบอร์"}
+          <ArrowLeft className="size-4" aria-hidden /> แก้ไขข้อมูล
         </button>
         <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-violet-100 text-primary">
-          <MessageSquareText className="size-7" aria-hidden />
+          <Mail className="size-7" aria-hidden />
         </span>
         <h1 id="otp-title" className="text-2xl font-bold text-foreground">
-          ยืนยันรหัส OTP
+          ยืนยันอีเมล
         </h1>
         <p className="mt-2 text-muted-foreground">
-          กรอกรหัส 6 หลักที่ส่งไปยัง <span className="break-all font-semibold text-foreground">{byEmail ? cleanEmail : formatPhone(rawPhone)}</span>
+          กรอกรหัส 6 หลักที่ส่งไปยัง <span className="break-all font-semibold text-foreground">{cleanEmail}</span>
         </p>
 
         {devCode && (
@@ -190,7 +196,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
             className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
             role="status"
           >
-            <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่ง{byEmail ? "อีเมล" : " SMS "}จริง รหัสของคุณคือ{" "}
+            <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่งอีเมลจริง รหัสของคุณคือ{" "}
             <button
               type="button"
               onClick={() => {
@@ -253,18 +259,12 @@ export function AuthFlow({ mode }: { mode: Mode }) {
     );
   }
 
-  const isRegister = mode === "register";
-
   return (
     <section aria-labelledby="auth-title">
       <h1 id="auth-title" className="text-2xl font-bold text-foreground sm:text-3xl">
-        {isRegister ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
+        สมัครสมาชิก
       </h1>
-      <p className="mt-2 text-muted-foreground">
-        {isRegister
-          ? "ใช้เบอร์มือถือสมัครได้ทันที ไม่ต้องตั้งรหัสผ่าน"
-          : "รับรหัส OTP ทางเบอร์มือถือ หรืออีเมลที่ยืนยันแล้ว"}
-      </p>
+      <p className="mt-2 text-muted-foreground">กรอกข้อมูล แล้วยืนยันอีเมลด้วยรหัส 6 หลักที่เราส่งให้</p>
 
       {totalSteps > 1 && (
         <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="ขั้นตอนการสมัครช่าง">
@@ -305,7 +305,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           />
         )}
 
-        {formStep === 1 && isRegister && (
+        {formStep === 1 && (
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium text-foreground">สมัครในฐานะ</legend>
             <div className="grid grid-cols-2 gap-3">
@@ -338,7 +338,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </fieldset>
         )}
 
-        {formStep === 1 && isRegister && (
+        {formStep === 1 && (
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="firstName" label="ชื่อ" error={errors.firstName}>
               <input
@@ -369,41 +369,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </div>
         )}
 
-        {!isRegister && (
-          <div role="tablist" aria-label="วิธีรับรหัส" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-            {(
-              [
-                ["phone", "เบอร์มือถือ"],
-                ["email", "อีเมล"],
-              ] as const
-            ).map(([k, l]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={method === k}
-                onClick={() => {
-                  setMethod(k);
-                  setErrors({});
-                }}
-                className={`min-h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                  method === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {formStep === 1 && byEmail && (
-          <Field id="email" label="อีเมล" error={errors.email} hint="ใช้อีเมลที่ยืนยันแล้วในหน้าบัญชีของฉัน">
-            <EmailInput value={email} onChange={setEmail} invalid={!!errors.email} />
-          </Field>
-        )}
-
-        {formStep === 1 && !byEmail && (
-          <Field id="phone" label="เบอร์มือถือ" error={errors.phone} hint="เราจะส่งรหัส OTP 6 หลักไปที่เบอร์นี้">
+        {formStep === 1 && (
+          <Field id="phone" label="เบอร์มือถือ" error={errors.phone} hint="ใช้เบอร์นี้เข้าสู่ระบบ">
             <div className="relative">
               <Smartphone
                 className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400"
@@ -425,13 +392,24 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           </Field>
         )}
 
-        {isRegister && formStep === 1 && (
-          <Field id="email" label="อีเมล (ไม่บังคับ)" error={errors.email} hint="ใช้รับใบเสร็จ กู้บัญชี และเข้าสู่ระบบด้วยอีเมลได้หลังยืนยัน">
+        {formStep === 1 && (
+          <Field id="email" label="อีเมล" error={errors.email} hint="เราจะส่งรหัสยืนยันไปที่อีเมลนี้ ใช้กู้รหัสผ่านได้ด้วย">
             <EmailInput value={email} onChange={setEmail} invalid={!!errors.email} />
           </Field>
         )}
 
-        {isRegister && formStep === totalSteps && (
+        {formStep === 1 && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="password" label="รหัสผ่าน" error={errors.password} hint={errors.password ? undefined : PASSWORD_HINT}>
+              <PasswordInput id="password" value={password} onChange={setPassword} invalid={!!errors.password} autoComplete="new-password" />
+            </Field>
+            <Field id="confirm" label="ยืนยันรหัสผ่าน" error={errors.confirm}>
+              <PasswordInput id="confirm" value={confirm} onChange={setConfirm} invalid={!!errors.confirm} autoComplete="new-password" />
+            </Field>
+          </div>
+        )}
+
+        {formStep === totalSteps && (
           <div>
             <label htmlFor="acceptTerms" className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-foreground">
               <input
@@ -488,7 +466,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
             className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
-            {formStep < totalSteps ? "ถัดไป" : "ขอรหัส OTP"}
+            {formStep < totalSteps ? "ถัดไป" : "สมัครและส่งรหัสยืนยัน"}
           </button>
         </div>
 
@@ -496,12 +474,9 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       </form>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        {isRegister ? "มีบัญชีอยู่แล้ว? " : "ยังไม่มีบัญชี? "}
-        <Link
-          href={isRegister ? "/login" : "/register"}
-          className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          {isRegister ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
+        มีบัญชีอยู่แล้ว?{" "}
+        <Link href="/login" className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          เข้าสู่ระบบ
         </Link>
       </p>
     </section>

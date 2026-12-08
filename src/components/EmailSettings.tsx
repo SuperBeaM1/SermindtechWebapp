@@ -9,7 +9,7 @@ import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 const btn =
   "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
-/** Add, verify, change or remove the account email. A new email only counts after its code is entered. */
+/** Add, verify or change the account email. A new email only counts after its code is entered. */
 export function EmailSettings({ email, verified }: { email: string | null; verified: boolean }) {
   const [refreshing, refresh] = useRefresh();
   const [value, setValue] = useState(verified ? "" : (email ?? ""));
@@ -118,16 +118,6 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
           )}
           <button type="button" disabled={busy} onClick={() => setEditing(true)} className={`${btn} border border-border bg-card text-foreground hover:bg-muted`}>
             เปลี่ยนอีเมล
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              if (await call("/api/account/email", "DELETE")) refresh();
-            }}
-            className={`${btn} border border-border bg-card text-destructive hover:bg-red-50`}
-          >
-            ลบอีเมล
           </button>
         </div>
       )}

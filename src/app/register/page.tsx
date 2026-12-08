@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   if (await getCurrentUser()) redirect("/dashboard");
   return (
     <AuthShell>
-      <AuthFlow mode="register" />
+      <AuthFlow />
     </AuthShell>
   );
 }

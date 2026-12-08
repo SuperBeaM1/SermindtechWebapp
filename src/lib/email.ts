@@ -15,8 +15,8 @@ export async function sendEmail(to: string, subject: string, text: string, html:
   return true;
 }
 
-export function sendOtpEmail(to: string, code: string, why: "login" | "verify") {
-  const action = why === "login" ? "เข้าสู่ระบบ SermindTech" : "ยืนยันอีเมลของบัญชี SermindTech";
+export function sendOtpEmail(to: string, code: string, why: "verify" | "reset") {
+  const action = why === "reset" ? "ตั้งรหัสผ่านใหม่ของบัญชี SermindTech" : "ยืนยันอีเมลของบัญชี SermindTech";
   const subject = `รหัส ${code} สำหรับ${action}`;
   const text = `รหัส OTP ของคุณคือ ${code}\nใช้สำหรับ${action} รหัสหมดอายุใน 5 นาที\nถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร`;
   const html = `<div style="font-family:Tahoma,sans-serif;font-size:16px;color:#1a1f36">

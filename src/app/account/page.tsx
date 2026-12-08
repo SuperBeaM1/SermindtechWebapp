@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
 import { CloseAccountForm } from "@/components/CloseAccountForm";
 import { EmailSettings } from "@/components/EmailSettings";
+import { PasswordSettings } from "@/components/PasswordSettings";
 import { AppHeader } from "@/components/AppHeader";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -31,15 +32,22 @@ export default async function AccountPage() {
           <h2 className="font-semibold text-foreground">เบอร์มือถือ</h2>
           <p className="mt-2 text-lg font-medium tabular-nums text-foreground">{fmtPhone(user.phone)}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            ใช้เข้าสู่ระบบด้วย OTP · เปลี่ยนเบอร์ไม่ได้ในตอนนี้
+            ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เปลี่ยนเบอร์ไม่ได้ในตอนนี้
           </p>
         </section>
         <section className={card}>
           <h2 className="font-semibold text-foreground">อีเมล</h2>
           <p className="mb-4 mt-1 text-sm text-muted-foreground">
-            ไม่บังคับ · อีเมลที่ยืนยันแล้วใช้เข้าสู่ระบบ รับใบเสร็จ และกู้บัญชีได้
+            อีเมลที่ยืนยันแล้วใช้รับรหัสเมื่อลืมรหัสผ่าน และรับใบเสร็จ
           </p>
           <EmailSettings email={user.email ?? null} verified={!!user.emailVerifiedAt} />
+        </section>
+        <section className={card}>
+          <h2 className="font-semibold text-foreground">รหัสผ่าน</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            {user.hasPassword ? "ใช้เข้าสู่ระบบคู่กับเบอร์มือถือ" : "บัญชีนี้ยังไม่มีรหัสผ่าน ตั้งไว้เพื่อใช้เข้าสู่ระบบด้วยเบอร์มือถือ"}
+          </p>
+          <PasswordSettings hasPassword={!!user.hasPassword} />
         </section>
         {user.role === "technician" && (
           <section className={card}>

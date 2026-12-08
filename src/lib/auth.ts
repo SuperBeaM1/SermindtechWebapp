@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -14,8 +14,11 @@ const SESSION_DAYS = 30;
 export const OTP_TTL_MS = 5 * 60 * 1000;
 export const OTP_RESEND_MS = 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
-// "mock" shows the code in the UI instead of sending an SMS. Set OTP_MODE=sms once a provider is wired up.
-export const OTP_MOCK = (process.env.OTP_MODE ?? "mock") === "mock";
+
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+export const LOGIN_MAX_FAILS = 5;
+export const LOGIN_LOCK_MS = 15 * 60 * 1000;
 
 const sign = (value: string) => createHmac("sha256", SECRET).update(value).digest("base64url");
 
@@ -39,6 +42,37 @@ export function normalizePhone(input: unknown): string | null {
   let d = input.replace(/[\s-]/g, "");
   if (d.startsWith("+66")) d = "0" + d.slice(3);
   return /^0[689]\d{8}$/.test(d) ? d : null;
+}
+
+/** Returns an error message, or null when the password is acceptable. Mirrored in the sign-up form. */
+export function checkPassword(pw: unknown): string | null {
+  if (typeof pw !== "string" || pw.length < PASSWORD_MIN) return `รหัสผ่านต้องมีอย่างน้อย ${PASSWORD_MIN} ตัวอักษร`;
+  if (pw.length > PASSWORD_MAX) return `รหัสผ่านยาวได้ไม่เกิน ${PASSWORD_MAX} ตัวอักษร`;
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "รหัสผ่านต้องมีทั้งตัวอักษรภาษาอังกฤษและตัวเลข";
+  return null;
+}
+
+const scryptAsync = (pw: string, salt: Buffer) =>
+  new Promise<Buffer>((resolve, reject) =>
+    scrypt(pw, salt, 32, { N: 16384, r: 8, p: 1 }, (e, key) => (e ? reject(e) : resolve(key))),
+  );
+
+/** Stored as "scrypt$<salt>$<hash>" (base64). */
+export async function hashPassword(pw: string) {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(pw, salt);
+  return ["scrypt", salt.toString("base64"), key.toString("base64")].join("$");
+}
+
+export async function verifyPassword(pw: string, stored: string | null | undefined) {
+  const [kind, salt, hash] = (stored ?? "").split("$");
+  if (kind !== "scrypt" || !salt || !hash) {
+    await scryptAsync(pw, randomBytes(16)); // same work either way, so timing does not reveal missing accounts
+    return false;
+  }
+  const key = await scryptAsync(pw, Buffer.from(salt, "base64"));
+  const want = Buffer.from(hash, "base64");
+  return key.length === want.length && timingSafeEqual(key, want);
 }
 
 export async function createSession(userId: string) {

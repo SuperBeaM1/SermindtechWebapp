@@ -18,12 +18,14 @@ export type User = {
   email?: string | null;
   /** Set once the user entered a code sent to `email`. */
   emailVerifiedAt?: string | null;
+  /** Whether a password is set (the hash itself never leaves db.ts). */
+  hasPassword?: boolean;
   createdAt: string;
 };
 
 export type OtpRecord = {
   phone: string;
-  purpose: "register" | "login" | "verify_email";
+  purpose: "register" | "login" | "verify_email" | "reset_password";
   codeHash: string;
   expiresAt: number;
   attempts: number;
@@ -32,6 +34,8 @@ export type OtpRecord = {
   pending?: Pick<User, "firstName" | "lastName" | "role" | "technician"> & {
     termsVersion?: string;
     email?: string;
+    phone?: string;
+    passwordHash?: string;
   };
 };
 
@@ -60,6 +64,9 @@ type UserRow = {
   closed_at?: string | null;
   email?: string | null;
   email_verified_at?: string | null;
+  password_hash?: string | null;
+  failed_logins?: number;
+  locked_until?: string | null;
   created_at: string;
 };
 
@@ -73,6 +80,7 @@ const toUser = (r: UserRow): User => ({
   closedAt: r.closed_at ?? null,
   email: r.email ?? null,
   emailVerifiedAt: r.email_verified_at ?? null,
+  hasPassword: !!r.password_hash,
   createdAt: r.created_at,
 });
 
@@ -81,17 +89,47 @@ export async function findUserByPhone(phone: string) {
   return row ? toUser(row) : undefined;
 }
 
+/** Password and lockout state for a login attempt. */
+export async function getLoginState(phone: string) {
+  const row = must(await supabase.from("app_users").select("*").eq("phone", phone).maybeSingle<UserRow>());
+  if (!row) return undefined;
+  return {
+    user: toUser(row),
+    passwordHash: row.password_hash ?? null,
+    failedLogins: row.failed_logins ?? 0,
+    lockedUntil: row.locked_until ? Date.parse(row.locked_until) : 0,
+  };
+}
+
+export async function getPasswordHash(userId: string) {
+  const row = must(await supabase.from("app_users").select("password_hash").eq("id", userId).maybeSingle<{ password_hash: string | null }>());
+  return row?.password_hash ?? null;
+}
+
+export async function recordLoginFailure(userId: string, failedLogins: number, lockedUntil: number | null) {
+  must(
+    await supabase
+      .from("app_users")
+      .update({ failed_logins: failedLogins, locked_until: lockedUntil ? new Date(lockedUntil).toISOString() : null })
+      .eq("id", userId),
+  );
+}
+
+export async function resetLoginFailures(userId: string) {
+  must(await supabase.from("app_users").update({ failed_logins: 0, locked_until: null }).eq("id", userId));
+}
+
+/** Sets a new password hash and clears any lockout. */
+export async function setPasswordHash(userId: string, hash: string) {
+  must(await supabase.from("app_users").update({ password_hash: hash, failed_logins: 0, locked_until: null }).eq("id", userId));
+}
+
 /** Only a verified email identifies a user. */
 export async function findUserByEmail(email: string) {
   const row = must(
     await supabase.from("app_users").select("*").eq("email", email).not("email_verified_at", "is", null).maybeSingle<UserRow>(),
   );
   return row ? toUser(row) : undefined;
-}
-
-/** Saves an email the user has not proven yet (e.g. typed at sign-up). */
-export async function setUnverifiedEmail(userId: string, email: string | null) {
-  must(await supabase.from("app_users").update({ email, email_verified_at: null }).eq("id", userId));
 }
 
 export async function setVerifiedEmail(userId: string, email: string) {
