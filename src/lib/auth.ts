@@ -7,6 +7,8 @@ import { findUserById } from "./db";
 
 const SECRET = process.env.SESSION_SECRET ?? "dev-only-secret-change-me";
 export const SESSION_COOKIE = "smt_session";
+/** Non-secret, JS-readable hint that a session exists; lets the static landing page skip to /dashboard. */
+export const SIGNED_IN_HINT = "smt_in";
 const SESSION_DAYS = 30;
 
 export const OTP_TTL_MS = 5 * 60 * 1000;
@@ -49,10 +51,18 @@ export async function createSession(userId: string) {
     path: "/",
     maxAge: SESSION_DAYS * 86_400,
   });
+  (await cookies()).set(SIGNED_IN_HINT, "1", {
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DAYS * 86_400,
+  });
 }
 
 export async function destroySession() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(SIGNED_IN_HINT);
 }
 
 /** Phones listed in ADMIN_PHONES (comma separated) can open /admin. */
