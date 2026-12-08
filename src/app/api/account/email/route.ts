@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, generateOtp, hashOtp, OTP_RESEND_MS, OTP_TTL_MS } from "@/lib/auth";
 import { findUserByEmail, getOtp, saveOtp } from "@/lib/db";
-import { EMAIL_LIVE, sendOtpEmail } from "@/lib/email";
+import { EMAIL_OFF, SHOW_CODES, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const user = await getCurrentUser();
   if (!user) return err("กรุณาเข้าสู่ระบบ", 401);
+  if (EMAIL_OFF) return err("ระบบส่งอีเมลยังไม่พร้อม เปลี่ยนอีเมลได้ภายหลัง", 503);
   const body = await req.json().catch(() => ({}));
   const email = normalizeEmail(body.email);
   if (!email) return err("รูปแบบอีเมลไม่ถูกต้อง");
@@ -37,5 +38,5 @@ export async function POST(req: Request) {
     pending: { email } as never,
   });
   await sendOtpEmail(email, code, "verify");
-  return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(EMAIL_LIVE ? {} : { devCode: code }) });
+  return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(SHOW_CODES ? { devCode: code } : {}) });
 }

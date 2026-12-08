@@ -1,7 +1,15 @@
 import "server-only";
 
-/** Real email sending is on when a Resend API key is set; otherwise codes are shown on screen (test mode). */
+/** Real email sending is on when a Resend API key is set. */
 export const EMAIL_LIVE = !!process.env.RESEND_API_KEY;
+/**
+ * Without real email, codes may be shown on screen only in development or when EMAIL_TEST_MODE=1.
+ * A deployed site must never do that: anyone could reset any account's password, admins included.
+ */
+export const SHOW_CODES =
+  !EMAIL_LIVE && (process.env.NODE_ENV !== "production" || process.env.EMAIL_TEST_MODE === "1");
+/** Neither real email nor test mode: flows that need an email code are switched off. */
+export const EMAIL_OFF = !EMAIL_LIVE && !SHOW_CODES;
 const FROM = process.env.EMAIL_FROM || "SermindTech <onboarding@resend.dev>";
 
 export async function sendEmail(to: string, subject: string, text: string, html: string) {

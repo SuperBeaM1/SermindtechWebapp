@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findUserByEmail, findUserByPhone, getOtp, getUnclaimedUploads, saveOtp, type OtpRecord, type Role } from "@/lib/db";
-import { EMAIL_LIVE, sendOtpEmail } from "@/lib/email";
+import { EMAIL_OFF, SHOW_CODES, sendOtpEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/platform-shared";
 import { sanitizeProfile, validateProfile } from "@/lib/technician";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -19,6 +19,13 @@ export async function POST(req: Request) {
   const limited = await rateLimit(req, "otp");
   if (limited) return limited;
   const body = await req.json().catch(() => ({}));
+  if (EMAIL_OFF)
+    return err(
+      body.purpose === "reset"
+        ? "ระบบส่งอีเมลยังไม่พร้อม ยังกู้รหัสผ่านเองไม่ได้ กรุณาติดต่อผู้ดูแลระบบ"
+        : "ระบบส่งอีเมลยังไม่พร้อม ยังสมัครสมาชิกไม่ได้ในตอนนี้ กรุณาลองใหม่ภายหลัง",
+      503,
+    );
   if (body.purpose === "reset") return requestReset(body.phone);
   if (body.purpose !== "register") return err("คำขอไม่ถูกต้อง");
 
@@ -71,7 +78,7 @@ export async function POST(req: Request) {
 
   const code = await issue(key, "register", pending);
   await sendOtpEmail(email, code, "verify");
-  return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(EMAIL_LIVE ? {} : { devCode: code }) });
+  return NextResponse.json({ email, resendIn: OTP_RESEND_MS / 1000, ...(SHOW_CODES ? { devCode: code } : {}) });
 }
 
 async function requestReset(rawPhone: unknown) {
@@ -92,7 +99,7 @@ async function requestReset(rawPhone: unknown) {
   return NextResponse.json({
     email: maskEmail(user.email),
     resendIn: OTP_RESEND_MS / 1000,
-    ...(EMAIL_LIVE ? {} : { devCode: code }),
+    ...(SHOW_CODES ? { devCode: code } : {}),
   });
 }
 
