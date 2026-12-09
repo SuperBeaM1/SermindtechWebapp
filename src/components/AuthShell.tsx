@@ -13,7 +13,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="ink-bg relative overflow-hidden px-4 py-6 text-white sm:px-8 lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:p-12">
         <Link href="/" className="relative z-10 inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
-          <Logo dark />
+          <Logo dark size={40} tagline />
         </Link>
         <div className="relative z-10 hidden lg:block">
           <h2 className="text-4xl font-bold leading-tight">
@@ -22,7 +22,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             <span className="brand-text">เซอมายเทค</span>
           </h2>
           <p className="mt-4 max-w-sm text-base leading-relaxed text-slate-300">
-            เชื่อมนักเรียน นักศึกษา และวิศวกรจบใหม่ เข้ากับงานช่างที่ใช่
+            บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย
           </p>
           <ul className="mt-10 space-y-5">
             {points.map(({ icon: Icon, title, text }) => (
