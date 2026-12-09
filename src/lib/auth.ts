@@ -106,13 +106,31 @@ export function isAdmin(user: { phone: string } | null | undefined) {
   return list.includes(user.phone);
 }
 
-export const getCurrentUser = cache(async () => {
+/**
+ * User id from a valid session cookie, without a database call. Lets a page start loading its
+ * data at the same time as getCurrentUser(). Not proof the account is usable (it may be banned
+ * or closed): always check getCurrentUser() before showing anything.
+ */
+export const getSessionUserId = cache(async () => {
   await connection(); // session expiry check reads the clock: render per request
   const raw = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!raw) return null;
   const [id, exp, sig] = raw.split(".");
   if (!id || !exp || !sig) return null;
   if (!safeEqual(sig, sign(`${id}.${exp}`)) || Number(exp) < Date.now()) return null;
+  return id;
+});
+
+/** Starts `load` for the session user now; await it only after getCurrentUser() passes. */
+export function preload<T>(load: (userId: string) => Promise<T>) {
+  const p = getSessionUserId().then((id) => (id ? load(id) : null));
+  p.catch(() => {}); // the page may redirect before awaiting it: no unhandled rejection
+  return p;
+}
+
+export const getCurrentUser = cache(async () => {
+  const id = await getSessionUserId();
+  if (!id) return null;
   const user = await findUserById(id);
   if (!user || user.bannedAt || user.closedAt) return null;
   return user;

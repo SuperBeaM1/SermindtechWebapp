@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { WithdrawForm } from "@/components/WithdrawForm";
 import { PayoutAccountForm } from "@/components/PayoutAccountForm";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, preload } from "@/lib/auth";
 import { baht, timeAgo } from "@/lib/jobs";
 import { getPayoutAccount, getWallet } from "@/lib/platform";
 import { BANKS, PLATFORM_FEE_RATE, WITHDRAW_STATUS, maskAccount } from "@/lib/platform-shared";
@@ -16,10 +16,11 @@ export const metadata = { title: "กระเป๋าเงิน | SermindTec
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
 export default async function WalletPage() {
+  const data = preload((id) => Promise.all([getWallet(id), getPayoutAccount(id)]));
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/dashboard");
-  const [w, payout] = await Promise.all([getWallet(user.id), getPayoutAccount(user.id)]);
+  const [w, payout] = (await data)!;
 
   return (
     <div className="min-h-dvh">

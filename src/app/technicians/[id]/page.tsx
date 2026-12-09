@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { findUserById } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getSessionUserId } from "@/lib/auth";
 import { getRatings, listTechnicianPortfolio } from "@/lib/jobs-db";
 import { timeAgo } from "@/lib/jobs";
 import { ageFrom } from "@/lib/technician";
@@ -18,16 +18,22 @@ export const metadata = { title: "พอร์ตโฟลิโอช่าง 
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
 export default async function TechnicianPortfolioPage({ params }: { params: Promise<{ id: string }> }) {
-  const viewer = await getCurrentUser();
-  if (!viewer) redirect("/login");
   const { id: raw } = await params;
-  const id = raw === "me" ? viewer.id : raw;
-  const tech = /^[0-9a-f-]{36}$/i.test(id) ? await findUserById(id) : null;
+  const id = raw === "me" ? await getSessionUserId() : raw;
+  const target = id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+  // One round trip: viewer, profile, ratings and portfolio load together.
+  const [viewer, tech, ratingsRes, jobsRes] = await Promise.all([
+    getCurrentUser(),
+    target ? findUserById(target) : null,
+    target ? getRatings([target]) : null,
+    target ? listTechnicianPortfolio(target) : null,
+  ]);
+  if (!viewer) redirect("/login");
   if (!tech || tech.role !== "technician" || !tech.technician || tech.closedAt) notFound();
 
   const p = tech.technician;
   const isMe = viewer.id === tech.id;
-  const [ratings, jobs] = await Promise.all([getRatings([tech.id]), listTechnicianPortfolio(tech.id)]);
+  const [ratings, jobs] = [ratingsRes!, jobsRes!];
   const rating = ratings.get(tech.id) ?? { avg: 0, count: 0 };
   const reviewed = jobs.filter((j) => j.review);
 

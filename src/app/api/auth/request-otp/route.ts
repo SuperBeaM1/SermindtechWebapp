@@ -41,14 +41,18 @@ export async function POST(req: Request) {
   const pwError = checkPassword(body.password);
   if (pwError) return err(pwError, 400, "password");
 
-  const existing = await findUserByPhone(phone);
+  const key = `reg:${email}`;
+  // Independent checks run together (one database round trip, password hashing alongside).
+  const [existing, emailOwner, wait, passwordHash] = await Promise.all([
+    findUserByPhone(phone),
+    findUserByEmail(email),
+    cooldown(key),
+    hashPassword(body.password),
+  ]);
   if (existing?.closedAt) return err("บัญชีนี้ปิดแล้ว ข้อมูลจะถูกลบภายใน 90 วันหลังปิดบัญชี หลังจากนั้นสมัครใหม่ด้วยเบอร์นี้ได้", 409, "phone");
   if (existing) return err("เบอร์นี้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ", 409, "phone");
-  if (await findUserByEmail(email)) return err("อีเมลนี้ถูกใช้กับบัญชีอื่นแล้ว", 409, "email");
+  if (emailOwner) return err("อีเมลนี้ถูกใช้กับบัญชีอื่นแล้ว", 409, "email");
   if (body.acceptTerms !== true) return err("กรุณายอมรับข้อตกลงการใช้งานและนโยบายความเป็นส่วนตัว", 400, "terms");
-
-  const key = `reg:${email}`;
-  const wait = await cooldown(key);
   if (wait) return err(`ขอรหัสใหม่ได้อีกครั้งใน ${wait} วินาที`, 429);
 
   const pending: NonNullable<OtpRecord["pending"]> = {
@@ -58,7 +62,7 @@ export async function POST(req: Request) {
     termsVersion: TERMS_VERSION,
     email,
     phone,
-    passwordHash: await hashPassword(body.password),
+    passwordHash,
   };
 
   if (role === "technician") {

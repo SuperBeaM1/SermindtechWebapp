@@ -10,15 +10,18 @@ const WRONG = "เบอร์มือถือหรือรหัสผ่�
 
 /** Phone + password. After LOGIN_MAX_FAILS wrong passwords the account is locked for LOGIN_LOCK_MS. */
 export async function POST(req: Request) {
-  const limited = await rateLimit(req, "login");
-  if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   const phone = normalizePhone(body.phone);
-  if (!phone) return err("กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09", 400, "phone");
   const password = typeof body.password === "string" ? body.password : "";
+  // Count the attempt and look up the account in one round trip.
+  const [limited, state] = await Promise.all([
+    rateLimit(req, "login"),
+    phone && password ? getLoginState(phone) : null,
+  ]);
+  if (limited) return limited;
+  if (!phone) return err("กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09", 400, "phone");
   if (!password) return err("กรุณากรอกรหัสผ่าน", 400, "password");
 
-  const state = await getLoginState(phone);
   if (state && state.lockedUntil > Date.now()) {
     const min = Math.ceil((state.lockedUntil - Date.now()) / 60_000);
     return err(`กรอกรหัสผ่านผิดหลายครั้ง ลองใหม่ได้ในอีก ${min} นาที หรือกด "ลืมรหัสผ่าน"`, 429);

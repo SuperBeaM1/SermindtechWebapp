@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState, JobCard } from "@/components/JobCard";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, preload } from "@/lib/auth";
 import { listCustomerJobs } from "@/lib/jobs-db";
 
 // Session-dependent page: render per request.
@@ -15,10 +15,11 @@ const newBtn =
   "inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export default async function MyJobsPage() {
+  const data = preload(listCustomerJobs);
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "customer") redirect("/board");
-  const jobs = await listCustomerJobs(user.id);
+  const jobs = (await data)!;
   const active = jobs.filter((j) => j.status === "open" || j.status === "assigned");
   const past = jobs.filter((j) => j.status === "completed" || j.status === "cancelled");
 

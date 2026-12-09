@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { getCurrentUser, isAdmin, preload } from "@/lib/auth";
 import { ageFrom, type TechnicianProfile } from "@/lib/technician";
 import { getRatings, listTechnicianReviews, type Rating, type Review } from "@/lib/jobs-db";
 import { timeAgo } from "@/lib/jobs";
@@ -141,6 +141,8 @@ function TechnicianProfileCard({
 const fmtPhone =(p: string) => `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`;
 
 export default async function Dashboard() {
+  // Rating data loads with the user; customers never await it.
+  const techData = preload((id) => Promise.all([getRatings([id]), listTechnicianReviews(id)]));
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const isTech = user.role === "technician";
@@ -150,7 +152,7 @@ export default async function Dashboard() {
     ...(admin ? [{ icon: ShieldCheck, title: "แอดมิน", text: "ตรวจยืนยันตัวตน ถอนเงิน ข้อพิพาท ผู้ใช้ และงาน", href: "/admin" }] : []),
   ];
   const [ratings, reviews] = isTech
-    ? await Promise.all([getRatings([user.id]), listTechnicianReviews(user.id)])
+    ? (await techData)!
     : [new Map<string, Rating>(), [] as Review[]];
 
   return (

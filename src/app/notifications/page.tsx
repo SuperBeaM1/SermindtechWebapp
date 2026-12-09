@@ -4,7 +4,7 @@ import { Bell } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { MarkNotificationsRead } from "@/components/MarkNotificationsRead";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, preload } from "@/lib/auth";
 import { timeAgo } from "@/lib/jobs";
 import { listNotifications } from "@/lib/platform";
 
@@ -14,9 +14,10 @@ export const instant = false;
 export const metadata = { title: "การแจ้งเตือน | SermindTech" };
 
 export default async function NotificationsPage() {
+  const data = preload(listNotifications);
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const items = await listNotifications(user.id);
+  const items = (await data)!;
   const hasUnread = items.some((n) => !n.readAt);
 
   return (
