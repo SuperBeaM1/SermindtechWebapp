@@ -1,5 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
+import { pushLineNotification } from "./line";
 import { PLATFORM_FEE_RATE, type BankCode, type DocType } from "./platform-shared";
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
@@ -26,6 +27,7 @@ export async function notify(userId: string, title: string, body = "", href = ""
       if ((dup.count ?? 0) > 0) return;
     }
     await supabase.from("notifications").insert({ user_id: userId, title: title.slice(0, 120), body: body.slice(0, 300), href });
+    await pushLineNotification(userId, title.slice(0, 120), body.slice(0, 300), href);
   } catch (e) {
     console.error("notify failed", e);
   }
@@ -230,6 +232,8 @@ export async function requestWithdrawal(technicianId: string, amount: number) {
 export async function closeAccount(userId: string) {
   const { data, error } = await supabase.rpc("close_account", { p_user_id: userId });
   if (error) throw new Error(`Supabase: ${error.message}`);
+  // A closed account stops receiving LINE messages at once.
+  if (data === "ok") check(await supabase.from("app_users").update({ line_user_id: null, line_linked_at: null }).eq("id", userId));
   return data as "ok" | "not_found" | "active_jobs" | "balance";
 }
 

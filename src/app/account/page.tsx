@@ -4,6 +4,8 @@ import { AccountForm } from "@/components/AccountForm";
 import { CloseAccountForm } from "@/components/CloseAccountForm";
 import { EmailSettings } from "@/components/EmailSettings";
 import { PasswordSettings } from "@/components/PasswordSettings";
+import { LineSettings } from "@/components/LineSettings";
+import { LINE_LIVE } from "@/lib/line";
 import { AppHeader } from "@/components/AppHeader";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -48,6 +50,13 @@ export default async function AccountPage() {
             {user.hasPassword ? "ใช้เข้าสู่ระบบคู่กับเบอร์มือถือ" : "บัญชีนี้ยังไม่มีรหัสผ่าน ตั้งไว้เพื่อใช้เข้าสู่ระบบด้วยเบอร์มือถือ"}
           </p>
           <PasswordSettings hasPassword={!!user.hasPassword} />
+        </section>
+        <section className={card}>
+          <h2 className="font-semibold text-foreground">แจ้งเตือนทาง LINE</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            รับแจ้งเตือนงาน ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE Official Account ของ SermindTech
+          </p>
+          <LineSettings linkedAt={user.lineLinkedAt ?? null} enabled={LINE_LIVE} />
         </section>
         {user.role === "technician" && (
           <section className={card}>

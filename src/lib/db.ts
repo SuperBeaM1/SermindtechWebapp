@@ -20,12 +20,14 @@ export type User = {
   emailVerifiedAt?: string | null;
   /** Whether a password is set (the hash itself never leaves db.ts). */
   hasPassword?: boolean;
+  /** When LINE notifications were linked (the LINE user id itself stays in db.ts). */
+  lineLinkedAt?: string | null;
   createdAt: string;
 };
 
 export type OtpRecord = {
   phone: string;
-  purpose: "register" | "login" | "verify_email" | "reset_password";
+  purpose: "register" | "login" | "verify_email" | "reset_password" | "line_link";
   codeHash: string;
   expiresAt: number;
   attempts: number;
@@ -36,6 +38,8 @@ export type OtpRecord = {
     email?: string;
     phone?: string;
     passwordHash?: string;
+    /** "line_link": the account the code links. */
+    userId?: string;
   };
 };
 
@@ -67,6 +71,8 @@ type UserRow = {
   password_hash?: string | null;
   failed_logins?: number;
   locked_until?: string | null;
+  line_user_id?: string | null;
+  line_linked_at?: string | null;
   created_at: string;
 };
 
@@ -81,6 +87,7 @@ const toUser = (r: UserRow): User => ({
   email: r.email ?? null,
   emailVerifiedAt: r.email_verified_at ?? null,
   hasPassword: !!r.password_hash,
+  lineLinkedAt: r.line_user_id ? (r.line_linked_at ?? null) : null,
   createdAt: r.created_at,
 });
 
@@ -230,6 +237,25 @@ export async function saveOtp(o: OtpRecord) {
 
 export async function deleteOtp(phone: string) {
   must(await supabase.from("otp_codes").delete().eq("phone", phone));
+}
+
+/** Links a LINE user id to an account. Any other account using that LINE id is unlinked first. */
+export async function setLineUserId(userId: string, lineUserId: string) {
+  must(await supabase.from("app_users").update({ line_user_id: null, line_linked_at: null }).eq("line_user_id", lineUserId).neq("id", userId));
+  must(await supabase.from("app_users").update({ line_user_id: lineUserId, line_linked_at: new Date().toISOString() }).eq("id", userId));
+}
+
+export async function clearLineUserId(by: { userId: string } | { lineUserId: string }) {
+  const q = supabase.from("app_users").update({ line_user_id: null, line_linked_at: null });
+  must(await ("userId" in by ? q.eq("id", by.userId) : q.eq("line_user_id", by.lineUserId)));
+}
+
+/** LINE user id for pushing notifications; null when not linked or the account is closed/banned. */
+export async function getLineUserId(userId: string) {
+  const r = must(
+    await supabase.from("app_users").select("line_user_id, closed_at, banned_at").eq("id", userId).maybeSingle<UserRow>(),
+  );
+  return r && !r.closed_at && !r.banned_at ? (r.line_user_id ?? null) : null;
 }
 
 /** Stores a sign-up file in the private bucket. It stays unclaimed until registration. */
