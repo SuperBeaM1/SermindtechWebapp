@@ -531,6 +531,8 @@ const enApp: Messages = {
   "สลิปนี้โอนก่อนมีงานนี้": "This slip was transferred before this job existed",
   "มีสลิปชำระเงินรอตรวจสอบ": "A payment slip is waiting for review",
   "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน": "Check the amount in the bank app, then confirm in the Payment slips tab",
+  "ยังเป็นโหมดจำลอง ลูกค้าส่งสลิปไม่ได้ จนกว่าจะตั้ง PAYMENT_MODE=live": "Still in simulated mode: customers cannot send slips until PAYMENT_MODE=live is set",
+  "ตั้งค่าระบบรับชำระเงินไม่ครบ (ลูกค้ายังชำระเงินไม่ได้): {a}": "Payment setup is incomplete (customers cannot pay yet): {a}",
 };
 
 export default enApp;

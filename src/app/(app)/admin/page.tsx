@@ -10,6 +10,7 @@ import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { TabbedSection } from "@/components/TabbedSection";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import { adminPendingSlips } from "@/lib/payments";
+import { payConfigProblems, paymentMode } from "@/lib/payment-config";
 import { AdminSlipActions } from "@/components/AdminSlipActions";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
@@ -157,8 +158,25 @@ async function Disputes() {
 async function Slips() {
   const { t, tm } = await getI18n("app");
   const list = await adminPendingSlips();
-  if (!list.length) return <EmptyState title={t("ไม่มีสลิปรอตรวจ")} text={t("สลิปที่ระบบตรวจอัตโนมัติไม่ได้จะขึ้นที่นี่ ตรวจยอดในแอปธนาคารก่อนกดยืนยัน")} />;
+  const problems = paymentMode() === "live" ? payConfigProblems() : [];
+  const notice =
+    paymentMode() !== "live" ? (
+      <p role="note" className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{t("ยังเป็นโหมดจำลอง ลูกค้าส่งสลิปไม่ได้ จนกว่าจะตั้ง PAYMENT_MODE=live")}</p>
+    ) : problems.length ? (
+      <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-destructive">
+        {t("ตั้งค่าระบบรับชำระเงินไม่ครบ (ลูกค้ายังชำระเงินไม่ได้): {a}", { a: problems.join(", ") })}
+      </p>
+    ) : null;
+  if (!list.length)
+    return (
+      <>
+        {notice}
+        <EmptyState title={t("ไม่มีสลิปรอตรวจ")} text={t("สลิปที่ระบบตรวจอัตโนมัติไม่ได้จะขึ้นที่นี่ ตรวจยอดในแอปธนาคารก่อนกดยืนยัน")} />
+      </>
+    );
   return (
+    <>
+      {notice}
     <ul className="space-y-4">
       {list.map((s) => (
         <li key={s.id} className={card}>
@@ -182,6 +200,7 @@ async function Slips() {
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
