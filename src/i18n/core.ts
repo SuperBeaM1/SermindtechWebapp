@@ -1,0 +1,47 @@
+// Translations use the Thai text itself as the key: Thai needs no dictionary, a missing
+// translation falls back to Thai, and Thai messages from the API can be translated on the page.
+// Keys may hold placeholders like "ขอใหม่ได้ใน {n} วินาที".
+
+export const LOCALES = ["th", "en", "lo", "my"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const LANG_COOKIE = "smt_lang";
+export const LOCALE_LABELS: Record<Locale, string> = { th: "ไทย", en: "EN", lo: "ລາວ", my: "မြန်မာ" };
+export const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
+
+export type Messages = Record<string, string>;
+type Vars = Record<string, string | number>;
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const fill = (s: string, vars?: Vars) => s.replace(/\{(\w+)\}/g, (m, n) => (vars && n in vars ? String(vars[n]) : m));
+
+export function makeT(messages: Messages) {
+  const templates = Object.keys(messages)
+    .filter((k) => /\{\w+\}/.test(k))
+    .map((k) => ({
+      k,
+      names: [...k.matchAll(/\{(\w+)\}/g)].map((m) => m[1]),
+      re: new RegExp(`^${k.split(/\{\w+\}/).map(esc).join("(.+?)")}$`),
+    }));
+
+  /** Translate a known key, filling {placeholders}. */
+  const t = (key: string, vars?: Vars) => fill(messages[key] ?? key, vars);
+
+  /** Translate any Thai text, including messages with numbers already filled in (e.g. from the API). */
+  const tm = (msg: string | undefined) => {
+    if (!msg) return msg ?? "";
+    if (messages[msg]) return messages[msg];
+    for (const { k, names, re } of templates) {
+      const m = msg.match(re);
+      if (m) return fill(messages[k], Object.fromEntries(names.map((n, i) => [n, m[i + 1]])));
+    }
+    return msg;
+  };
+  return { t, tm };
+}
+
+export async function loadMessages(locale: Locale): Promise<Messages> {
+  if (locale === "en") return (await import("./messages/en")).default;
+  if (locale === "lo") return (await import("./messages/lo")).default;
+  if (locale === "my") return (await import("./messages/my")).default;
+  return {};
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useT } from "@/i18n/client";
 
 const LEN = 6;
 
@@ -15,6 +16,7 @@ export function OtpInput({
   disabled?: boolean;
   invalid?: boolean;
 }) {
+  const { t } = useT();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length: LEN }, (_, i) => value[i] ?? "");
 
@@ -34,7 +36,7 @@ export function OtpInput({
   };
 
   return (
-    <div className="flex justify-between gap-2" role="group" aria-label="รหัส OTP 6 หลัก">
+    <div className="flex justify-between gap-2" role="group" aria-label={t("รหัส OTP 6 หลัก")}>
       {digits.map((d, i) => (
         <input
           key={i}
@@ -46,7 +48,7 @@ export function OtpInput({
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           autoFocus={i === 0}
-          aria-label={`หลักที่ ${i + 1}`}
+          aria-label={t("หลักที่ {n}", { n: i + 1 })}
           aria-invalid={invalid || undefined}
           maxLength={LEN}
           onChange={(e) => {

@@ -16,7 +16,7 @@ export function LogoMark({ size = 36, className = "" }: { size?: number; classNa
   );
 }
 
-export function Logo({ dark = false, size = 36, tagline = false }: { dark?: boolean; size?: number; tagline?: boolean }) {
+export function Logo({ dark = false, size = 36, tagline = false }: { dark?: boolean; size?: number; tagline?: boolean | string }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
@@ -26,7 +26,7 @@ export function Logo({ dark = false, size = 36, tagline = false }: { dark?: bool
         </span>
         {tagline && (
           <span className={`mt-1 text-[11px] font-medium tracking-wide ${dark ? "text-cyan-200/80" : "text-slate-500"}`}>
-            {SLOGAN}
+            {typeof tagline === "string" ? tagline : SLOGAN}
           </span>
         )}
       </span>

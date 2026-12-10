@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Lock } from "lucide-react";
+import { useT } from "@/i18n/client";
 import { badCls, inputCls, okCls } from "./TechnicianFields";
 
 export function PasswordInput({
@@ -17,6 +18,7 @@ export function PasswordInput({
   invalid: boolean;
   autoComplete: "current-password" | "new-password";
 }) {
+  const { t } = useT();
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
@@ -35,7 +37,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setShown((s) => !s)}
-        aria-label={shown ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+        aria-label={shown ? t("ซ่อนรหัสผ่าน") : t("แสดงรหัสผ่าน")}
         aria-pressed={shown}
         className="absolute right-1.5 top-1/2 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       >

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/client";
 import { ArrowLeft, KeyRound, Loader2, Smartphone } from "lucide-react";
 import { formatPhone, PASSWORD_HINT, passwordError } from "./AuthFlow";
 import { OtpInput } from "./OtpInput";
@@ -16,6 +17,7 @@ const btn =
 
 /** Phone -> code sent to the account's verified email -> new password (signs in). */
 export function ForgotPassword() {
+  const { t, tm } = useT();
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -81,21 +83,22 @@ export function ForgotPassword() {
         href="/login"
         className="-ml-2 mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <ArrowLeft className="size-4" aria-hidden /> กลับไปเข้าสู่ระบบ
+        <ArrowLeft className="size-4" aria-hidden /> {t("กลับไปเข้าสู่ระบบ")}
       </Link>
       <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-violet-100 text-primary">
         <KeyRound className="size-7" aria-hidden />
       </span>
       <h1 id="forgot-title" className="text-2xl font-bold text-foreground sm:text-3xl">
-        ลืมรหัสผ่าน
+        {t("ลืมรหัสผ่าน")}
       </h1>
       <p className="mt-2 text-muted-foreground">
         {sentTo ? (
           <>
-            กรอกรหัส 6 หลักที่ส่งไปยัง <span className="break-all font-semibold text-foreground">{sentTo}</span> แล้วตั้งรหัสผ่านใหม่
+            {t("กรอกรหัส 6 หลักที่ส่งไปยัง")} <span className="break-all font-semibold text-foreground">{sentTo}</span>{" "}
+            {t("แล้วตั้งรหัสผ่านใหม่")}
           </>
         ) : (
-          "กรอกเบอร์มือถือของบัญชี เราจะส่งรหัสไปที่อีเมลที่ยืนยันไว้"
+          t("กรอกเบอร์มือถือของบัญชี เราจะส่งรหัสไปที่อีเมลที่ยืนยันไว้")
         )}
       </p>
 
@@ -127,12 +130,12 @@ export function ForgotPassword() {
           </Field>
           {errors.form && (
             <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-              {errors.form}
+              {tm(errors.form)}
             </p>
           )}
           <button type="submit" disabled={loading} className={btn}>
             {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
-            ส่งรหัสไปที่อีเมล
+            {t("ส่งรหัสไปที่อีเมล")}
           </button>
         </form>
       ) : (
@@ -146,12 +149,12 @@ export function ForgotPassword() {
         >
           {devCode && (
             <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
-              <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่งอีเมลจริง รหัสคือ{" "}
+              <span className="font-semibold">{t("โหมดทดสอบ:")}</span> {t("ยังไม่ได้ส่งอีเมลจริง รหัสคือ")}{" "}
               <span className="font-mono text-base font-bold tracking-widest">{devCode}</span>
             </p>
           )}
           <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">รหัสยืนยัน</p>
+            <p className="mb-1.5 text-sm font-medium text-foreground">{t("รหัสยืนยัน")}</p>
             <OtpInput
               value={code}
               disabled={loading}
@@ -163,7 +166,7 @@ export function ForgotPassword() {
             />
             {errors.code && (
               <p role="alert" className="mt-1.5 text-sm text-destructive">
-                {errors.code}
+                {tm(errors.code)}
               </p>
             )}
           </div>
@@ -175,20 +178,20 @@ export function ForgotPassword() {
           </Field>
           {errors.form && (
             <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-              {errors.form}
+              {tm(errors.form)}
             </p>
           )}
           <button type="submit" disabled={loading} className={btn}>
             {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
-            ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ
+            {t("ตั้งรหัสผ่านใหม่และเข้าสู่ระบบ")}
           </button>
           <p className="text-center text-sm text-muted-foreground">
-            ไม่ได้รับรหัส?{" "}
+            {t("ไม่ได้รับรหัส?")}{" "}
             {cooldown > 0 ? (
-              <span className="tabular-nums">ขอใหม่ได้ใน {cooldown} วินาที</span>
+              <span className="tabular-nums">{t("ขอใหม่ได้ใน {n} วินาที", { n: cooldown })}</span>
             ) : (
               <button type="button" onClick={sendCode} disabled={loading} className="cursor-pointer font-semibold text-primary hover:underline disabled:opacity-50">
-                ส่งรหัสอีกครั้ง
+                {t("ส่งรหัสอีกครั้ง")}
               </button>
             )}
           </p>

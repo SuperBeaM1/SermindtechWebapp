@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ShieldCheck, Zap, Briefcase } from "lucide-react";
-import { Logo } from "./Logo";
+import { Logo, SLOGAN } from "./Logo";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { I18nProvider } from "@/i18n/client";
+import { getI18n } from "@/i18n/server";
 
 const points = [
   { icon: Zap, title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์" },
@@ -8,21 +11,25 @@ const points = [
   { icon: Briefcase, title: "ช่างรุ่นใหม่มีรายได้", text: "สะสมผลงานเป็นพอร์ตโฟลิโอ" },
 ];
 
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export async function AuthShell({ children }: { children: React.ReactNode }) {
+  const { locale, messages, t } = await getI18n();
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="ink-bg relative overflow-hidden px-4 py-6 text-white sm:px-8 lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:p-12">
-        <Link href="/" className="relative z-10 inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
-          <Logo dark size={40} tagline />
-        </Link>
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
+            <Logo dark size={40} tagline={t(SLOGAN)} />
+          </Link>
+          <LanguageSwitcher current={locale} />
+        </div>
         <div className="relative z-10 hidden lg:block">
           <h2 className="text-4xl font-bold leading-tight">
-            ศูนย์รวมช่าง
+            {t("ศูนย์รวมช่าง")}
             <br />
-            <span className="brand-text">เซอมายเทค</span>
+            <span className="brand-text">{t("เซอมายเทค")}</span>
           </h2>
           <p className="mt-4 max-w-sm text-base leading-relaxed text-slate-300">
-            บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย
+            {t("บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย")}
           </p>
           <ul className="mt-10 space-y-5">
             {points.map(({ icon: Icon, title, text }) => (
@@ -31,8 +38,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                   <Icon className="size-5 text-cyan-300" aria-hidden />
                 </span>
                 <span>
-                  <span className="block font-semibold">{title}</span>
-                  <span className="block text-sm text-slate-400">{text}</span>
+                  <span className="block font-semibold">{t(title)}</span>
+                  <span className="block text-sm text-slate-400">{t(text)}</span>
                 </span>
               </li>
             ))}
@@ -41,15 +48,19 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <p className="relative z-10 hidden gap-4 text-xs text-slate-500 lg:flex">
           <span>© SermindTech</span>
           <Link href="/terms" className="hover:text-slate-300">
-            ข้อตกลงการใช้งาน
+            {t("ข้อตกลงการใช้งาน")}
           </Link>
           <Link href="/privacy" className="hover:text-slate-300">
-            นโยบายความเป็นส่วนตัว
+            {t("นโยบายความเป็นส่วนตัว")}
           </Link>
         </p>
       </aside>
       <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-8 sm:py-12">
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          <I18nProvider locale={locale} messages={messages}>
+            {children}
+          </I18nProvider>
+        </div>
       </main>
     </div>
   );

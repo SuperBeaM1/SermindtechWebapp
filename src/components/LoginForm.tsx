@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/i18n/client";
 import { Loader2, Smartphone } from "lucide-react";
 import { formatPhone } from "./AuthFlow";
 import { PasswordInput } from "./PasswordInput";
@@ -11,6 +12,7 @@ import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 type Errors = Partial<Record<"phone" | "password" | "form", string>>;
 
 export function LoginForm() {
+  const { t, tm } = useT();
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -49,9 +51,9 @@ export function LoginForm() {
   return (
     <section aria-labelledby="auth-title">
       <h1 id="auth-title" className="text-2xl font-bold text-foreground sm:text-3xl">
-        เข้าสู่ระบบ
+        {t("เข้าสู่ระบบ")}
       </h1>
-      <p className="mt-2 text-muted-foreground">ใช้เบอร์มือถือและรหัสผ่านที่ตั้งไว้</p>
+      <p className="mt-2 text-muted-foreground">{t("ใช้เบอร์มือถือและรหัสผ่านที่ตั้งไว้")}</p>
 
       <form
         noValidate
@@ -85,14 +87,14 @@ export function LoginForm() {
           </Field>
           <div className="mt-2 text-right">
             <Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-              ลืมรหัสผ่าน?
+              {t("ลืมรหัสผ่าน?")}
             </Link>
           </div>
         </div>
 
         {errors.form && (
           <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-            {errors.form}
+            {tm(errors.form)}
           </p>
         )}
 
@@ -102,14 +104,14 @@ export function LoginForm() {
           className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
-          เข้าสู่ระบบ
+          {t("เข้าสู่ระบบ")}
         </button>
       </form>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        ยังไม่มีบัญชี?{" "}
+        {t("ยังไม่มีบัญชี?")}{" "}
         <Link href="/register" className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-          สมัครสมาชิก
+          {t("สมัครสมาชิก")}
         </Link>
       </p>
     </section>

@@ -28,7 +28,7 @@
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-ink: var(--ink);
-  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
+  --font-sans: var(--font-plex-thai), var(--font-noto-lao), var(--font-noto-myanmar), system-ui, sans-serif;
 }
 
 body {
@@ -61,3 +61,6 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Burmese script needs taller lines to avoid clipped vowel marks. */
+:lang(my) body { line-height: 1.8; }
