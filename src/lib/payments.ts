@@ -29,15 +29,19 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
 /** Latest slip for a job (what the customer sees next to the pay button). */
 export async function getLatestSlip(jobId: string): Promise<SlipState | null> {
   if (!isId(jobId)) return null;
-  const r = check(
-    await supabase
-      .from("payment_slips")
-      .select("status, note, created_at")
-      .eq("job_id", jobId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  );
+  const res = await supabase
+    .from("payment_slips")
+    .select("status, note, created_at")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  // A missing table or a hiccup must not take the whole job page down: show the pay panel without slip history.
+  if (res.error) {
+    console.error("getLatestSlip failed", res.error.message);
+    return null;
+  }
+  const r = res.data;
   return r ? { status: r.status as SlipState["status"], note: r.note, createdAt: r.created_at } : null;
 }
 
