@@ -534,6 +534,10 @@ const enApp: Messages = {
   "ยังเป็นโหมดจำลอง ลูกค้าส่งสลิปไม่ได้ จนกว่าจะตั้ง PAYMENT_MODE=live": "Still in simulated mode: customers cannot send slips until PAYMENT_MODE=live is set",
   "ตั้งค่าระบบรับชำระเงินไม่ครบ (ลูกค้ายังชำระเงินไม่ได้): {a}": "Payment setup is incomplete (customers cannot pay yet): {a}",
   "สลิปนี้ถูกส่งเข้าระบบแล้ว กรุณาแนบสลิปของการโอนครั้งนี้": "This slip has already been submitted. Please attach the slip for this transfer.",
+  "การแจ้งเตือนล่าสุด": "Latest notifications",
+  "โหลดการแจ้งเตือนไม่สำเร็จ": "Could not load notifications",
+  "กำลังโหลด...": "Loading...",
+  "ดูการแจ้งเตือนทั้งหมด": "View all notifications",
 };
 
 export default enApp;

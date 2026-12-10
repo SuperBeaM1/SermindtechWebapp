@@ -42,20 +42,26 @@ export async function unreadCount(userId: string) {
   return r.count ?? 0;
 }
 
-export async function listNotifications(userId: string): Promise<Notification[]> {
+export async function listNotifications(userId: string, limit = 50): Promise<Notification[]> {
   const rows = check(
     await supabase
       .from("notifications")
       .select("id, title, body, href, read_at, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(50),
+      .limit(limit),
   );
   return (rows ?? []).map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, readAt: n.read_at, createdAt: n.created_at }));
 }
 
 export async function markAllRead(userId: string) {
   check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null));
+}
+
+/** Marks one of the user's own notifications read (the id must belong to them). */
+export async function markRead(userId: string, id: string) {
+  if (!isId(id)) return;
+  check(await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).eq("id", id).is("read_at", null));
 }
 
 /* ---------------- Verification ---------------- */
