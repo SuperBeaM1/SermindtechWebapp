@@ -8,6 +8,17 @@ const BUCKET = "certificates"; // private; slips live under "slips/"
 const SLIP_TYPES: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 export const MAX_SLIP_BYTES = 4 * 1024 * 1024; // the verification service accepts up to 4 MB
 
+/** Tells every admin a slip is waiting. Best effort, like all notifications. */
+async function notifyAdmins() {
+  const phones = (process.env.ADMIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (!phones.length) return;
+  const admins = (await supabase.from("app_users").select("id").in("phone", phones)).data ?? [];
+  await Promise.all(
+    admins.map((a) => notify(a.id, "มีสลิปชำระเงินรอตรวจสอบ", "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน", "/admin?tab=slips", { dedupeUnread: true })),
+  );
+
+}
+
 export type SlipState = { status: "verified" | "pending_review" | "rejected"; note: string; createdAt: string };
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
@@ -80,6 +91,7 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
 
   if (outcome.kind !== "ok") {
     check(await supabase.from("payment_slips").insert({ ...row, status: "pending_review", note: outcome.note }));
+    await notifyAdmins();
     return "pending_review";
   }
 
@@ -107,6 +119,7 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
         .update({ status: "pending_review", note: `สลิปผ่านแต่บันทึกการชำระเงินไม่สำเร็จ: ${e.message}`, decided_at: null })
         .eq("id", ins.data.id),
     );
+    await notifyAdmins();
     return "pending_review";
   }
   return "verified";

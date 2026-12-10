@@ -38,7 +38,7 @@ type EasySlipBody = {
 /** Reads a slip image with EasySlip v2 (https://document.easyslip.com/en/v2/verify/bank). */
 export async function verifySlipImage(file: File): Promise<VerifyOutcome> {
   const key = process.env.EASYSLIP_API_KEY;
-  if (!key) return { kind: "unavailable", note: "ยังไม่ได้ตั้งค่าบริการตรวจสลิป" };
+  if (!key) return { kind: "unavailable", note: "รอแอดมินตรวจสลิป (ไม่ได้เปิดการตรวจอัตโนมัติ)" };
   const form = new FormData();
   form.append("image", file);
   let res: Response;

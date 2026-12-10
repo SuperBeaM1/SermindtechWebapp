@@ -518,7 +518,7 @@ const enApp: Messages = {
   "ทีมงานไม่ยืนยันสลิป": "The team did not confirm the slip",
   "สลิปการชำระเงินไม่ผ่านการตรวจสอบ": "Payment slip did not pass verification",
   "กรุณาตรวจสอบยอดและบัญชีผู้รับ แล้วส่งสลิปใหม่": "Please check the amount and recipient account, then send a new slip",
-  "ยังไม่ได้ตั้งค่าบริการตรวจสลิป": "The slip verification service is not set up",
+  "รอแอดมินตรวจสลิป (ไม่ได้เปิดการตรวจอัตโนมัติ)": "Waiting for an admin to check the slip (automatic checking is off)",
   "บริการตรวจสลิปไม่ตอบสนอง": "The slip verification service did not respond",
   "อ่านสลิปไม่ได้ ไม่พบ QR บนสลิป": "Could not read the slip: no QR found on it",
   "บริการตรวจสลิปไม่พบสลิปนี้ในระบบธนาคาร": "The slip verification service could not find this slip in the bank system",
@@ -529,6 +529,8 @@ const enApp: Messages = {
   "เวลาโอนในสลิปไม่ถูกต้อง": "The transfer time on the slip is invalid",
   "สลิปนี้เก่าเกินไป (เกิน 72 ชั่วโมง)": "This slip is too old (over 72 hours)",
   "สลิปนี้โอนก่อนมีงานนี้": "This slip was transferred before this job existed",
+  "มีสลิปชำระเงินรอตรวจสอบ": "A payment slip is waiting for review",
+  "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน": "Check the amount in the bank app, then confirm in the Payment slips tab",
 };
 
 export default enApp;
