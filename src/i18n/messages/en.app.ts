@@ -533,6 +533,7 @@ const enApp: Messages = {
   "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน": "Check the amount in the bank app, then confirm in the Payment slips tab",
   "ยังเป็นโหมดจำลอง ลูกค้าส่งสลิปไม่ได้ จนกว่าจะตั้ง PAYMENT_MODE=live": "Still in simulated mode: customers cannot send slips until PAYMENT_MODE=live is set",
   "ตั้งค่าระบบรับชำระเงินไม่ครบ (ลูกค้ายังชำระเงินไม่ได้): {a}": "Payment setup is incomplete (customers cannot pay yet): {a}",
+  "สลิปนี้ถูกส่งเข้าระบบแล้ว กรุณาแนบสลิปของการโอนครั้งนี้": "This slip has already been submitted. Please attach the slip for this transfer.",
 };
 
 export default enApp;

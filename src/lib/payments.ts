@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { supabase } from "./db";
 import { payInfo } from "./payment-config";
 import { PlatformError, getPayment, isId, notify, payForJob } from "./platform";
@@ -84,6 +85,13 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
   if (recent.some((s) => s.status === "pending_review")) throw new PlatformError("มีสลิปที่รอทีมงานตรวจสอบอยู่แล้ว กรุณารอสักครู่");
   if (recent.length >= 6) throw new PlatformError("ส่งสลิปบ่อยเกินไป กรุณาลองใหม่ในอีกสักครู่");
 
+  // The same image file cannot pay twice. If the image_hash column is not there yet (migration pending), this check is skipped.
+  const imageHash = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
+  const dup = await supabase.from("payment_slips").select("id").eq("image_hash", imageHash).neq("status", "rejected").limit(1);
+  const hashReady = !dup.error;
+  if (dup.error) console.error("slip image_hash check skipped", dup.error.message);
+  if (dup.data?.length) throw new PlatformError("สลิปนี้ถูกส่งเข้าระบบแล้ว กรุณาแนบสลิปของการโอนครั้งนี้");
+
   const outcome = await verifySlipImage(file);
   if (outcome.kind === "unreadable") throw new PlatformError(outcome.note);
 
@@ -91,10 +99,15 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
   const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
   if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
   const drop = () => supabase.storage.from(BUCKET).remove([path]);
-  const row = { job_id: jobId, customer_id: customerId, amount: price, storage_path: path };
+  const row = { job_id: jobId, customer_id: customerId, amount: price, storage_path: path, ...(hashReady ? { image_hash: imageHash } : {}) };
 
   if (outcome.kind !== "ok") {
-    check(await supabase.from("payment_slips").insert({ ...row, status: "pending_review", note: outcome.note }));
+    const pend = await supabase.from("payment_slips").insert({ ...row, status: "pending_review", note: outcome.note });
+    if (pend.error?.code === "23505") {
+      await drop();
+      throw new PlatformError("สลิปนี้ถูกส่งเข้าระบบแล้ว กรุณาแนบสลิปของการโอนครั้งนี้");
+    }
+    check(pend);
     await notifyAdmins();
     return "pending_review";
   }
