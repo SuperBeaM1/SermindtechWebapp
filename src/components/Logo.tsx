@@ -21,8 +21,14 @@ export function Logo({ dark = false, size = 36, tagline = false }: { dark?: bool
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
       <span className="flex flex-col leading-none">
-        <span className={`text-lg font-bold tracking-tight ${dark ? "text-white" : "text-ink"}`}>
-          Sermind<span className="text-orange-500">Tech</span>
+        <span className={`text-lg font-bold tracking-tight ${dark ? "text-white" : "text-[#10285c]"}`}>
+          Sermind
+          <span
+            className="bg-clip-text text-transparent"
+            style={{ backgroundImage: "linear-gradient(90deg,#f4511e 0%,#f97316 30%,#2f80ed 68%,#14a8a0 100%)" }}
+          >
+            Tech
+          </span>
         </span>
         {tagline && (
           <span className={`mt-1 text-[11px] font-medium tracking-wide ${dark ? "text-cyan-200/80" : "text-slate-500"}`}>
