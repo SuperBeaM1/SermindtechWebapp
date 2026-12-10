@@ -4,6 +4,7 @@ import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2, Send, Star } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
+import { useT } from "@/i18n/client";
 
 async function post(url: string, body?: unknown, method = "POST") {
   const res = await fetch(url, {
@@ -32,6 +33,7 @@ export function OfferForm({
   initial?: { price: number; message: string };
   onDone?: () => void;
 }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [price, setPrice] = useState(initial ? String(initial.price) : "");
   const [message, setMessage] = useState(initial?.message ?? "");
@@ -57,9 +59,9 @@ export function OfferForm({
     >
       <Field
         id="price"
-        label="ราคาที่เสนอ (บาท)"
+        label={t("ราคาที่เสนอ (บาท)")}
         error={err?.field === "price" ? err.msg : undefined}
-        hint={`งบลูกค้า ${budgetMin.toLocaleString("th-TH")}–${budgetMax.toLocaleString("th-TH")} บาท`}
+        hint={t("งบลูกค้า {a}–{b} บาท", { a: budgetMin.toLocaleString("en-US"), b: budgetMax.toLocaleString("en-US") })}
       >
         <input
           id="price"
@@ -75,31 +77,32 @@ export function OfferForm({
           className={`${inputCls} ${err?.field === "price" ? badCls : okCls}`}
         />
       </Field>
-      <Field id="message" label="ข้อความถึงลูกค้า" optional error={err?.field === "message" ? err.msg : undefined}>
+      <Field id="message" label={t("ข้อความถึงลูกค้า")} optional error={err?.field === "message" ? err.msg : undefined}>
         <textarea
           id="message"
           rows={3}
           maxLength={500}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="เช่น เข้าได้ภายใน 1 ชม. มีอะไหล่ติดรถ"
+          placeholder={t("เช่น เข้าได้ภายใน 1 ชม. มีอะไหล่ติดรถ")}
           className={`w-full rounded-xl border bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-4 ${okCls}`}
         />
       </Field>
       {err && !err.field && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-          {err.msg}
+          {tm(err.msg)}
         </p>
       )}
       <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
-        {initial ? "บันทึกข้อเสนอ" : "ส่งข้อเสนอ"}
+        {initial ? t("บันทึกข้อเสนอ") : t("ส่งข้อเสนอ")}
       </button>
     </form>
   );
 }
 
 export function AcceptOfferButton({ offerId, name }: { offerId: string; name: string }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [sending, setBusy] = useState(false);
   const busy = sending || refreshing;
@@ -110,7 +113,7 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
         type="button"
         disabled={busy}
         onClick={async () => {
-          if (!confirm(`เลือก ${name} ทำงานนี้? ข้อเสนออื่นจะถูกปฏิเสธ`)) return;
+          if (!confirm(t("เลือก {name} ทำงานนี้? ข้อเสนออื่นจะถูกปฏิเสธ", { name }))) return;
           setBusy(true);
           const r = await post(`/api/offers/${offerId}/accept`);
           setBusy(false);
@@ -120,11 +123,11 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
         className={`${primaryBtn} h-11 w-full sm:w-auto`}
       >
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        เลือกช่างคนนี้
+        {t("เลือกช่างคนนี้")}
       </button>
       {err && (
         <p role="alert" className="mt-1.5 text-sm text-destructive">
-          {err}
+          {tm(err)}
         </p>
       )}
     </div>
@@ -132,20 +135,21 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
 }
 
 export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" | "completed" }) {
+  const { t } = useT();
   const [refreshing, refresh] = useRefresh();
   const [sending, setBusy] = useState(false);
   const busy = sending || refreshing;
-  const label = to === "completed" ? "ยืนยันว่างานเสร็จแล้ว" : "ยกเลิกงาน";
+  const label = to === "completed" ? t("ยืนยันว่างานเสร็จแล้ว") : t("ยกเลิกงาน");
   return (
     <button
       type="button"
       disabled={busy}
       onClick={async () => {
-        if (!confirm(to === "completed" ? "ยืนยันว่าช่างทำงานเสร็จแล้ว?" : "ยกเลิกงานนี้?")) return;
+        if (!confirm(to === "completed" ? t("ยืนยันว่าช่างทำงานเสร็จแล้ว?") : t("ยกเลิกงานนี้?"))) return;
         setBusy(true);
         const r = await post(`/api/jobs/${jobId}/status`, { to });
         setBusy(false);
-        if (!r.ok) return alert(r.error ?? "ไม่สำเร็จ");
+        if (!r.ok) return alert(r.error ?? t("ไม่สำเร็จ"));
         refresh();
       }}
       className={
@@ -161,6 +165,7 @@ export function JobStatusButton({ jobId, to }: { jobId: string; to: "cancelled" 
 }
 
 export function ReviewForm({ jobId, techName }: { jobId: string; techName: string }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -168,7 +173,7 @@ export function ReviewForm({ jobId, techName }: { jobId: string; techName: strin
   const [err, setErr] = useState("");
   const [sending, setBusy] = useState(false);
   const busy = sending || refreshing;
-  const labels = ["", "แย่", "พอใช้", "ดี", "ดีมาก", "ยอดเยี่ยม"];
+  const labels = ["", t("แย่"), t("พอใช้"), t("ดี"), t("ดีมาก"), t("ยอดเยี่ยม")];
   const shown = hover || rating;
 
   return (
@@ -186,13 +191,13 @@ export function ReviewForm({ jobId, techName }: { jobId: string; techName: strin
       }}
     >
       <fieldset>
-        <legend className="text-sm font-medium text-foreground">ให้คะแนน {techName}</legend>
+        <legend className="text-sm font-medium text-foreground">{t("ให้คะแนน")}{" "}{techName}</legend>
         <div className="mt-2 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((i) => (
             <button
               key={i}
               type="button"
-              aria-label={`${i} ดาว`}
+              aria-label={t("{n} ดาว", { n: i })}
               aria-pressed={rating === i}
               onClick={() => {
                 setRating(i);
@@ -212,25 +217,25 @@ export function ReviewForm({ jobId, techName }: { jobId: string; techName: strin
           </span>
         </div>
       </fieldset>
-      <Field id="comment" label="ความเห็น" optional>
+      <Field id="comment" label={t("ความเห็น")} optional>
         <textarea
           id="comment"
           rows={3}
           maxLength={500}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="เช่น มาตรงเวลา ทำงานเรียบร้อย อธิบายปัญหาชัดเจน"
+          placeholder={t("เช่น มาตรงเวลา ทำงานเรียบร้อย อธิบายปัญหาชัดเจน")}
           className={`w-full rounded-xl border bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-4 ${okCls}`}
         />
       </Field>
       {err && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-          {err}
+          {tm(err)}
         </p>
       )}
       <button type="submit" disabled={busy} className={`${primaryBtn} w-full`}>
         {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
-        ส่งรีวิว
+        {t("ส่งรีวิว")}
       </button>
     </form>
   );
@@ -249,6 +254,7 @@ export function MyOfferPanel({
   price: number;
   message: string;
 }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [editing, setEditing] = useState(false);
   const [sending, setBusy] = useState(false);
@@ -259,7 +265,7 @@ export function MyOfferPanel({
       <div className="space-y-3">
         <OfferForm jobId={jobId} budgetMin={budgetMin} budgetMax={budgetMax} initial={{ price, message }} onDone={() => setEditing(false)} />
         <button type="button" onClick={() => setEditing(false)} className="w-full cursor-pointer text-sm font-semibold text-muted-foreground hover:text-foreground">
-          ยกเลิกการแก้ไข
+          {t("ยกเลิกการแก้ไข")}
         </button>
       </div>
     );
@@ -270,13 +276,13 @@ export function MyOfferPanel({
         onClick={() => setEditing(true)}
         className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
       >
-        แก้ไขข้อเสนอ
+        {t("แก้ไขข้อเสนอ")}
       </button>
       <button
         type="button"
         disabled={busy}
         onClick={async () => {
-          if (!confirm("ถอนข้อเสนอนี้? ลูกค้าจะไม่เห็นข้อเสนอของคุณอีก")) return;
+          if (!confirm(t("ถอนข้อเสนอนี้? ลูกค้าจะไม่เห็นข้อเสนอของคุณอีก"))) return;
           setBusy(true);
           const r = await post(`/api/jobs/${jobId}/offers`, undefined, "DELETE");
           setBusy(false);
@@ -286,11 +292,11 @@ export function MyOfferPanel({
         className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-destructive hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-destructive disabled:opacity-60"
       >
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        ถอนข้อเสนอ
+        {t("ถอนข้อเสนอ")}
       </button>
       {err && (
         <p role="alert" className="w-full text-sm text-destructive">
-          {err}
+          {tm(err)}
         </p>
       )}
     </div>

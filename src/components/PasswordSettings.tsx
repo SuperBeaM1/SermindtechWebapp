@@ -6,11 +6,13 @@ import { useRefresh } from "@/lib/use-refresh";
 import { PASSWORD_HINT, passwordError } from "./AuthFlow";
 import { PasswordInput } from "./PasswordInput";
 import { Field } from "./TechnicianFields";
+import { useT } from "@/i18n/client";
 
 type Errors = Partial<Record<"current" | "password" | "confirm" | "form", string>>;
 
 /** Set a first password (accounts made before passwords existed) or change it. */
 export function PasswordSettings({ hasPassword }: { hasPassword: boolean }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
@@ -56,21 +58,21 @@ export function PasswordSettings({ hasPassword }: { hasPassword: boolean }) {
       }}
     >
       {hasPassword && (
-        <Field id="pw-current" label="รหัสผ่านปัจจุบัน" error={errors.current}>
+        <Field id="pw-current" label={t("รหัสผ่านปัจจุบัน")} error={errors.current}>
           <PasswordInput id="pw-current" value={current} onChange={setCurrent} invalid={!!errors.current} autoComplete="current-password" />
         </Field>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="pw-new" label={hasPassword ? "รหัสผ่านใหม่" : "รหัสผ่าน"} error={errors.password} hint={PASSWORD_HINT}>
+        <Field id="pw-new" label={hasPassword ? t("รหัสผ่านใหม่") : t("รหัสผ่าน")} error={errors.password} hint={PASSWORD_HINT}>
           <PasswordInput id="pw-new" value={password} onChange={setPassword} invalid={!!errors.password} autoComplete="new-password" />
         </Field>
-        <Field id="pw-confirm" label="ยืนยันรหัสผ่าน" error={errors.confirm}>
+        <Field id="pw-confirm" label={t("ยืนยันรหัสผ่าน")} error={errors.confirm}>
           <PasswordInput id="pw-confirm" value={confirm} onChange={setConfirm} invalid={!!errors.confirm} autoComplete="new-password" />
         </Field>
       </div>
       {errors.form && (
         <p role="alert" className="text-sm text-destructive">
-          {errors.form}
+          {tm(errors.form)}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -80,11 +82,11 @@ export function PasswordSettings({ hasPassword }: { hasPassword: boolean }) {
           className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
+          {hasPassword ? t("เปลี่ยนรหัสผ่าน") : t("ตั้งรหัสผ่าน")}
         </button>
         {done && (
           <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
-            <CheckCircle2 className="size-4" aria-hidden /> บันทึกรหัสผ่านแล้ว
+            <CheckCircle2 className="size-4" aria-hidden />{" "}{t("บันทึกรหัสผ่านแล้ว")}
           </span>
         )}
       </div>

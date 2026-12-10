@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { Clock, MapPin, Users, Zap } from "lucide-react";
 import { StatusBadge } from "./AppHeader";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import type { JobListItem } from "@/lib/jobs-db";
 
-export function JobCard({ job, extra }: { job: JobListItem; extra?: React.ReactNode }) {
+export async function JobCard({ job, extra }: { job: JobListItem; extra?: React.ReactNode }) {
+  const { t } = await getI18n("app");
   const st = JOB_STATUS[job.status];
   return (
     <li>
@@ -15,28 +17,28 @@ export function JobCard({ job, extra }: { job: JobListItem; extra?: React.ReactN
         <div className="flex flex-wrap items-center gap-2">
           {job.mode === "express" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-800">
-              <Zap className="size-3.5" aria-hidden /> ด่วน
+              <Zap className="size-3.5" aria-hidden />{" "}{t("ด่วน")}
             </span>
           )}
-          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">{job.category}</span>
+          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">{t(job.category)}</span>
           <span className="ml-auto">
-            <StatusBadge label={st.label} tone={st.tone} />
+            <StatusBadge label={t(st.label)} tone={st.tone} />
           </span>
         </div>
         <h3 className="mt-3 font-semibold text-foreground">{job.title}</h3>
         <p className="mt-1 text-lg font-bold text-primary">
-          {baht(job.budgetMin)} – {baht(job.budgetMax)}
+          {baht(job.budgetMin, t)} – {baht(job.budgetMax, t)}
         </p>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-4" aria-hidden /> {job.area}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Clock className="size-4" aria-hidden /> {timeAgo(job.createdAt)}
+            <Clock className="size-4" aria-hidden /> {timeAgo(job.createdAt, t)}
           </span>
           {job.offerCount >= 0 && (
             <span className="inline-flex items-center gap-1">
-              <Users className="size-4" aria-hidden /> {job.offerCount} ข้อเสนอ
+              <Users className="size-4" aria-hidden /> {job.offerCount}{" "}{t("ข้อเสนอ")}
             </span>
           )}
         </p>

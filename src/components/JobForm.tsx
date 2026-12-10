@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Camera, Crosshair, Loader2, MapPin, X, Zap, ClipboardList } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
+import { useT } from "@/i18n/client";
 import {
   JOB_CATEGORIES,
   JOB_MODES,
@@ -19,6 +20,7 @@ import {
 const ctl = (err?: string) => ({ "aria-invalid": !!err, className: `${inputCls} ${err ? badCls : okCls}` });
 
 export function JobForm({ initialMode }: { initialMode: JobMode }) {
+  const { t, tm } = useT();
   const router = useRouter();
   const [j, setJ] = useState<JobInput>({
     mode: initialMode,
@@ -111,7 +113,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
       }}
     >
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-foreground">รูปแบบงาน</legend>
+        <legend className="mb-2 text-sm font-medium text-foreground">{t("รูปแบบงาน")}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {(Object.keys(JOB_MODES) as JobMode[]).map((m) => {
             const Icon = m === "express" ? Zap : ClipboardList;
@@ -126,8 +128,8 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
                 <input type="radio" name="mode" className="sr-only" checked={on} onChange={() => set("mode", m)} />
                 <Icon className={`size-6 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
                 <span>
-                  <span className="block font-semibold text-foreground">{JOB_MODES[m].label}</span>
-                  <span className="block text-sm text-muted-foreground">{JOB_MODES[m].hint}</span>
+                  <span className="block font-semibold text-foreground">{t(JOB_MODES[m].label)}</span>
+                  <span className="block text-sm text-muted-foreground">{t(JOB_MODES[m].hint)}</span>
                 </span>
               </label>
             );
@@ -135,34 +137,36 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
         </div>
       </fieldset>
 
-      <Field id="category" label="ประเภทงาน" error={errors.category}>
+      <Field id="category" label={t("ประเภทงาน")} error={errors.category}>
         <select id="category" value={j.category} onChange={(e) => set("category", e.target.value)} {...ctl(errors.category)}>
-          <option value="">เลือกประเภทงาน</option>
+          <option value="">{t("เลือกประเภทงาน")}</option>
           {JOB_CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {t(c)}
+            </option>
           ))}
         </select>
       </Field>
 
-      <Field id="title" label="หัวข้องาน" error={errors.title}>
+      <Field id="title" label={t("หัวข้องาน")} error={errors.title}>
         <input
           id="title"
           value={j.title}
           maxLength={100}
           onChange={(e) => set("title", e.target.value)}
-          placeholder="เช่น ไฟดับทั้งชั้น 2 เบรกเกอร์ตัด"
+          placeholder={t("เช่น ไฟดับทั้งชั้น 2 เบรกเกอร์ตัด")}
           {...ctl(errors.title)}
         />
       </Field>
 
-      <Field id="description" label="รายละเอียดปัญหา" error={errors.description} hint={`${j.description.length}/2000`}>
+      <Field id="description" label={t("รายละเอียดปัญหา")} error={errors.description} hint={`${j.description.length}/2000`}>
         <textarea
           id="description"
           rows={4}
           maxLength={2000}
           value={j.description}
           onChange={(e) => set("description", e.target.value)}
-          placeholder="อาการ เกิดขึ้นตั้งแต่เมื่อไหร่ ลองทำอะไรไปแล้วบ้าง"
+          placeholder={t("อาการ เกิดขึ้นตั้งแต่เมื่อไหร่ ลองทำอะไรไปแล้วบ้าง")}
           aria-invalid={!!errors.description}
           className={`w-full rounded-xl border bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 ${errors.description ? badCls : okCls}`}
         />
@@ -170,17 +174,17 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
 
       <div>
         <p className="mb-1.5 text-sm font-medium text-foreground">
-          รูปถ่ายปัญหา <span className="font-normal text-muted-foreground">(ไม่บังคับ สูงสุด {MAX_JOB_PHOTOS} รูป)</span>
+          {t("รูปถ่ายปัญหา")}{" "}<span className="font-normal text-muted-foreground">({t("ไม่บังคับ สูงสุด {n} รูป", { n: MAX_JOB_PHOTOS })})</span>
         </p>
         <div className="grid grid-cols-4 gap-2 sm:gap-3">
           {photos.map((p, i) => (
             <div key={p.url} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={`รูปที่ ${i + 1}`} className="size-full object-cover" />
+              <img src={p.url} alt={t("รูปที่ {n}", { n: i + 1 })} className="size-full object-cover" />
               <button
                 type="button"
                 onClick={() => setPhotos(photos.filter((_, k) => k !== i))}
-                aria-label={`ลบรูปที่ ${i + 1}`}
+                aria-label={t("ลบรูปที่ {n}", { n: i + 1 })}
                 className="absolute right-1 top-1 grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
               >
                 <X className="size-4" aria-hidden />
@@ -190,7 +194,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
           {photos.length < MAX_JOB_PHOTOS && (
             <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-violet-300 bg-card text-primary transition-colors hover:bg-violet-50 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200">
               <span className="flex flex-col items-center gap-1 text-xs font-medium">
-                <Camera className="size-6" aria-hidden /> เพิ่มรูป
+                <Camera className="size-6" aria-hidden />{" "}{t("เพิ่มรูป")}
               </span>
               <input
                 type="file"
@@ -208,37 +212,37 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
         </div>
         {errors.photos && (
           <p role="alert" className="mt-1.5 text-sm text-destructive">
-            {errors.photos}
+            {tm(errors.photos)}
           </p>
         )}
       </div>
 
       <fieldset className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 [&>legend+*]:clear-both">
         {/* float-left keeps the legend inside the card instead of on its border */}
-        <legend className="float-left mb-3 w-full text-base font-semibold text-foreground">สถานที่</legend>
-        <Field id="area" label="เขต/อำเภอ, จังหวัด" error={errors.area} hint="ช่างทุกคนเห็นส่วนนี้">
+        <legend className="float-left mb-3 w-full text-base font-semibold text-foreground">{t("สถานที่")}</legend>
+        <Field id="area" label={t("เขต/อำเภอ, จังหวัด")} error={errors.area} hint={t("ช่างทุกคนเห็นส่วนนี้")}>
           <input
             id="area"
             value={j.area}
             maxLength={120}
             onChange={(e) => set("area", e.target.value)}
-            placeholder="เช่น บางนา, กรุงเทพฯ"
+            placeholder={t("เช่น บางนา, กรุงเทพฯ")}
             {...ctl(errors.area)}
           />
         </Field>
         <Field
           id="addressDetail"
-          label="ที่อยู่ละเอียด"
+          label={t("ที่อยู่ละเอียด")}
           optional
           error={errors.addressDetail}
-          hint="แสดงเฉพาะช่างที่คุณเลือกแล้วเท่านั้น"
+          hint={t("แสดงเฉพาะช่างที่คุณเลือกแล้วเท่านั้น")}
         >
           <input
             id="addressDetail"
             value={j.addressDetail}
             maxLength={300}
             onChange={(e) => set("addressDetail", e.target.value)}
-            placeholder="บ้านเลขที่ ซอย หมู่บ้าน"
+            placeholder={t("บ้านเลขที่ ซอย หมู่บ้าน")}
             autoComplete="street-address"
             {...ctl(errors.addressDetail)}
           />
@@ -247,13 +251,13 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
           {j.lat !== null && j.lng !== null ? (
             <p className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-success">
               <MapPin className="size-5" aria-hidden />
-              ปักหมุดแล้ว <span className="tabular-nums text-muted-foreground">({j.lat}, {j.lng})</span>
+              {t("ปักหมุดแล้ว")}{" "}<span className="tabular-nums text-muted-foreground">({j.lat}, {j.lng})</span>
               <button
                 type="button"
                 onClick={() => setJ((x) => ({ ...x, lat: null, lng: null }))}
                 className="cursor-pointer font-medium text-muted-foreground underline hover:text-foreground"
               >
-                ล้าง
+                {t("ล้าง")}
               </button>
             </p>
           ) : (
@@ -264,19 +268,19 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
               className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-primary transition-colors hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
             >
               {locating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Crosshair className="size-4" aria-hidden />}
-              ปักหมุดด้วยตำแหน่งปัจจุบัน (GPS)
+              {t("ปักหมุดด้วยตำแหน่งปัจจุบัน (GPS)")}
             </button>
           )}
           {errors.lat && (
             <p role="alert" className="mt-1.5 text-sm text-destructive">
-              {errors.lat}
+              {tm(errors.lat)}
             </p>
           )}
         </div>
       </fieldset>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="budgetMin" label="งบขั้นต่ำ (บาท)" error={errors.budgetMin}>
+        <Field id="budgetMin" label={t("งบขั้นต่ำ (บาท)")} error={errors.budgetMin}>
           <input
             id="budgetMin"
             type="number"
@@ -288,7 +292,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
             {...ctl(errors.budgetMin)}
           />
         </Field>
-        <Field id="budgetMax" label="งบสูงสุด (บาท)" error={errors.budgetMax}>
+        <Field id="budgetMax" label={t("งบสูงสุด (บาท)")} error={errors.budgetMax}>
           <input
             id="budgetMax"
             type="number"
@@ -303,7 +307,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
       </div>
 
       {j.mode === "project" && (
-        <Field id="neededBy" label="ต้องการให้เสร็จภายใน" optional error={errors.neededBy}>
+        <Field id="neededBy" label={t("ต้องการให้เสร็จภายใน")} optional error={errors.neededBy}>
           <input
             id="neededBy"
             type="date"
@@ -317,7 +321,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
 
       {errors.form && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-          {errors.form}
+          {tm(errors.form)}
         </p>
       )}
 
@@ -327,7 +331,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
         className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {saving && <Loader2 className="size-5 animate-spin" aria-hidden />}
-        {j.mode === "express" ? "เรียกช่างด่วน" : "ประกาศงาน"}
+        {j.mode === "express" ? t("เรียกช่างด่วน") : t("ประกาศงาน")}
       </button>
     </form>
   );

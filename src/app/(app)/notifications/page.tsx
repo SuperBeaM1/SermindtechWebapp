@@ -7,13 +7,18 @@ import { MarkNotificationsRead } from "@/components/MarkNotificationsRead";
 import { getCurrentUser, preload } from "@/lib/auth";
 import { timeAgo } from "@/lib/jobs";
 import { listNotifications } from "@/lib/platform";
+import { getI18n } from "@/i18n/server";
 
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "การแจ้งเตือน | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("การแจ้งเตือน")} | SermindTech` };
+}
 
 export default async function NotificationsPage() {
+  const { t, tm } = await getI18n("app");
   const data = preload(listNotifications);
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -24,11 +29,11 @@ export default async function NotificationsPage() {
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">การแจ้งเตือน</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("การแจ้งเตือน")}</h1>
         <MarkNotificationsRead hasUnread={hasUnread} />
         {items.length === 0 ? (
           <div className="mt-6">
-            <EmptyState title="ยังไม่มีการแจ้งเตือน" text="ข้อเสนอใหม่ การได้รับเลือก แชท และการชำระเงินจะแจ้งที่นี่" />
+            <EmptyState title={t("ยังไม่มีการแจ้งเตือน")} text={t("ข้อเสนอใหม่ การได้รับเลือก แชท และการชำระเงินจะแจ้งที่นี่")} />
           </div>
         ) : (
           <ul className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -42,11 +47,11 @@ export default async function NotificationsPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className={`text-foreground ${n.readAt ? "" : "font-semibold"}`}>
-                      {n.title}
-                      {!n.readAt && <span className="sr-only"> (ยังไม่อ่าน)</span>}
+                      {tm(n.title)}
+                      {!n.readAt && <span className="sr-only">{t("(ยังไม่อ่าน)")}</span>}
                     </p>
-                    {n.body && <p className="mt-0.5 truncate text-sm text-muted-foreground">{n.body}</p>}
-                    <p className="mt-1 text-xs text-muted-foreground">{timeAgo(n.createdAt)}</p>
+                    {n.body && <p className="mt-0.5 truncate text-sm text-muted-foreground">{tm(n.body)}</p>}
+                    <p className="mt-1 text-xs text-muted-foreground">{timeAgo(n.createdAt, t)}</p>
                   </div>
                   {!n.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-orange-500" aria-hidden />}
                 </div>

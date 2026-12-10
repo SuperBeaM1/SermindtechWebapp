@@ -21,7 +21,10 @@ export function makeT(messages: Messages) {
       k,
       names: [...k.matchAll(/\{(\w+)\}/g)].map((m) => m[1]),
       re: new RegExp(`^${k.split(/\{\w+\}/).map(esc).join("(.+?)")}$`),
-    }));
+      literal: k.replace(/\{\w+\}/g, "").length,
+    }))
+    // Most specific first: "ลูกค้าให้ {n} ดาว" must win over the shorter "{n} ดาว".
+    .sort((x, y) => y.literal - x.literal);
 
   /** Translate a known key, filling {placeholders}. */
   const t = (key: string, vars?: Vars) => fill(messages[key] ?? key, vars);
@@ -39,9 +42,35 @@ export function makeT(messages: Messages) {
   return { t, tm };
 }
 
-export async function loadMessages(locale: Locale): Promise<Messages> {
-  if (locale === "en") return (await import("./messages/en")).default;
-  if (locale === "lo") return (await import("./messages/lo")).default;
-  if (locale === "my") return (await import("./messages/my")).default;
-  return {};
+/** Dictionaries a page needs: "public" (public and sign-in pages), "app" (signed-in pages), "legal" (terms, privacy). */
+export type Part = "public" | "app" | "legal";
+
+const BASE = { en: () => import("./messages/en"), lo: () => import("./messages/lo"), my: () => import("./messages/my") };
+const EXTRA = {
+  en: { app: () => import("./messages/en.app"), legal: () => import("./messages/en.legal") },
+  lo: { app: () => import("./messages/lo.app"), legal: () => import("./messages/lo.legal") },
+  my: { app: () => import("./messages/my.app"), legal: () => import("./messages/my.legal") },
+};
+
+/** Thai needs no dictionary. Other languages get the public dictionary plus the part the page needs. */
+export async function loadMessages(locale: Locale, part: Part = "public"): Promise<Messages> {
+  if (locale === "th") return {};
+  const base = (await BASE[locale]()).default;
+  if (part === "public") return base;
+  return { ...base, ...(await EXTRA[locale][part]()).default };
 }
+
+// Dates in the reader's language with Latin digits. Thai keeps the Buddhist year.
+const TAGS: Record<Locale, string> = {
+  th: "th-TH-u-nu-latn",
+  en: "en-GB-u-nu-latn",
+  lo: "lo-LA-u-ca-gregory-nu-latn",
+  my: "my-MM-u-ca-gregory-nu-latn",
+};
+export const formatDate = (d: Date | string | number, locale: Locale, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium" }) =>
+  new Date(d).toLocaleDateString(TAGS[locale], opts);
+export const formatDateTime = (
+  d: Date | string | number,
+  locale: Locale,
+  opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
+) => new Date(d).toLocaleString(TAGS[locale], opts);

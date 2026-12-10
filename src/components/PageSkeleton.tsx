@@ -18,7 +18,7 @@ export default function PageSkeleton() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <span className="sr-only">กำลังโหลด…</span>
+        <span className="sr-only">Loading… / กำลังโหลด…</span>
         <div className={`${bar} h-8 w-48`} />
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (

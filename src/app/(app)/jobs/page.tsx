@@ -5,16 +5,21 @@ import { AppHeader } from "@/components/AppHeader";
 import { EmptyState, JobCard } from "@/components/JobCard";
 import { getCurrentUser, preload } from "@/lib/auth";
 import { listCustomerJobs } from "@/lib/jobs-db";
+import { getI18n } from "@/i18n/server";
 
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "งานของฉัน | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("งานของฉัน")} | SermindTech` };
+}
 
 const newBtn =
   "inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export default async function MyJobsPage() {
+  const { t } = await getI18n("app");
   const data = preload(listCustomerJobs);
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -28,27 +33,27 @@ export default async function MyJobsPage() {
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">งานของฉัน</h1>
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("งานของฉัน")}</h1>
           <Link href="/jobs/new" className={newBtn}>
-            <Plus className="size-4" aria-hidden /> สร้างงาน
+            <Plus className="size-4" aria-hidden />{" "}{t("สร้างงาน")}
           </Link>
         </div>
 
         {jobs.length === 0 ? (
           <div className="mt-8">
             <EmptyState
-              title="ยังไม่มีงาน"
-              text="สร้างงานแรก แล้วรอช่างเสนอราคา"
+              title={t("ยังไม่มีงาน")}
+              text={t("สร้างงานแรก แล้วรอช่างเสนอราคา")}
               action={
                 <Link href="/jobs/new" className={newBtn}>
-                  <Plus className="size-4" aria-hidden /> สร้างงาน
+                  <Plus className="size-4" aria-hidden />{" "}{t("สร้างงาน")}
                 </Link>
               }
             />
           </div>
         ) : (
           <>
-            <h2 className="mt-8 text-lg font-semibold text-foreground">กำลังดำเนินการ ({active.length})</h2>
+            <h2 className="mt-8 text-lg font-semibold text-foreground">{t("กำลังดำเนินการ ({n})", { n: active.length })}</h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2">
               {active.map((j) => (
                 <JobCard key={j.id} job={j} />
@@ -56,7 +61,7 @@ export default async function MyJobsPage() {
             </ul>
             {past.length > 0 && (
               <>
-                <h2 className="mt-10 text-lg font-semibold text-foreground">ที่ผ่านมา ({past.length})</h2>
+                <h2 className="mt-10 text-lg font-semibold text-foreground">{t("ที่ผ่านมา ({n})", { n: past.length })}</h2>
                 <ul className="mt-4 grid gap-4 sm:grid-cols-2">
                   {past.map((j) => (
                     <JobCard key={j.id} job={j} />

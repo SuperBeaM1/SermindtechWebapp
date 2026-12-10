@@ -79,7 +79,7 @@ export function TechnicianFields({ step, value: p, onChange, errors }: Props) {
           id="birthDate"
           label="วันเกิด"
           error={errors.birthDate}
-          hint={Number.isFinite(age) && age >= 0 ? t("อายุ {n} ปี", { n: age }) : "ใช้คำนวณอายุ (ต้อง 15 ปีขึ้นไป)"}
+          hint={Number.isFinite(age) && age >= 0 ? t("อายุ {n} ปี", { n: age }) : t("ใช้คำนวณอายุ (ต้อง 18 ปีขึ้นไป)")}
         >
           <input
             id="birthDate"

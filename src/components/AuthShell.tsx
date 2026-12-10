@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ShieldCheck, Zap, Briefcase } from "lucide-react";
 import { Logo, SLOGAN } from "./Logo";
-import { LanguageSwitcher } from "./LanguageSwitcher";
+import { LanguageMenu } from "./LanguageMenu";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
 
@@ -15,12 +15,12 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
   const { locale, messages, t } = await getI18n();
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <aside className="ink-bg relative overflow-hidden px-4 py-6 text-white sm:px-8 lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:p-12">
+      <aside className="ink-bg relative px-4 py-6 text-white sm:px-8 lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:p-12">
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <Link href="/" className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
             <Logo dark size={40} tagline={t(SLOGAN)} />
           </Link>
-          <LanguageSwitcher current={locale} />
+          <LanguageMenu current={locale} />
         </div>
         <div className="relative z-10 hidden lg:block">
           <h2 className="text-4xl font-bold leading-tight">

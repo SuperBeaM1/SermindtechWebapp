@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bell } from "lucide-react";
+import { LanguageMenu } from "./LanguageMenu";
 import { Logo } from "./Logo";
 import { LogoutButton } from "./LogoutButton";
 import { NotificationBell } from "./NotificationBell";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import type { Role } from "@/lib/db";
+import { getI18n } from "@/i18n/server";
 
 const NAV: Record<Role, { href: string; label: string }[]> = {
   customer: [
@@ -26,7 +28,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
 };
 
 export async function AppHeader({ role }: { role: Role }) {
-  const user = await getCurrentUser();
+  const [user, { t, locale }] = await Promise.all([getCurrentUser(), getI18n("app")]);
   const nav = isAdmin(user) ? [...NAV[role], { href: "/admin", label: "แอดมิน" }] : NAV[role];
   return (
     <header className="ink-bg text-white">
@@ -40,10 +42,11 @@ export async function AppHeader({ role }: { role: Role }) {
               <NotificationBell userId={user.id} />
             </Suspense>
           )}
+          <LanguageMenu current={locale} />
           <LogoutButton />
         </div>
       </div>
-      <nav aria-label="เมนูหลัก" className="mx-auto max-w-5xl overflow-x-auto px-2 sm:px-6">
+      <nav aria-label={t("เมนูหลัก")} className="mx-auto max-w-5xl overflow-x-auto px-2 sm:px-6">
         <ul className="flex gap-1 pb-2">
           {nav.map((n) => (
             <li key={n.href}>
@@ -51,7 +54,7 @@ export async function AppHeader({ role }: { role: Role }) {
                 href={n.href}
                 className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
               >
-                {n.label}
+                {t(n.label)}
               </Link>
             </li>
           ))}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState, JobCard } from "@/components/JobCard";
@@ -23,7 +24,10 @@ function parseOrigin(lat?: string, lng?: string, km?: string): Origin {
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "เรดาร์รับงาน | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("เรดาร์รับงาน")} | SermindTech` };
+}
 
 const OFFER_STATUS = {
   pending: { label: "รอลูกค้าเลือก", tone: "bg-amber-100 text-amber-900" },
@@ -32,6 +36,7 @@ const OFFER_STATUS = {
 } as const;
 
 export default async function BoardPage({ searchParams }: { searchParams: Promise<{ tab?: string; all?: string; lat?: string; lng?: string; km?: string }> }) {
+  const { t } = await getI18n("app");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/jobs");
@@ -45,13 +50,13 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{mine ? "ข้อเสนอของฉัน" : "เรดาร์รับงาน"}</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{mine ? t("ข้อเสนอของฉัน") : t("เรดาร์รับงาน")}</h1>
         <TabbedSection
-          label="มุมมอง"
+          label={t("มุมมอง")}
           current={mine ? "mine" : "open"}
           tabs={[
-            { key: "open", label: "งานที่เปิดรับ", href: "/board" },
-            { key: "mine", label: "ข้อเสนอของฉัน", href: "/board?tab=mine" },
+            { key: "open", label: t("งานที่เปิดรับ"), href: "/board" },
+            { key: "mine", label: t("ข้อเสนอของฉัน"), href: "/board?tab=mine" },
           ]}
         >
         {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs technicianId={user.id} skills={skills} showAll={showAll} origin={origin} />}
@@ -72,6 +77,7 @@ async function OpenJobs({
   showAll: boolean;
   origin: Origin;
 }) {
+  const { t } = await getI18n("app");
   const all = (await listOpenJobs(technicianId, showAll ? undefined : skills)).map((j) => ({
     ...j,
     distance: origin && j.lat !== null && j.lng !== null ? distanceKm(origin, { lat: j.lat, lng: j.lng }) : null,
@@ -88,15 +94,15 @@ async function OpenJobs({
       <RadarControl active={!!origin} km={origin?.km ?? 10} />
       {skills.length > 0 && (
         <p className="mt-5 text-sm text-muted-foreground">
-          {showAll ? "แสดงงานทุกประเภท · " : `แสดงเฉพาะงานที่ตรงกับทักษะของคุณ (${skills.join(", ")}) · `}
+          {showAll ? t("แสดงงานทุกประเภท") : t("แสดงเฉพาะงานที่ตรงกับทักษะของคุณ ({skills})", { skills: skills.map((k) => t(k)).join(", ") })}{" · "}
           <Link href={showAll ? "/board" : "/board?all=1"} className="font-semibold text-primary hover:underline">
-            {showAll ? "เฉพาะทักษะของฉัน" : "ดูทุกประเภท"}
+            {showAll ? t("เฉพาะทักษะของฉัน") : t("ดูทุกประเภท")}
           </Link>
         </p>
       )}
       {jobs.length === 0 ? (
         <div className="mt-6">
-          <EmptyState title="ยังไม่มีงานเปิดรับ" text="งานใหม่จะขึ้นที่นี่ ลองดูทุกประเภทงาน หรือกลับมาใหม่ภายหลัง" />
+          <EmptyState title={t("ยังไม่มีงานเปิดรับ")} text={t("งานใหม่จะขึ้นที่นี่ ลองดูทุกประเภทงาน หรือกลับมาใหม่ภายหลัง")} />
         </div>
       ) : (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -108,12 +114,12 @@ async function OpenJobs({
                 <>
                   {origin && (
                     <p className="mt-2 text-sm font-semibold text-primary">
-                      {j.distance !== null ? `ห่าง ${j.distance < 1 ? "<1" : j.distance.toFixed(1)} กม.` : "ไม่ระบุตำแหน่ง"}
+                      {j.distance !== null ? t("ห่าง {d} กม.", { d: j.distance < 1 ? "<1" : j.distance.toFixed(1) }) : t("ไม่ระบุตำแหน่ง")}
                     </p>
                   )}
                   {j.myOffer && (
                     <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
-                      คุณเสนอไว้ <span className="font-semibold text-foreground">{baht(j.myOffer.price)}</span>
+                      {t("คุณเสนอไว้")}{" "}<span className="font-semibold text-foreground">{baht(j.myOffer.price, t)}</span>
                     </p>
                   )}
                 </>
@@ -127,11 +133,12 @@ async function OpenJobs({
 }
 
 async function MyOffers({ technicianId }: { technicianId: string }) {
+  const { t } = await getI18n("app");
   const offers = await listTechnicianOffers(technicianId);
   if (!offers.length)
     return (
       <div className="mt-6">
-        <EmptyState title="ยังไม่ได้เสนอราคางานไหน" text="เปิดงานในเรดาร์รับงานแล้วกดส่งข้อเสนอ" />
+        <EmptyState title={t("ยังไม่ได้เสนอราคางานไหน")} text={t("เปิดงานในเรดาร์รับงานแล้วกดส่งข้อเสนอ")} />
       </div>
     );
   return (
@@ -143,9 +150,9 @@ async function MyOffers({ technicianId }: { technicianId: string }) {
           extra={
             <p className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3 text-sm">
               <span className="text-muted-foreground">
-                เสนอ <span className="font-semibold text-foreground">{baht(o.price)}</span>
+                {t("เสนอ")}{" "}<span className="font-semibold text-foreground">{baht(o.price, t)}</span>
               </span>
-              <StatusBadge {...OFFER_STATUS[o.status]} />
+              <StatusBadge label={t(OFFER_STATUS[o.status].label)} tone={OFFER_STATUS[o.status].tone} />
             </p>
           }
         />

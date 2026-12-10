@@ -80,7 +80,7 @@ export function validateProfile(p: TechnicianProfile, step?: 2 | 3): ProfileErro
   if (!step || step === 2) {
     const age = /^\d{4}-\d{2}-\d{2}$/.test(p.birthDate) ? ageFrom(p.birthDate) : NaN;
     if (Number.isNaN(age)) e.birthDate = "กรุณาเลือกวันเกิด";
-    else if (age < 15) e.birthDate = "ต้องมีอายุอย่างน้อย 15 ปี";
+    else if (age < 18) e.birthDate = "ต้องมีอายุอย่างน้อย 18 ปี";
     else if (age > 80) e.birthDate = "กรุณาตรวจสอบวันเกิด";
     if (!EDUCATION_LEVELS.includes(p.educationLevel as never)) e.educationLevel = "กรุณาเลือกระดับการศึกษา";
     if (!EDUCATION_STATUSES.includes(p.educationStatus as never)) e.educationStatus = "กรุณาเลือกสถานะการศึกษา";

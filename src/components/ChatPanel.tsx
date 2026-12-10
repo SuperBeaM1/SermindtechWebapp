@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, Send } from "lucide-react";
 import type { Message } from "@/lib/jobs-db";
+import { formatDateTime } from "@/i18n/core";
+import { useT } from "@/i18n/client";
 
 const POLL_MS = 4000;
-
-const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export function ChatPanel({
   jobId,
@@ -22,6 +21,7 @@ export function ChatPanel({
   initial: Message[];
   canSend: boolean;
 }) {
+  const { t, tm, locale } = useT();
   const [messages, setMessages] = useState<Message[]>(initial);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,14 +78,14 @@ export function ChatPanel({
       <div className="flex items-center gap-2 border-b border-border px-5 py-4">
         <MessageCircle className="size-5 text-primary" aria-hidden />
         <h2 id="chat-title" className="font-semibold text-foreground">
-          แชทกับ {otherName}
+          {t("แชทกับ")}{" "}{otherName}
         </h2>
       </div>
 
       <ol ref={listRef} className="h-80 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
         {messages.length === 0 && (
           <li className="py-10 text-center text-sm text-muted-foreground">
-            ยังไม่มีข้อความ เริ่มคุยเรื่องเวลานัดหรือรายละเอียดงานได้เลย
+            {t("ยังไม่มีข้อความ เริ่มคุยเรื่องเวลานัดหรือรายละเอียดงานได้เลย")}
           </li>
         )}
         {messages.map((m) => {
@@ -98,11 +98,11 @@ export function ChatPanel({
                     mine ? "rounded-br-sm bg-primary text-on-primary" : "rounded-bl-sm bg-muted text-foreground"
                   }`}
                 >
-                  {m.body}
+                  {tm(m.body)}
                 </p>
                 <p className={`mt-1 text-xs text-muted-foreground ${mine ? "text-right" : ""}`}>
                   <time dateTime={m.createdAt} suppressHydrationWarning>
-                    {fmtTime(m.createdAt)}
+                    {formatDateTime(m.createdAt, locale)}
                   </time>
                 </p>
               </div>
@@ -121,7 +121,7 @@ export function ChatPanel({
         >
           <div className="flex items-end gap-2">
             <label htmlFor="chat-input" className="sr-only">
-              ข้อความ
+              {t("ข้อความ")}
             </label>
             <textarea
               id="chat-input"
@@ -135,13 +135,13 @@ export function ChatPanel({
                   send();
                 }
               }}
-              placeholder="พิมพ์ข้อความ… (Enter เพื่อส่ง)"
+              placeholder={t("พิมพ์ข้อความ… (Enter เพื่อส่ง)")}
               className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-border bg-card px-4 py-2.5 text-base text-foreground placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-violet-100"
             />
             <button
               type="submit"
               disabled={busy || !text.trim()}
-              aria-label="ส่งข้อความ"
+              aria-label={t("ส่งข้อความ")}
               className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-primary text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
             >
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
@@ -149,12 +149,12 @@ export function ChatPanel({
           </div>
           {err && (
             <p role="alert" className="mt-2 text-sm text-destructive">
-              {err}
+              {tm(err)}
             </p>
           )}
         </form>
       ) : (
-        <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">งานนี้ปิดแล้ว ดูข้อความย้อนหลังได้อย่างเดียว</p>
+        <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">{t("งานนี้ปิดแล้ว ดูข้อความย้อนหลังได้อย่างเดียว")}</p>
       )}
     </section>
   );

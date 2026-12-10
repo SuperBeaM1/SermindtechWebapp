@@ -124,7 +124,7 @@ const en: Messages = {
   "ไม่บังคับ": "optional",
   "วันเกิด": "Date of birth",
   "อายุ {n} ปี": "Age {n}",
-  "ใช้คำนวณอายุ (ต้อง 15 ปีขึ้นไป)": "Used to work out your age (must be 15 or older)",
+  "ใช้คำนวณอายุ (ต้อง 18 ปีขึ้นไป)": "Used to work out your age (must be 18 or older)",
   "ระดับการศึกษา": "Education level",
   "เลือก": "Select",
   "สถานะ": "Status",
@@ -187,7 +187,7 @@ const en: Messages = {
   "ไม่พบไฟล์": "No file found",
   "รองรับเฉพาะ JPG, PNG, WEBP หรือ PDF": "Only JPG, PNG, WEBP or PDF files",
   "กรุณาเลือกวันเกิด": "Please select your date of birth",
-  "ต้องมีอายุอย่างน้อย 15 ปี": "You must be at least 15 years old",
+  "ต้องมีอายุอย่างน้อย 18 ปี": "You must be at least 18 years old",
   "กรุณาตรวจสอบวันเกิด": "Please check your date of birth",
   "กรุณาเลือกระดับการศึกษา": "Please select your education level",
   "กรุณาเลือกสถานะการศึกษา": "Please select your study status",
@@ -283,8 +283,8 @@ const en: Messages = {
   "คุยกับช่างผ่านแชทในหน้างานก่อน หากตกลงกันไม่ได้ ให้แจ้งปัญหาในหน้างาน แอดมินจะพิจารณาแล้วตัดสินคืนเงินให้ลูกค้าหรือจ่ายเงินให้ช่าง":
     "Talk to the technician in the job chat first. If you can't agree, report the problem on the job page. An admin reviews it and decides to refund you or pay the technician.",
   "ใครสมัครเป็นช่างได้บ้าง?": "Who can sign up as a technician?",
-  "นักเรียน นักศึกษาสายช่าง และวิศวกรจบใหม่ที่อายุ 15 ปีขึ้นไป กรอกประวัติและทักษะ แล้วส่งเอกสารยืนยันตัวตนให้ทีมงานตรวจสอบ":
-    "Students, university students in technical fields and new engineers aged 15 or over. Fill in your background and skills, then send an ID document for the team to check.",
+  "นักเรียน นักศึกษาสายช่าง และวิศวกรจบใหม่ที่อายุ 18 ปีขึ้นไป กรอกประวัติและทักษะ แล้วส่งเอกสารยืนยันตัวตนให้ทีมงานตรวจสอบ":
+    "Students, university students in technical fields and new engineers aged 18 or over. Fill in your background and skills, then send an ID document for the team to check.",
   "ช่างถอนเงินได้อย่างไร?": "How do technicians withdraw money?",
   "ตั้งบัญชีธนาคารในชื่อของช่างเองที่หน้ากระเป๋าเงิน แล้วส่งคำขอถอนขั้นต่ำ 100 บาท ทีมงานจะตรวจสอบและโอนเข้าบัญชีที่ตั้งไว้":
     "Set up a bank account in your own name on the wallet page, then request a withdrawal of at least 100 baht. The team checks it and transfers the money to your account.",

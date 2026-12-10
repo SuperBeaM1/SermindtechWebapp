@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { unreadCount } from "@/lib/platform";
+import { getI18n } from "@/i18n/server";
 
 export async function NotificationBell({ userId }: { userId: string }) {
+  const { t } = await getI18n("app");
   const n = await unreadCount(userId);
   return (
     <Link
       href="/notifications"
-      aria-label={n ? `การแจ้งเตือน ${n} รายการที่ยังไม่อ่าน` : "การแจ้งเตือน"}
+      aria-label={n ? t("การแจ้งเตือน {n} รายการที่ยังไม่อ่าน", { n }) : t("การแจ้งเตือน")}
       className="relative grid size-11 place-items-center rounded-xl text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
     >
       <Bell className="size-5" aria-hidden />

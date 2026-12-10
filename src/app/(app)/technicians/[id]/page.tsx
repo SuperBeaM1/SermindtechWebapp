@@ -9,15 +9,20 @@ import { getCurrentUser, getSessionUserId } from "@/lib/auth";
 import { getRatings, listTechnicianPortfolio } from "@/lib/jobs-db";
 import { timeAgo } from "@/lib/jobs";
 import { ageFrom } from "@/lib/technician";
+import { getI18n } from "@/i18n/server";
 
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "พอร์ตโฟลิโอช่าง | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("พอร์ตโฟลิโอช่าง")} | SermindTech` };
+}
 
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
 export default async function TechnicianPortfolioPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = await getI18n("app");
   const { id: raw } = await params;
   const id = raw === "me" ? await getSessionUserId() : raw;
   const target = id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
@@ -38,11 +43,11 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
   const reviewed = jobs.filter((j) => j.review);
 
   const facts = [
-    { icon: Cake, label: "อายุ", value: `${ageFrom(p.birthDate)} ปี` },
-    { icon: GraduationCap, label: "การศึกษา", value: `${p.educationLevel} ${p.major} (${p.educationStatus})` },
-    { icon: School, label: "สถาบัน", value: p.institution },
-    { icon: Clock, label: "ประสบการณ์", value: `${p.experienceYears} ปี` },
-    { icon: MapPin, label: "พื้นที่ให้บริการ", value: p.serviceArea },
+    { icon: Cake, label: t("อายุ"), value: t("{n} ปี", { n: ageFrom(p.birthDate) }) },
+    { icon: GraduationCap, label: t("การศึกษา"), value: `${t(p.educationLevel)} ${p.major} (${t(p.educationStatus)})` },
+    { icon: School, label: t("สถาบัน"), value: p.institution },
+    { icon: Clock, label: t("ประสบการณ์"), value: t("{n} ปี", { n: p.experienceYears }) },
+    { icon: MapPin, label: t("พื้นที่ให้บริการ"), value: p.serviceArea },
   ];
 
   return (
@@ -52,7 +57,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-primary">ช่างนักศึกษา / ช่างจบใหม่</p>
+              <p className="text-sm font-medium text-primary">{t("ช่างนักศึกษา / ช่างจบใหม่")}</p>
               <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
                 {tech.firstName} {tech.lastName}
               </h1>
@@ -67,9 +72,9 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
             </div>
             <dl className="grid grid-cols-3 gap-3 text-center">
               {[
-                { label: "งานสำเร็จ", value: jobs.length },
-                { label: "รีวิว", value: rating.count },
-                { label: "ใบรับรอง", value: p.certificates.length },
+                { label: t("งานสำเร็จ"), value: jobs.length },
+                { label: t("รีวิว"), value: rating.count },
+                { label: t("ใบรับรอง"), value: p.certificates.length },
               ].map((s) => (
                 <div key={s.label} className="flex min-w-20 flex-col-reverse rounded-xl bg-muted/60 px-3 py-2">
                   <dd className="text-xl font-bold text-foreground tabular-nums">{s.value}</dd>
@@ -80,9 +85,9 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
           </div>
           {isMe && (
             <p className="mt-4 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-900">
-              นี่คือหน้าที่ลูกค้าเห็นเมื่อกดดูโปรไฟล์คุณจากข้อเสนอ เบอร์โทรของคุณจะไม่แสดงที่นี่{" "}
+              {t("นี่คือหน้าที่ลูกค้าเห็นเมื่อกดดูโปรไฟล์คุณจากข้อเสนอ เบอร์โทรของคุณจะไม่แสดงที่นี่")}{" "}
               <Link href="/profile/edit" className="font-semibold underline underline-offset-4">
-                แก้ไขโปรไฟล์
+                {t("แก้ไขโปรไฟล์")}
               </Link>
             </p>
           )}
@@ -92,19 +97,19 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
           <div className="space-y-6">
             <section className={card} aria-labelledby="work-title">
               <h2 id="work-title" className="flex items-center gap-2 font-semibold text-foreground">
-                <Briefcase className="size-5 text-primary" aria-hidden /> ผลงานที่ทำเสร็จ
+                <Briefcase className="size-5 text-primary" aria-hidden />{" "}{t("ผลงานที่ทำเสร็จ")}
               </h2>
               {jobs.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">ยังไม่มีงานที่ทำเสร็จบน SermindTech</p>
+                <p className="mt-3 text-sm text-muted-foreground">{t("ยังไม่มีงานที่ทำเสร็จบน SermindTech")}</p>
               ) : (
                 <ul className="mt-4 divide-y divide-border">
                   {jobs.map((j) => (
                     <li key={j.id} className="py-4 first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">
-                          {j.category}
+                          {t(j.category)}
                         </span>
-                        <span className="text-xs text-muted-foreground">{timeAgo(j.postedAt)}</span>
+                        <span className="text-xs text-muted-foreground">{timeAgo(j.postedAt, t)}</span>
                       </div>
                       <p className="mt-1.5 font-medium text-foreground">{j.title}</p>
                       {j.review ? (
@@ -115,7 +120,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
                           )}
                         </div>
                       ) : (
-                        <p className="mt-1 text-sm text-muted-foreground">ลูกค้ายังไม่ได้รีวิว</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{t("ลูกค้ายังไม่ได้รีวิว")}</p>
                       )}
                     </li>
                   ))}
@@ -123,14 +128,14 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
               )}
               {reviewed.length > 0 && reviewed.length < jobs.length && (
                 <p className="mt-4 text-xs text-muted-foreground">
-                  รีวิวแล้ว {reviewed.length} จาก {jobs.length} งาน
+                  {t("รีวิวแล้ว {a} จาก {b} งาน", { a: reviewed.length, b: jobs.length })}
                 </p>
               )}
             </section>
 
             {p.bio && (
               <section className={card}>
-                <h2 className="font-semibold text-foreground">แนะนำตัว</h2>
+                <h2 className="font-semibold text-foreground">{t("แนะนำตัว")}</h2>
                 <p className="mt-2 whitespace-pre-line text-foreground">{p.bio}</p>
               </section>
             )}
@@ -138,7 +143,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
 
           <aside className="space-y-6">
             <section className={card}>
-              <h2 className="font-semibold text-foreground">ข้อมูลช่าง</h2>
+              <h2 className="font-semibold text-foreground">{t("ข้อมูลช่าง")}</h2>
               <dl className="mt-4 space-y-4">
                 {facts.map(({ icon: Icon, label, value }) => (
                   <div key={label} className="flex gap-3">
@@ -150,11 +155,11 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
                   </div>
                 ))}
               </dl>
-              <h3 className="mt-6 text-sm font-medium text-muted-foreground">ทักษะ</h3>
+              <h3 className="mt-6 text-sm font-medium text-muted-foreground">{t("ทักษะ")}</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {p.skills.map((k) => (
                   <li key={k} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-800">
-                    {k}
+                    {t(k)}
                   </li>
                 ))}
               </ul>
@@ -162,7 +167,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
 
             <section className={card}>
               <h2 className="flex items-center gap-2 font-semibold text-foreground">
-                <BadgeCheck className="size-5 text-primary" aria-hidden /> ใบรับรอง
+                <BadgeCheck className="size-5 text-primary" aria-hidden />{" "}{t("ใบรับรอง")}
               </h2>
               {p.certificates.length ? (
                 <ul className="mt-3 space-y-2">
@@ -179,7 +184,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">ยังไม่มีใบรับรอง</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t("ยังไม่มีใบรับรอง")}</p>
               )}
             </section>
           </aside>

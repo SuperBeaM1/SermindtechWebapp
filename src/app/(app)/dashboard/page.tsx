@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone, ShieldCheck } from "lucide-react";
+import { LanguageMenu } from "@/components/LanguageMenu";
 import { Logo } from "@/components/Logo";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -15,7 +17,10 @@ import { Award, Cake, Clock, GraduationCap, MapPin, School } from "lucide-react"
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "หน้าหลัก | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("หน้าหลัก")} | SermindTech` };
+}
 
 const menus = {
   customer: [
@@ -31,7 +36,7 @@ const menus = {
   ],
 };
 
-function TechnicianProfileCard({
+async function TechnicianProfileCard({
   p,
   rating,
   reviews,
@@ -42,24 +47,25 @@ function TechnicianProfileCard({
   reviews: Review[];
   verified: boolean;
 }) {
+  const { t } = await getI18n("app");
   const rows = [
-    { icon: Cake, label: "อายุ", value: `${ageFrom(p.birthDate)} ปี` },
-    { icon: GraduationCap, label: "การศึกษา", value: `${p.educationLevel} ${p.major} (${p.educationStatus})` },
-    { icon: School, label: "สถาบัน", value: p.institution },
-    { icon: Clock, label: "ประสบการณ์", value: `${p.experienceYears} ปี` },
-    { icon: MapPin, label: "พื้นที่ให้บริการ", value: p.serviceArea },
+    { icon: Cake, label: t("อายุ"), value: t("{n} ปี", { n: ageFrom(p.birthDate) }) },
+    { icon: GraduationCap, label: t("การศึกษา"), value: `${t(p.educationLevel)} ${p.major} (${t(p.educationStatus)})` },
+    { icon: School, label: t("สถาบัน"), value: p.institution },
+    { icon: Clock, label: t("ประสบการณ์"), value: t("{n} ปี", { n: p.experienceYears }) },
+    { icon: MapPin, label: t("พื้นที่ให้บริการ"), value: p.serviceArea },
   ];
   return (
     <section aria-labelledby="profile-title" className="mt-10 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 id="profile-title" className="text-lg font-semibold text-foreground">
-          โปรไฟล์ช่าง
+          {t("โปรไฟล์ช่าง")}
         </h2>
         <Link
           href="/profile/edit"
           className="rounded-lg px-3 py-1.5 text-sm font-semibold text-primary hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          แก้ไขโปรไฟล์
+          {t("แก้ไขโปรไฟล์")}
         </Link>
       </div>
       <p className="mt-1">
@@ -82,16 +88,16 @@ function TechnicianProfileCard({
         ))}
       </dl>
 
-      <h3 className="mt-6 text-sm font-medium text-muted-foreground">ทักษะ</h3>
+      <h3 className="mt-6 text-sm font-medium text-muted-foreground">{t("ทักษะ")}</h3>
       <ul className="mt-2 flex flex-wrap gap-2">
         {p.skills.map((k) => (
           <li key={k} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-800">
-            {k}
+            {t(k)}
           </li>
         ))}
       </ul>
 
-      <h3 className="mt-6 text-sm font-medium text-muted-foreground">ใบรับรอง</h3>
+      <h3 className="mt-6 text-sm font-medium text-muted-foreground">{t("ใบรับรอง")}</h3>
       {p.certificates.length ? (
         <ul className="mt-2 space-y-2">
           {p.certificates.map((c, i) => (
@@ -101,38 +107,38 @@ function TechnicianProfileCard({
                 <p className="font-medium text-foreground">{c.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {[c.issuer, c.year].filter(Boolean).join(" · ") || "—"}
-                  {c.fileName && <span className="block truncate">ไฟล์แนบ: {c.fileName}</span>}
+                  {c.fileName && <span className="block truncate">{t("ไฟล์แนบ:")}{" "}{c.fileName}</span>}
                 </p>
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">ยังไม่มีใบรับรอง</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("ยังไม่มีใบรับรอง")}</p>
       )}
 
       {p.bio && (
         <>
-          <h3 className="mt-6 text-sm font-medium text-muted-foreground">แนะนำตัว</h3>
+          <h3 className="mt-6 text-sm font-medium text-muted-foreground">{t("แนะนำตัว")}</h3>
           <p className="mt-2 whitespace-pre-line text-foreground">{p.bio}</p>
         </>
       )}
 
-      <h3 className="mt-6 text-sm font-medium text-muted-foreground">รีวิวล่าสุด</h3>
+      <h3 className="mt-6 text-sm font-medium text-muted-foreground">{t("รีวิวล่าสุด")}</h3>
       {reviews.length ? (
         <ul className="mt-2 space-y-2">
           {reviews.map((r, i) => (
             <li key={i} className="rounded-xl bg-muted/60 px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <Stars value={r.rating} />
-                <span className="text-xs text-muted-foreground">{timeAgo(r.createdAt)}</span>
+                <span className="text-xs text-muted-foreground">{timeAgo(r.createdAt, t)}</span>
               </div>
               {r.comment && <p className="mt-1 text-sm text-foreground">{r.comment}</p>}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">ยังไม่มีรีวิว รับงานและทำให้เสร็จเพื่อสะสมรีวิว</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("ยังไม่มีรีวิว รับงานและทำให้เสร็จเพื่อสะสมรีวิว")}</p>
       )}
     </section>
   );
@@ -141,6 +147,7 @@ function TechnicianProfileCard({
 const fmtPhone =(p: string) => `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`;
 
 export default async function Dashboard() {
+  const { t, locale } = await getI18n("app");
   // Rating data loads with the user; customers never await it.
   const techData = preload((id) => Promise.all([getRatings([id]), listTechnicianReviews(id)]));
   const user = await getCurrentUser();
@@ -167,19 +174,20 @@ export default async function Dashboard() {
                 className="mr-1 inline-flex h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300"
               >
                 <ShieldCheck className="size-4" aria-hidden />
-                แอดมิน
+                {t("แอดมิน")}
               </Link>
             )}
             <NotificationBell userId={user.id} />
+            <LanguageMenu current={locale} />
             <LogoutButton />
           </div>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-8">
           <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 ring-1 ring-white/15">
-            {isTech ? "บัญชีช่าง" : "บัญชีผู้ว่าจ้าง"}
+            {isTech ? t("บัญชีช่าง") : t("บัญชีผู้ว่าจ้าง")}
           </span>
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
-            สวัสดี, <span className="brand-text">{user.firstName} {user.lastName}</span>
+            {t("สวัสดี,")}{" "}<span className="brand-text">{user.firstName} {user.lastName}</span>
           </h1>
           <p className="mt-2 flex items-center gap-2 text-slate-300">
             <Phone className="size-4" aria-hidden />
@@ -189,7 +197,7 @@ export default async function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h2 className="text-lg font-semibold text-foreground">{isTech ? "เริ่มรับงาน" : "ต้องการช่างแบบไหน?"}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{isTech ? t("เริ่มรับงาน") : t("ต้องการช่างแบบไหน?")}</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {menu.map(
             ({ icon: Icon, title, text, href }) => {
@@ -202,11 +210,11 @@ export default async function Dashboard() {
                     {href ? (
                       <ArrowRight className="size-5 text-muted-foreground" aria-hidden />
                     ) : (
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">เร็วๆ นี้</span>
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("เร็วๆ นี้")}</span>
                     )}
                   </div>
-                  <h3 className="mt-4 font-semibold text-foreground">{title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                  <h3 className="mt-4 font-semibold text-foreground">{t(title)}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{t(text)}</p>
                 </>
               );
               const cls = "block h-full rounded-2xl border border-border bg-card p-5 shadow-sm";

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/client";
 
 import { useState } from "react";
 import { BadgeCheck, Loader2, Mail } from "lucide-react";
@@ -11,6 +12,7 @@ const btn =
 
 /** Add, verify or change the account email. A new email only counts after its code is entered. */
 export function EmailSettings({ email, verified }: { email: string | null; verified: boolean }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [value, setValue] = useState(verified ? "" : (email ?? ""));
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -60,11 +62,11 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
     return (
       <div>
         <p className="text-sm text-muted-foreground">
-          กรอกรหัส 6 หลักที่ส่งไปยัง <span className="break-all font-semibold text-foreground">{sentTo}</span>
+          {t("กรอกรหัส 6 หลักที่ส่งไปยัง")}{" "}<span className="break-all font-semibold text-foreground">{sentTo}</span>
         </p>
         {devCode && (
           <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
-            <span className="font-semibold">โหมดทดสอบ:</span> ยังไม่ได้ส่งอีเมลจริง รหัสคือ{" "}
+            <span className="font-semibold">{t("โหมดทดสอบ:")}</span>{" "}{t("ยังไม่ได้ส่งอีเมลจริง รหัสคือ")}{" "}
             <span className="font-mono font-bold tracking-widest">{devCode}</span>
           </p>
         )}
@@ -81,14 +83,14 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
           />
         </div>
         <p className="mt-2 min-h-5 text-sm text-destructive" role="alert">
-          {err}
+          {tm(err)}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={busy || code.length !== 6} onClick={() => confirm()} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} ยืนยันอีเมล
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ยืนยันอีเมล")}
           </button>
           <button type="button" disabled={busy} onClick={() => setSentTo(null)} className={`${btn} border border-border bg-card text-foreground hover:bg-muted`}>
-            ยกเลิก
+            {t("ยกเลิก")}
           </button>
         </div>
       </div>
@@ -102,10 +104,10 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
           <span className="break-all text-lg font-medium text-foreground">{email}</span>
           {verified ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
-              <BadgeCheck className="size-3.5" aria-hidden /> ยืนยันแล้ว
+              <BadgeCheck className="size-3.5" aria-hidden />{" "}{t("ยืนยันแล้ว")}
             </span>
           ) : (
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">ยังไม่ยืนยัน</span>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">{t("ยังไม่ยืนยัน")}</span>
           )}
         </div>
       )}
@@ -113,11 +115,11 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
         <div className="mt-4 flex flex-wrap gap-2">
           {!verified && (
             <button type="button" disabled={busy} onClick={() => sendCode(email)} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} ส่งรหัสยืนยัน
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ส่งรหัสยืนยัน")}
             </button>
           )}
           <button type="button" disabled={busy} onClick={() => setEditing(true)} className={`${btn} border border-border bg-card text-foreground hover:bg-muted`}>
-            เปลี่ยนอีเมล
+            {t("เปลี่ยนอีเมล")}
           </button>
         </div>
       )}
@@ -129,7 +131,7 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
             sendCode(value);
           }}
         >
-          <Field id="account-email" label={email ? "อีเมลใหม่" : "อีเมล"} error={err || undefined}>
+          <Field id="account-email" label={email ? t("อีเมลใหม่") : t("อีเมล")} error={err || undefined}>
             <input
               id="account-email"
               type="email"
@@ -144,11 +146,11 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
           </Field>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" disabled={busy || !value.trim()} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} ส่งรหัสยืนยัน
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ส่งรหัสยืนยัน")}
             </button>
             {email && (
               <button type="button" onClick={() => setEditing(false)} className={`${btn} border border-border bg-card text-foreground hover:bg-muted`}>
-                ยกเลิก
+                {t("ยกเลิก")}
               </button>
             )}
           </div>
@@ -156,7 +158,7 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
       )}
       {err && !(editing || !email) && (
         <p className="mt-2 text-sm text-destructive" role="alert">
-          {err}
+          {tm(err)}
         </p>
       )}
     </div>

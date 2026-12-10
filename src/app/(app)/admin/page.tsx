@@ -11,11 +11,15 @@ import { TabbedSection } from "@/components/TabbedSection";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
+import { getI18n } from "@/i18n/server";
 
 // Session-dependent page: render per request.
 export const instant = false;
 
-export const metadata = { title: "แอดมิน | SermindTech" };
+export async function generateMetadata() {
+  const { t } = await getI18n("app");
+  return { title: `${t("แอดมิน")} | SermindTech` };
+}
 
 const TABS = [
   { key: "verify", label: "ยืนยันตัวตน" },
@@ -30,22 +34,23 @@ const card = "rounded-2xl border border-border bg-card p-5 shadow-sm";
 const fmtPhone = (p: string) => `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
+  const { t } = await getI18n("app");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
-  const tab: Tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as Tab) : "verify";
+  const tab: Tab = TABS.some((tb) => tb.key === sp.tab) ? (sp.tab as Tab) : "verify";
   const q = (sp.q ?? "").slice(0, 50);
 
   return (
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">แอดมิน</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("แอดมิน")}</h1>
         <TabbedSection
-          label="หมวดแอดมิน"
+          label={t("หมวดแอดมิน")}
           current={tab}
-          tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/admin?tab=${t.key}` }))}
+          tabs={TABS.map((tb) => ({ key: tb.key, label: t(tb.label), href: `/admin?tab=${tb.key}` }))}
         >
         <div className="mt-6">
           {tab === "verify" && <Verifications />}
@@ -61,15 +66,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 }
 
 async function Verifications() {
+  const { t } = await getI18n("app");
   const list = await adminPendingVerifications();
-  if (!list.length) return <EmptyState title="ไม่มีคำขอรอตรวจ" text="คำขอยืนยันตัวตนใหม่จะขึ้นที่นี่" />;
+  if (!list.length) return <EmptyState title={t("ไม่มีคำขอรอตรวจ")} text={t("คำขอยืนยันตัวตนใหม่จะขึ้นที่นี่")} />;
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {list.map((v) => (
         <li key={v.id} className={card}>
           <p className="font-semibold text-foreground">{v.name}</p>
           <p className="text-sm text-muted-foreground">
-            {fmtPhone(v.phone)} · {DOC_TYPES[v.docType]} · {timeAgo(v.createdAt)}
+            {fmtPhone(v.phone)} · {t(DOC_TYPES[v.docType])} · {timeAgo(v.createdAt, t)}
           </p>
           {v.fileUrl ? (
             <a
@@ -78,10 +84,10 @@ async function Verifications() {
               rel="noopener noreferrer"
               className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
             >
-              เปิดไฟล์ {v.fileName} <ExternalLink className="size-3.5" aria-hidden />
+              {t("เปิดไฟล์")}{" "}{v.fileName} <ExternalLink className="size-3.5" aria-hidden />
             </a>
           ) : (
-            <p className="mt-2 text-sm text-destructive">ไม่พบไฟล์</p>
+            <p className="mt-2 text-sm text-destructive">{t("ไม่พบไฟล์")}</p>
           )}
           <AdminVerifyActions id={v.id} />
         </li>
@@ -91,8 +97,9 @@ async function Verifications() {
 }
 
 async function Disputes() {
+  const { t } = await getI18n("app");
   const list = await adminListDisputes();
-  if (!list.length) return <EmptyState title="ไม่มีข้อพิพาท" text="เมื่อลูกค้าหรือช่างแจ้งปัญหางานที่ชำระเงินแล้ว จะขึ้นที่นี่" />;
+  if (!list.length) return <EmptyState title={t("ไม่มีข้อพิพาท")} text={t("เมื่อลูกค้าหรือช่างแจ้งปัญหางานที่ชำระเงินแล้ว จะขึ้นที่นี่")} />;
   const chats = await Promise.all(list.map((d) => listMessages(d.jobId)));
   return (
     <ul className="space-y-4">
@@ -102,41 +109,41 @@ async function Disputes() {
             <div>
               <h2 className="font-semibold text-foreground">{d.title}</h2>
               <p className="text-sm text-muted-foreground">
-                {d.openedByCustomer ? "ลูกค้า" : "ช่าง"}แจ้ง · {timeAgo(d.createdAt)}
+                {d.openedByCustomer ? t("ลูกค้า") : t("ช่าง")}{t("แจ้ง ·")}{" "}{timeAgo(d.createdAt, t)}
               </p>
             </div>
             <p className="text-right">
-              <span className="block text-xl font-bold tabular-nums text-foreground">{baht(d.amount)}</span>
-              <span className="text-xs text-muted-foreground">ช่างจะได้ {baht(d.amount - d.fee)}</span>
+              <span className="block text-xl font-bold tabular-nums text-foreground">{baht(d.amount, t)}</span>
+              <span className="text-xs text-muted-foreground">{t("ช่างจะได้")}{" "}{baht(d.amount - d.fee, t)}</span>
             </p>
           </div>
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">&ldquo;{d.reason}&rdquo;</p>
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-muted-foreground">ลูกค้า</dt>
+              <dt className="text-muted-foreground">{t("ลูกค้า")}</dt>
               <dd className="text-foreground">
                 {d.customer ? `${d.customer.name} · ${fmtPhone(d.customer.phone)}` : "-"}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">ช่าง</dt>
+              <dt className="text-muted-foreground">{t("ช่าง")}</dt>
               <dd className="text-foreground">
                 {d.technician ? `${d.technician.name} · ${fmtPhone(d.technician.phone)}` : "-"}
               </dd>
             </div>
           </dl>
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-primary">แชทของงานนี้ ({chats[i].length} ข้อความ)</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-primary">{t("แชทของงานนี้ ({n} ข้อความ)", { n: chats[i].length })}</summary>
             <ol className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-lg bg-muted/40 p-3 text-sm">
-              {chats[i].length === 0 && <li className="text-muted-foreground">ไม่มีข้อความ</li>}
+              {chats[i].length === 0 && <li className="text-muted-foreground">{t("ไม่มีข้อความ")}</li>}
               {chats[i].map((m) => (
                 <li key={m.id}>
-                  <span className="font-semibold">{m.senderId === d.customerId ? "ลูกค้า" : "ช่าง"}:</span> {m.body}
+                  <span className="font-semibold">{m.senderId === d.customerId ? t("ลูกค้า") : t("ช่าง")}:</span> {m.body}
                 </li>
               ))}
             </ol>
           </details>
-          <AdminDisputeActions jobId={d.jobId} refundLabel="คืนเงินลูกค้า" releaseLabel="จ่ายเงินช่าง" />
+          <AdminDisputeActions jobId={d.jobId} refundLabel={t("คืนเงินลูกค้า")} releaseLabel={t("จ่ายเงินช่าง")} />
         </li>
       ))}
     </ul>
@@ -144,43 +151,44 @@ async function Disputes() {
 }
 
 async function Withdrawals() {
+  const { t } = await getI18n("app");
   const list = await adminListWithdrawals();
-  if (!list.length) return <EmptyState title="ไม่มีคำขอถอนเงิน" text="คำขอถอนเงินของช่างจะขึ้นที่นี่" />;
+  if (!list.length) return <EmptyState title={t("ไม่มีคำขอถอนเงิน")} text={t("คำขอถอนเงินของช่างจะขึ้นที่นี่")} />;
   return (
     <ul className="space-y-3">
       {list.map((w) => (
         <li key={w.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
           <div>
-            <p className="text-xl font-bold tabular-nums text-foreground">{baht(w.amount)}</p>
+            <p className="text-xl font-bold tabular-nums text-foreground">{baht(w.amount, t)}</p>
             <p className="text-sm text-muted-foreground">
               {w.bank ? (
                 <>
-                  {BANKS[w.bank.code] ?? w.bank.code} ·{" "}
-                  <span className="font-semibold tabular-nums text-foreground">{w.bank.number}</span> · ชื่อบัญชี {w.bank.name}
+                  {t(BANKS[w.bank.code] ?? w.bank.code)} ·{" "}
+                  <span className="font-semibold tabular-nums text-foreground">{w.bank.number}</span>{" "}{t("· ชื่อบัญชี")}{" "}{w.bank.name}
                 </>
               ) : (
-                <>พร้อมเพย์ {fmtPhone(w.phone)}</>
+                <>{t("พร้อมเพย์")}{" "}{fmtPhone(w.phone)}</>
               )}
               <br />
-              {w.name} · {timeAgo(w.createdAt)}
+              {w.name} · {timeAgo(w.createdAt, t)}
             </p>
           </div>
           <div className="flex gap-2">
             <ActionButton
               url={`/api/admin/withdrawals/${w.id}`}
               body={{ status: "paid" }}
-              label="โอนแล้ว"
+              label={t("โอนแล้ว")}
               variant="success"
               size="sm"
-              confirmText={`ยืนยันว่าโอน ${w.amount.toLocaleString("th-TH")} บาทให้ ${w.name} แล้ว?`}
+              confirmText={t("ยืนยันว่าโอน {amount} บาทให้ {name} แล้ว?", { amount: w.amount.toLocaleString("en-US"), name: w.name })}
             />
             <ActionButton
               url={`/api/admin/withdrawals/${w.id}`}
               body={{ status: "rejected" }}
-              label="ปฏิเสธ"
+              label={t("ปฏิเสธ")}
               variant="danger"
               size="sm"
-              confirmText="ปฏิเสธคำขอถอนนี้? ยอดจะกลับเข้ากระเป๋าช่าง"
+              confirmText={t("ปฏิเสธคำขอถอนนี้? ยอดจะกลับเข้ากระเป๋าช่าง")}
             />
           </div>
         </li>
@@ -190,27 +198,28 @@ async function Withdrawals() {
 }
 
 async function Users({ q, meId }: { q: string; meId: string }) {
+  const { t } = await getI18n("app");
   const list = await adminListUsers(q);
   return (
     <>
       <form className="mb-4 flex gap-2" role="search">
         <input type="hidden" name="tab" value="users" />
         <label htmlFor="q" className="sr-only">
-          ค้นหาผู้ใช้
+          {t("ค้นหาผู้ใช้")}
         </label>
         <input
           id="q"
           name="q"
           defaultValue={q}
-          placeholder="ค้นหาเบอร์หรือชื่อ"
+          placeholder={t("ค้นหาเบอร์หรือชื่อ")}
           className="h-11 flex-1 rounded-xl border border-border bg-card px-4 focus:border-primary focus:outline-none focus:ring-4 focus:ring-violet-100"
         />
         <button className="h-11 cursor-pointer rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover">
-          ค้นหา
+          {t("ค้นหา")}
         </button>
       </form>
       {list.length === 0 ? (
-        <EmptyState title="ไม่พบผู้ใช้" text="ลองค้นหาด้วยคำอื่น" />
+        <EmptyState title={t("ไม่พบผู้ใช้")} text={t("ลองค้นหาด้วยคำอื่น")} />
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {list.map((u) => (
@@ -219,31 +228,31 @@ async function Users({ q, meId }: { q: string; meId: string }) {
                 <p className="font-medium text-foreground">
                   {u.name}{" "}
                   {u.phone && isAdmin({ phone: u.phone }) ? (
-                    <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-primary">แอดมิน</span>
+                    <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-primary">{t("แอดมิน")}</span>
                   ) : (
                     <span className="text-sm font-normal text-muted-foreground">
-                      · {u.role === "technician" ? "ช่าง" : "ผู้ว่าจ้าง"}
+                      · {u.role === "technician" ? t("ช่าง") : t("ผู้ว่าจ้าง")}
                     </span>
                   )}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {u.phone ? fmtPhone(u.phone) : "ลบข้อมูลแล้ว"} · สมัคร {timeAgo(u.createdAt)}
+                  {u.phone ? fmtPhone(u.phone) : t("ลบข้อมูลแล้ว")}{" "}{t("· สมัคร")}{" "}{timeAgo(u.createdAt, t)}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {u.closedAt && <StatusBadge label="ปิดบัญชีแล้ว" tone="bg-slate-200 text-slate-700" />}
-                {u.bannedAt && <StatusBadge label="ถูกระงับ" tone="bg-red-100 text-red-800" />}
+                {u.closedAt && <StatusBadge label={t("ปิดบัญชีแล้ว")} tone="bg-slate-200 text-slate-700" />}
+                {u.bannedAt && <StatusBadge label={t("ถูกระงับ")} tone="bg-red-100 text-red-800" />}
                 {u.id !== meId &&
                   (u.bannedAt ? (
-                    <ActionButton url={`/api/admin/users/${u.id}`} body={{ banned: false }} label="ยกเลิกระงับ" variant="outline" size="sm" />
+                    <ActionButton url={`/api/admin/users/${u.id}`} body={{ banned: false }} label={t("ยกเลิกระงับ")} variant="outline" size="sm" />
                   ) : (
                     <ActionButton
                       url={`/api/admin/users/${u.id}`}
                       body={{ banned: true }}
-                      label="ระงับบัญชี"
+                      label={t("ระงับบัญชี")}
                       variant="danger"
                       size="sm"
-                      confirmText={`ระงับบัญชี ${u.name}? ผู้ใช้จะเข้าสู่ระบบไม่ได้`}
+                      confirmText={t("ระงับบัญชี {name}? ผู้ใช้จะเข้าสู่ระบบไม่ได้", { name: u.name })}
                     />
                   ))}
               </div>
@@ -256,8 +265,9 @@ async function Users({ q, meId }: { q: string; meId: string }) {
 }
 
 async function Jobs() {
+  const { t } = await getI18n("app");
   const list = await adminListJobs();
-  if (!list.length) return <EmptyState title="ยังไม่มีงาน" text="งานที่ลูกค้าสร้างจะขึ้นที่นี่" />;
+  if (!list.length) return <EmptyState title={t("ยังไม่มีงาน")} text={t("งานที่ลูกค้าสร้างจะขึ้นที่นี่")} />;
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       {list.map((j) => {
@@ -267,11 +277,11 @@ async function Jobs() {
             <div className="min-w-0">
               <p className="truncate font-medium text-foreground">{j.title}</p>
               <p className="text-sm text-muted-foreground">
-                {j.category} · {j.customer} · {timeAgo(j.createdAt)}
-                {j.payment && ` · ชำระ ${baht(j.payment.amount)} (${j.payment.status === "held" ? "พักไว้" : j.payment.status === "released" ? "จ่ายช่างแล้ว" : "คืนเงิน"})`}
+                {t(j.category)} · {j.customer} · {timeAgo(j.createdAt, t)}
+                {j.payment && ` · ${t("ชำระ {amount}", { amount: baht(j.payment.amount, t) })} (${j.payment.status === "held" ? t("พักไว้") : j.payment.status === "released" ? t("จ่ายช่างแล้ว") : t("คืนเงิน")})`}
               </p>
             </div>
-            <StatusBadge label={st.label} tone={st.tone} />
+            <StatusBadge label={t(st.label)} tone={st.tone} />
           </li>
         );
       })}

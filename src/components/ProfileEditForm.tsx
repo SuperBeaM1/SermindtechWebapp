@@ -6,10 +6,12 @@ import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { TechnicianFields } from "./TechnicianFields";
 import { validateProfile, type ProfileErrors, type TechnicianProfile } from "@/lib/technician";
+import { useT } from "@/i18n/client";
 
 const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
 export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [profile, setProfile] = useState(initial);
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -54,14 +56,14 @@ export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
     >
       <section className={card} aria-labelledby="sec-edu">
         <h2 id="sec-edu" className="mb-5 font-semibold text-foreground">
-          ข้อมูลส่วนตัวและการศึกษา
+          {t("ข้อมูลส่วนตัวและการศึกษา")}
         </h2>
         <TechnicianFields step={2} value={profile} onChange={onChange} errors={errors} />
       </section>
 
       <section className={card} aria-labelledby="sec-skill">
         <h2 id="sec-skill" className="mb-5 font-semibold text-foreground">
-          ทักษะ ประสบการณ์ และใบรับรอง
+          {t("ทักษะ ประสบการณ์ และใบรับรอง")}
         </h2>
         <TechnicianFields step={3} value={profile} onChange={onChange} errors={errors} />
       </section>
@@ -73,7 +75,7 @@ export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
             className={`mb-3 flex items-center gap-2 text-sm ${msg.ok ? "text-emerald-700" : "text-destructive"}`}
           >
             {msg.ok && <CheckCircle2 className="size-4" aria-hidden />}
-            {msg.text}
+            {tm(msg.text)}
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -83,13 +85,13 @@ export function ProfileEditForm({ initial }: { initial: TechnicianProfile }) {
             className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 sm:flex-none"
           >
             {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
-            บันทึกโปรไฟล์
+            {t("บันทึกโปรไฟล์")}
           </button>
           <Link
             href="/technicians/me"
             className="inline-flex h-12 items-center justify-center rounded-xl border border-border bg-card px-5 font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
           >
-            ดูหน้าที่ลูกค้าเห็น
+            {t("ดูหน้าที่ลูกค้าเห็น")}
           </Link>
         </div>
       </div>

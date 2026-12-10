@@ -7,8 +7,10 @@ import { FileUp, Loader2 } from "lucide-react";
 import { Field, badCls, okCls } from "./TechnicianFields";
 import { DOC_TYPES, type DocType } from "@/lib/platform-shared";
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/technician";
+import { useT } from "@/i18n/client";
 
 export function VerifyForm() {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [docType, setDocType] = useState<DocType | "">("");
   const [file, setFile] = useState<{ id: string; name: string } | null>(null);
@@ -51,7 +53,7 @@ export function VerifyForm() {
         refresh();
       }}
     >
-      <Field id="docType" label="ประเภทเอกสาร" error={err?.field === "docType" ? err.msg : undefined}>
+      <Field id="docType" label={t("ประเภทเอกสาร")} error={err?.field === "docType" ? err.msg : undefined}>
         <select
           id="docType"
           value={docType}
@@ -62,10 +64,10 @@ export function VerifyForm() {
           aria-invalid={err?.field === "docType"}
           className={`h-12 w-full rounded-xl border bg-card px-4 text-base text-foreground focus:outline-none focus:ring-4 ${err?.field === "docType" ? badCls : okCls}`}
         >
-          <option value="">เลือกเอกสาร</option>
+          <option value="">{t("เลือกเอกสาร")}</option>
           {Object.entries(DOC_TYPES).map(([k, label]) => (
             <option key={k} value={k}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
@@ -73,15 +75,15 @@ export function VerifyForm() {
 
       <Field
         id="file"
-        label="ไฟล์เอกสาร"
-        hint="ถ่ายให้เห็นชื่อและรูปชัดเจน ปิดเลขบัตรบางส่วนได้ (JPG, PNG, PDF ≤ 5 MB)"
+        label={t("ไฟล์เอกสาร")}
+        hint={t("ถ่ายให้เห็นชื่อและรูปชัดเจน ปิดเลขบัตรบางส่วนได้ (JPG, PNG, PDF ≤ 5 MB)")}
         error={err?.field === "file" ? err.msg : undefined}
       >
         <label
           className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors hover:bg-muted ${err?.field === "file" ? "border-destructive" : "border-border"}`}
         >
           {uploading ? <Loader2 className="size-5 animate-spin text-primary" aria-hidden /> : <FileUp className="size-5 text-primary" aria-hidden />}
-          <span className="truncate text-foreground">{uploading ? "กำลังอัปโหลด…" : (file?.name ?? "เลือกไฟล์")}</span>
+          <span className="truncate text-foreground">{uploading ? t("กำลังอัปโหลด…") : (file?.name ?? t("เลือกไฟล์"))}</span>
           <input
             id="file"
             type="file"
@@ -96,16 +98,16 @@ export function VerifyForm() {
           />
         </label>
         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-          ถ้าใช้บัตรประชาชน กรุณาปิดบัง<strong>ศาสนาและหมู่โลหิต</strong>ก่อนถ่าย เป็นข้อมูลอ่อนไหวที่เราไม่ต้องการ ·{" "}
+          {t("ถ้าใช้บัตรประชาชน กรุณาปิดบังศาสนาและหมู่โลหิตก่อนถ่าย เป็นข้อมูลอ่อนไหวที่เราไม่ต้องการ")} ·{" "}
           <Link href="/privacy" target="_blank" className="font-semibold underline">
-            นโยบายความเป็นส่วนตัว
+            {t("นโยบายความเป็นส่วนตัว")}
           </Link>
         </p>
       </Field>
 
       {err && !err.field && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
-          {err.msg}
+          {tm(err.msg)}
         </p>
       )}
       <button
@@ -114,7 +116,7 @@ export function VerifyForm() {
         className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 sm:w-auto"
       >
         {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
-        ส่งให้ตรวจสอบ
+        {t("ส่งให้ตรวจสอบ")}
       </button>
     </form>
   );

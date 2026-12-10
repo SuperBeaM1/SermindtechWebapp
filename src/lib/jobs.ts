@@ -1,4 +1,5 @@
 // Shared between client and server: job shape, labels, and validation.
+import { makeT } from "../i18n/core";
 import { SKILLS } from "./technician";
 
 export const JOB_CATEGORIES = SKILLS;
@@ -55,12 +56,16 @@ export function validateJob(j: JobInput): JobErrors {
   return e;
 }
 
-export const baht = (n: number) => n.toLocaleString("th-TH") + " บาท";
+type T = (key: string, vars?: Record<string, string | number>) => string;
+const thai: T = makeT({}).t;
 
-export function timeAgo(iso: string) {
+/** "1,200 บาท". Pass t to show the currency word in the reader's language. */
+export const baht = (n: number, t: T = thai) => `${n.toLocaleString("en-US")} ${t("บาท")}`;
+
+export function timeAgo(iso: string, t: T = thai) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  if (s < 60) return "เมื่อสักครู่";
-  if (s < 3600) return `${Math.floor(s / 60)} นาทีที่แล้ว`;
-  if (s < 86400) return `${Math.floor(s / 3600)} ชั่วโมงที่แล้ว`;
-  return `${Math.floor(s / 86400)} วันที่แล้ว`;
+  if (s < 60) return t("เมื่อสักครู่");
+  if (s < 3600) return t("{n} นาทีที่แล้ว", { n: Math.floor(s / 60) });
+  if (s < 86400) return t("{n} ชั่วโมงที่แล้ว", { n: Math.floor(s / 3600) });
+  return t("{n} วันที่แล้ว", { n: Math.floor(s / 86400) });
 }

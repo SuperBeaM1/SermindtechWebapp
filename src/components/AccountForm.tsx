@@ -5,8 +5,10 @@ import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 import { NAME_MAX, validateName } from "@/lib/platform-shared";
+import { useT } from "@/i18n/client";
 
 export function AccountForm({ firstName, lastName }: { firstName: string; lastName: string }) {
+  const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [v, setV] = useState({ firstName, lastName });
   const [errors, setErrors] = useState<{ firstName?: string; lastName?: string }>({});
@@ -41,7 +43,7 @@ export function AccountForm({ firstName, lastName }: { firstName: string; lastNa
     >
       <div className="grid gap-5 sm:grid-cols-2">
         {(["firstName", "lastName"] as const).map((k) => (
-          <Field key={k} id={k} label={k === "firstName" ? "ชื่อ" : "นามสกุล"} error={errors[k]}>
+          <Field key={k} id={k} label={k === "firstName" ? t("ชื่อ") : t("นามสกุล")} error={errors[k]}>
             <input
               id={k}
               autoComplete={k === "firstName" ? "given-name" : "family-name"}
@@ -61,7 +63,7 @@ export function AccountForm({ firstName, lastName }: { firstName: string; lastNa
       {msg && (
         <p role={msg.ok ? "status" : "alert"} className={`flex items-center gap-2 text-sm ${msg.ok ? "text-emerald-700" : "text-destructive"}`}>
           {msg.ok && <CheckCircle2 className="size-4" aria-hidden />}
-          {msg.text}
+          {tm(msg.text)}
         </p>
       )}
       <button
@@ -70,7 +72,7 @@ export function AccountForm({ firstName, lastName }: { firstName: string; lastNa
         className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
-        บันทึก
+        {t("บันทึก")}
       </button>
     </form>
   );

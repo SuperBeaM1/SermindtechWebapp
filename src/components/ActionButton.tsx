@@ -3,6 +3,7 @@
 import { useRefresh } from "@/lib/use-refresh";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/i18n/client";
 
 const VARIANTS = {
   primary:
@@ -35,6 +36,7 @@ export function ActionButton({
   size?: "sm" | "md";
   icon?: React.ReactNode;
 }) {
+  const { tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [sending, setBusy] = useState(false);
   const busy = sending || refreshing;
@@ -67,7 +69,7 @@ export function ActionButton({
       </button>
       {err && (
         <span role="alert" className="mt-1 text-sm text-destructive">
-          {err}
+          {tm(err)}
         </span>
       )}
     </span>

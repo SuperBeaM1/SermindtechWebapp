@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n/client";
 
 import { useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -7,6 +8,7 @@ import { Loader2, LocateFixed, X } from "lucide-react";
 const RADII = [5, 10, 25, 50];
 
 export function RadarControl({ active, km }: { active: boolean; km: number }) {
+  const { t, tm } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -54,11 +56,11 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {busy || pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4 text-primary" aria-hidden />}
-          หางานใกล้ฉัน
+          {t("หางานใกล้ฉัน")}
         </button>
       ) : (
         <>
-          <span className="text-sm text-muted-foreground">รัศมี</span>
+          <span className="text-sm text-muted-foreground">{t("รัศมี")}</span>
           {RADII.map((r) => (
             <button
               key={r}
@@ -69,7 +71,7 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
                 r === shownKm ? "bg-primary text-on-primary" : "border border-border bg-card text-foreground hover:bg-muted"
               }`}
             >
-              {r} กม.
+              {r}{" "}{t("กม.")}
               {r === shownKm && pending && <Loader2 className="ml-1.5 size-3.5 animate-spin" aria-hidden />}
             </button>
           ))}
@@ -79,13 +81,13 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
             className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X className="size-4" aria-hidden />
-            ปิดตำแหน่ง
+            {t("ปิดตำแหน่ง")}
           </button>
         </>
       )}
       {err && (
         <p role="alert" className="w-full text-sm text-destructive">
-          {err}
+          {tm(err)}
         </p>
       )}
     </div>
