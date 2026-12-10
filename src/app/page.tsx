@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, Zap, ClipboardList, GraduationCap, ArrowRight } from "lucide-react";
+import { paymentMode } from "@/lib/payment-config";
 import { ClosingCta, EscrowSection, FaqSection, HowItWorks, JobCategories } from "@/components/HomeSections";
 import { SLOGAN } from "@/components/Logo";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
@@ -66,8 +67,8 @@ export default async function Home() {
 
         <HowItWorks t={t} />
         <JobCategories t={t} />
-        <EscrowSection t={t} />
-        <FaqSection t={t} />
+        <EscrowSection t={t} live={paymentMode() === "live"} />
+        <FaqSection t={t} live={paymentMode() === "live"} />
         <ClosingCta t={t} />
       </main>
       <PublicFooter t={t} />

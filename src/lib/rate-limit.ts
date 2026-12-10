@@ -7,6 +7,8 @@ export const LIMITS = {
   // Anything that sends an email: sign-up code, forgot-password code, new-email code.
   otp: { max: 10, windowSec: 15 * 60 },
   login: { max: 20, windowSec: 15 * 60 },
+  // Slip uploads call a paid verification service.
+  slip: { max: 15, windowSec: 15 * 60 },
 } as const;
 
 function clientIp(req: Request) {

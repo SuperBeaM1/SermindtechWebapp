@@ -8,6 +8,10 @@ import { AcceptOfferButton, JobStatusButton, MyOfferPanel, OfferForm, ReviewForm
 import { ActionButton } from "@/components/ActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { getDispute, getPayment } from "@/lib/platform";
+import { payInfo, paymentMode } from "@/lib/payment-config";
+import { getLatestSlip } from "@/lib/payments";
+import { promptPayQrSvg } from "@/lib/promptpay";
+import { PayPanel } from "@/components/PayPanel";
 import { DisputeForm } from "@/components/DisputeForm";
 import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
@@ -60,6 +64,14 @@ export default async function JobPage({
   if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
 
   const accepted = offers.find((o) => o.status === "accepted");
+  // Real payments: PromptPay QR for the exact price. Simulated mode keeps the old one-click button.
+  const live = paymentMode() === "live";
+  const needsPay = isOwner && job.status === "assigned" && !payment && !!accepted;
+  const info = live && needsPay ? payInfo() : null;
+  const [qrSvg, slip] = await Promise.all([
+    info && accepted ? promptPayQrSvg(info.promptPayId, accepted.price) : null,
+    live && needsPay ? getLatestSlip(job.id) : null,
+  ]);
   const payLabel = (p: NonNullable<typeof payment>) =>
     p.status === "held" ? t("พักไว้ที่ระบบ") : p.status === "released" ? t("โอนให้ช่างแล้ว") : t("คืนเงินให้ลูกค้าแล้ว");
   const reviewBlock = review && (
@@ -255,13 +267,31 @@ export default async function JobPage({
                   {job.status === "open" && <JobStatusButton jobId={job.id} to="cancelled" />}
                   {job.status === "assigned" && !payment && accepted && (
                     <div className="space-y-2">
-                      <p className="text-2xl font-bold text-primary">{baht(accepted.price, t)}</p>
-                      <ActionButton
-                        url={`/api/jobs/${job.id}/pay`}
-                        label={t("ชำระเงินเข้าระบบ (จำลอง)")}
-                        confirmText={t("ชำระ {amount} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)", { amount: accepted.price.toLocaleString("en-US") })}
-                      />
-                      <p className="text-xs text-muted-foreground">{t("เงินจะพักไว้ที่ระบบ และโอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จ")}</p>
+                      {live ? (
+                        info && qrSvg ? (
+                          <PayPanel
+                            jobId={job.id}
+                            amount={accepted.price}
+                            qrSvg={qrSvg}
+                            bankName={info.bankName}
+                            accountNo={info.accountNo}
+                            accountName={info.accountName}
+                            slip={slip}
+                          />
+                        ) : (
+                          <p role="alert" className="text-sm text-destructive">{t("ระบบรับชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อทีมงาน")}</p>
+                        )
+                      ) : (
+                        <>
+                          <p className="text-2xl font-bold text-primary">{baht(accepted.price, t)}</p>
+                          <ActionButton
+                            url={`/api/jobs/${job.id}/pay`}
+                            label={t("ชำระเงินเข้าระบบ (จำลอง)")}
+                            confirmText={t("ชำระ {amount} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)", { amount: accepted.price.toLocaleString("en-US") })}
+                          />
+                          <p className="text-xs text-muted-foreground">{t("เงินจะพักไว้ที่ระบบ และโอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จ")}</p>
+                        </>
+                      )}
                       <div className="pt-2">
                         <JobStatusButton jobId={job.id} to="cancelled" />
                       </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL_CONTACT_EMAIL } from "@/lib/legal";
 import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
+import { paymentMode } from "@/lib/payment-config";
 import { getI18n } from "@/i18n/server";
 
 // The language comes from a cookie: render per request.
@@ -15,6 +16,7 @@ export async function generateMetadata() {
 export default async function TermsPage() {
   const { t } = await getI18n("legal");
   const fee = Math.round(PLATFORM_FEE_RATE * 100);
+  const live = paymentMode() === "live";
   return (
     <LegalPage title={t("ข้อตกลงการใช้งาน")}>
       <p>
@@ -62,7 +64,9 @@ export default async function TermsPage() {
           <li>{t("แพลตฟอร์มหักค่าบริการ {n}% จากราคางานก่อนโอนให้ช่าง", { n: fee })}</li>
           <li>{t("ช่างถอนเงินจากกระเป๋าเข้าบัญชีธนาคารที่ตั้งไว้ ซึ่งต้องเป็นบัญชีในชื่อของช่างเอง ขั้นต่ำ 100 บาท")}</li>
           <li>
-            {t("ช่วงทดลองให้บริการ (beta) ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง แพลตฟอร์มจะแจ้งล่วงหน้าก่อนเปิดใช้ระบบชำระเงินจริง")}
+            {live
+              ? t("ผู้ว่าจ้างชำระเงินด้วยการโอนผ่านพร้อมเพย์หรือบัญชีธนาคารของแพลตฟอร์มและแนบสลิป เมื่อแพลตฟอร์มตรวจสอบสลิปแล้วเงินจะถูกพักไว้ การคืนเงินให้ผู้ว่าจ้างตามคำตัดสินข้อพิพาทดำเนินการโดยทีมงานด้วยการโอนกลับ")
+              : t("ช่วงทดลองให้บริการ (beta) ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง แพลตฟอร์มจะแจ้งล่วงหน้าก่อนเปิดใช้ระบบชำระเงินจริง")}
           </li>
           <li>{t("ห้ามตกลงชำระเงินนอกระบบเพื่อเลี่ยงค่าบริการ")}</li>
         </ul>

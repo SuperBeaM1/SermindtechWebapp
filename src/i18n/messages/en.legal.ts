@@ -112,6 +112,7 @@ const enLegal: Messages = {
   "ผู้ให้บริการ": "Operator",
   "ติดต่อ": "Contact",
   "เอกสารทางกฎหมาย": "Legal documents",
+  "ผู้ว่าจ้างชำระเงินด้วยการโอนผ่านพร้อมเพย์หรือบัญชีธนาคารของแพลตฟอร์มและแนบสลิป เมื่อแพลตฟอร์มตรวจสอบสลิปแล้วเงินจะถูกพักไว้ การคืนเงินให้ผู้ว่าจ้างตามคำตัดสินข้อพิพาทดำเนินการโดยทีมงานด้วยการโอนกลับ": "Customers pay by transfer via PromptPay or the platform's bank account and attach the slip. Once the platform verifies the slip, the money is held. Refunds to customers under a dispute ruling are made by the team transferring the money back",
 };
 
 export default enLegal;

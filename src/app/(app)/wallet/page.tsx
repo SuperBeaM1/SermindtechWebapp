@@ -1,3 +1,4 @@
+import { paymentMode } from "@/lib/payment-config";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
@@ -33,7 +34,9 @@ export default async function WalletPage() {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("กระเป๋าเงิน")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("ระบบชำระเงินจำลอง (ยังไม่มีเงินจริงเคลื่อนไหว) · หักค่าบริการแพลตฟอร์ม {n}%", { n: Math.round(PLATFORM_FEE_RATE * 100) })}
+          {paymentMode() === "live"
+            ? t("หักค่าบริการแพลตฟอร์ม {n}% จากราคางาน · ทีมงานโอนเงินเข้าบัญชีที่คุณตั้งไว้", { n: Math.round(PLATFORM_FEE_RATE * 100) })
+            : t("ระบบชำระเงินจำลอง (ยังไม่มีเงินจริงเคลื่อนไหว) · หักค่าบริการแพลตฟอร์ม {n}%", { n: Math.round(PLATFORM_FEE_RATE * 100) })}
         </p>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-3">

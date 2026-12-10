@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { TabbedSection } from "@/components/TabbedSection";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
+import { adminPendingSlips } from "@/lib/payments";
+import { AdminSlipActions } from "@/components/AdminSlipActions";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
 import { getI18n } from "@/i18n/server";
@@ -23,6 +25,7 @@ export async function generateMetadata() {
 
 const TABS = [
   { key: "verify", label: "ยืนยันตัวตน" },
+  { key: "slips", label: "สลิปชำระเงิน" },
   { key: "withdraw", label: "ถอนเงิน" },
   { key: "disputes", label: "ข้อพิพาท" },
   { key: "users", label: "ผู้ใช้" },
@@ -54,6 +57,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         >
         <div className="mt-6">
           {tab === "verify" && <Verifications />}
+          {tab === "slips" && <Slips />}
           {tab === "withdraw" && <Withdrawals />}
           {tab === "disputes" && <Disputes />}
           {tab === "users" && <Users q={q} meId={user.id} />}
@@ -144,6 +148,37 @@ async function Disputes() {
             </ol>
           </details>
           <AdminDisputeActions jobId={d.jobId} refundLabel={t("คืนเงินลูกค้า")} releaseLabel={t("จ่ายเงินช่าง")} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Slips() {
+  const { t, tm } = await getI18n("app");
+  const list = await adminPendingSlips();
+  if (!list.length) return <EmptyState title={t("ไม่มีสลิปรอตรวจ")} text={t("สลิปที่ระบบตรวจอัตโนมัติไม่ได้จะขึ้นที่นี่ ตรวจยอดในแอปธนาคารก่อนกดยืนยัน")} />;
+  return (
+    <ul className="space-y-4">
+      {list.map((s) => (
+        <li key={s.id} className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">{s.jobTitle}</h2>
+              <p className="text-sm text-muted-foreground">
+                {s.customer} · {fmtPhone(s.phone)} · {timeAgo(s.createdAt, t)}
+              </p>
+            </div>
+            <p className="text-xl font-bold tabular-nums text-foreground">{baht(s.amount, t)}</p>
+          </div>
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tm(s.note)}</p>
+          {s.imageUrl && (
+            <a href={s.imageUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.imageUrl} alt={t("สลิปการโอนเงิน")} className="max-h-72 rounded-lg border border-border" />
+            </a>
+          )}
+          <AdminSlipActions id={s.id} />
         </li>
       ))}
     </ul>
