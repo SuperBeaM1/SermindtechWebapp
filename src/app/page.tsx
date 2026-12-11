@@ -12,10 +12,10 @@ import { getI18n } from "@/i18n/server";
 export const instant = false;
 
 const features = [
-  { icon: Zap, title: "โหมดเรียกด่วน", text: "เจอช่างใกล้คุณที่สุดแบบเรียลไทม์ พร้อมเข้างานตรงเวลานัด" },
-  { icon: ClipboardList, title: "โหมดประกาศงาน", text: "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง" },
-  { icon: ShieldCheck, title: "ระบบพักเงินกลาง", text: "เงินของคุณถูกพักไว้อย่างปลอดภัย โอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จเท่านั้น" },
-  { icon: GraduationCap, title: "ช่างรุ่นใหม่ผ่านการคัดกรอง", text: "ยืนยันตัวตนด้วยบัตรนักศึกษาหรือบัตรวิศวกร พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง" },
+  { slug: "express", icon: Zap, title: "โหมดเรียกด่วน", text: "เจอช่างใกล้คุณที่สุดแบบเรียลไทม์ พร้อมเข้างานตรงเวลานัด" },
+  { slug: "project", icon: ClipboardList, title: "โหมดประกาศงาน", text: "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง" },
+  { slug: "escrow", icon: ShieldCheck, title: "ระบบพักเงินกลาง", text: "เงินของคุณถูกพักไว้อย่างปลอดภัย โอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จเท่านั้น" },
+  { slug: "vetted", icon: GraduationCap, title: "ช่างรุ่นใหม่ผ่านการคัดกรอง", text: "ยืนยันตัวตนด้วยบัตรนักศึกษาหรือบัตรวิศวกร พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง" },
 ];
 
 export async function generateMetadata() {
@@ -57,13 +57,21 @@ export default async function Home() {
         </div>
 
         <ul className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="surface rounded-2xl p-5">
-              <span className={`${chipTone(i)} size-11`}>
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h2 className="mt-4 font-semibold">{t(title)}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(text)}</p>
+          {features.map(({ slug, icon: Icon, title, text }, i) => (
+            <li key={title}>
+              <Link
+                href={`/learn/${slug}`}
+                className="surface group flex h-full flex-col rounded-2xl p-5 transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className={`${chipTone(i)} size-11`}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <h2 className="mt-4 font-semibold">{t(title)}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(text)}</p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-primary">
+                  {t("ดูรายละเอียด")} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

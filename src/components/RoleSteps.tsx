@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useRef, useState } from "react";
 
-type Step = { title: string; text: string };
+type Step = { title: string; text: string; href: string };
 type Tab = { id: string; label: string; steps: Step[] };
 
 /** Customer / technician step lists as tabs. Every panel is in the HTML; only the active one is shown. */
-export function RoleSteps({ tabs, label }: { tabs: Tab[]; label: string }) {
+export function RoleSteps({ tabs, label, more }: { tabs: Tab[]; label: string; more: string }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -57,10 +59,18 @@ export function RoleSteps({ tabs, label }: { tabs: Tab[]; label: string }) {
         >
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tab.steps.map((s, n) => (
-              <li key={s.title} className="surface rounded-2xl p-5">
-                <span className="brand-gradient grid size-9 place-items-center rounded-xl text-base font-bold text-white shadow-sm">{n + 1}</span>
-                <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+              <li key={s.title}>
+                <Link
+                  href={s.href}
+                  className="surface group flex h-full flex-col rounded-2xl p-5 transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span className="brand-gradient grid size-9 place-items-center rounded-xl text-base font-bold text-white shadow-sm">{n + 1}</span>
+                  <h3 className="mt-4 font-semibold">{s.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-primary">
+                    {more} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                  </span>
+                </Link>
               </li>
             ))}
           </ol>

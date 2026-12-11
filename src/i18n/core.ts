@@ -42,14 +42,14 @@ export function makeT(messages: Messages) {
   return { t, tm };
 }
 
-/** Dictionaries a page needs: "public" (public and sign-in pages), "app" (signed-in pages), "legal" (terms, privacy). */
-export type Part = "public" | "app" | "legal";
+/** Dictionaries a page needs: "public" (public and sign-in pages), "app" (signed-in pages), "legal" (terms, privacy), "learn" (topic detail pages). */
+export type Part = "public" | "app" | "legal" | "learn";
 
 const BASE = { en: () => import("./messages/en"), lo: () => import("./messages/lo"), my: () => import("./messages/my") };
 const EXTRA = {
-  en: { app: () => import("./messages/en.app"), legal: () => import("./messages/en.legal") },
-  lo: { app: () => import("./messages/lo.app"), legal: () => import("./messages/lo.legal") },
-  my: { app: () => import("./messages/my.app"), legal: () => import("./messages/my.legal") },
+  en: { app: () => import("./messages/en.app"), legal: () => import("./messages/en.legal"), learn: () => import("./messages/en.learn") },
+  lo: { app: () => import("./messages/lo.app"), legal: () => import("./messages/lo.legal"), learn: () => import("./messages/lo.learn") },
+  my: { app: () => import("./messages/my.app"), legal: () => import("./messages/my.legal"), learn: () => import("./messages/my.learn") },
 };
 
 /** Thai needs no dictionary. Other languages get the public dictionary plus the part the page needs. */
