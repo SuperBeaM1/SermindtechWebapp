@@ -3,25 +3,45 @@ import {
   AirVent,
   ArrowRight,
   BadgeCheck,
+  Braces,
+  Brush,
   Car,
   ChevronDown,
   CircuitBoard,
+  Cog,
+  Cpu,
   Droplets,
+  Fan,
   Flame,
+  Fuel,
+  Gauge,
+  Globe,
   Hammer,
   HandCoins,
   Laptop,
+  Lightbulb,
   LockKeyhole,
+  Monitor,
+  MonitorSmartphone,
+  Palette,
   PaintRoller,
+  Plug,
+  Refrigerator,
+  Ruler,
   Scale,
+  Smartphone,
+  Snowflake,
+  Thermometer,
   TriangleAlert,
   Wallet,
   WashingMachine,
+  Wifi,
+  Wrench,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { RoleSteps } from "./RoleSteps";
-import { chipTone } from "./tones";
+import { chipTone, toneName } from "./tones";
 import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
 import { SKILLS } from "@/lib/technician";
 
@@ -31,17 +51,21 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 const FEE = Math.round(PLATFORM_FEE_RATE * 100);
 const card = "surface rounded-2xl";
 
-const SKILL_ICONS: Record<(typeof SKILLS)[number], LucideIcon> = {
-  "ไฟฟ้า": Zap,
-  "ประปา": Droplets,
-  "แอร์ / เครื่องทำความเย็น": AirVent,
-  "ช่างไม้ / เฟอร์นิเจอร์": Hammer,
-  "ทาสี / ปูกระเบื้อง": PaintRoller,
-  "อิเล็กทรอนิกส์": CircuitBoard,
-  "คอมพิวเตอร์ / IT": Laptop,
-  "เครื่องใช้ไฟฟ้า": WashingMachine,
-  "ยานยนต์": Car,
-  "เชื่อม / โลหะ": Flame,
+type Art = { icon: LucideIcon; extras: LucideIcon[]; wide?: boolean; note?: string };
+
+// One illustrated tile per category: a main icon plus small related icons floating around it.
+const SKILL_ART: Record<(typeof SKILLS)[number], Art> = {
+  "ไฟฟ้า": { icon: Zap, extras: [Lightbulb, Plug] },
+  "ประปา": { icon: Droplets, extras: [Wrench, Gauge] },
+  "แอร์ / เครื่องทำความเย็น": { icon: AirVent, extras: [Snowflake, Thermometer] },
+  "ช่างไม้ / เฟอร์นิเจอร์": { icon: Hammer, extras: [Ruler, Cog] },
+  "ทาสี / ปูกระเบื้อง": { icon: PaintRoller, extras: [Palette, Brush] },
+  "อิเล็กทรอนิกส์": { icon: CircuitBoard, extras: [Cpu, Zap] },
+  "คอมพิวเตอร์ / IT": { icon: Laptop, extras: [Monitor, Wifi] },
+  "เครื่องใช้ไฟฟ้า": { icon: WashingMachine, extras: [Refrigerator, Fan] },
+  "ยานยนต์": { icon: Car, extras: [Gauge, Fuel] },
+  "เชื่อม / โลหะ": { icon: Flame, extras: [Cog, Wrench] },
+  "เขียนเว็บ / แอป": { icon: MonitorSmartphone, extras: [Braces, Globe, Smartphone], wide: true, note: "เว็บไซต์ แอปมือถือ และระบบหลังบ้าน" },
 };
 
 function SectionHead({ id, title, sub }: { id: string; title: string; sub?: string }) {
@@ -94,15 +118,29 @@ export function JobCategories({ t }: { t: T }) {
         title={t("รองรับงานช่างหลากหลายประเภท")}
         sub={t("ลงงานได้ใน {n} หมวดหลัก ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ", { n: SKILLS.length })}
       />
-      <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {SKILLS.map((k, i) => {
-          const Icon = SKILL_ICONS[k];
+          const { icon: Icon, extras, wide, note } = SKILL_ART[k];
           return (
-            <li key={k} className={`flex items-center gap-3 p-4 ${card}`}>
-              <span className={`${chipTone(i)} size-11 shrink-0`}>
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <span className="text-sm font-semibold leading-snug">{t(k)}</span>
+            <li
+              key={k}
+              className={`group surface overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${wide ? "col-span-2" : ""}`}
+            >
+              <div className={`cat-art cat-${toneName(i)} ${wide ? "cat-wide" : ""}`} aria-hidden>
+                <span className="cat-ring" />
+                <span className="cat-main">
+                  <Icon className="size-8" />
+                </span>
+                {extras.map((E, n) => (
+                  <span key={n} className={`cat-mini cat-mini-${"abc"[n]}`}>
+                    <E className="size-4" />
+                  </span>
+                ))}
+              </div>
+              <div className="px-4 py-3">
+                <h3 className="text-sm font-semibold leading-snug">{t(k)}</h3>
+                {note && <p className="mt-0.5 text-sm text-muted-foreground">{t(note)}</p>}
+              </div>
             </li>
           );
         })}

@@ -21,6 +21,7 @@ export const SKILLS = [
   "เครื่องใช้ไฟฟ้า",
   "ยานยนต์",
   "เชื่อม / โลหะ",
+  "เขียนเว็บ / แอป",
 ] as const;
 
 export const MAX_CERTS = 5;

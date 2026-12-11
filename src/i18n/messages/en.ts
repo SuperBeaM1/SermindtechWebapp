@@ -168,6 +168,8 @@ const en: Messages = {
   "เครื่องใช้ไฟฟ้า": "Home appliances",
   "ยานยนต์": "Automotive",
   "เชื่อม / โลหะ": "Welding / metalwork",
+  "เขียนเว็บ / แอป": "Web / app development",
+  "เว็บไซต์ แอปมือถือ และระบบหลังบ้าน": "Websites, mobile apps and back-office systems",
 
   // Form and API messages
   "กรุณากรอกชื่อ": "Please enter your first name",
