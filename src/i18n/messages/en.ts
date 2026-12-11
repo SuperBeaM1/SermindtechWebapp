@@ -294,6 +294,10 @@ const en: Messages = {
   "พร้อมเริ่มแล้วหรือยัง?": "Ready to get started?",
   "สมัครฟรีด้วยเบอร์มือถือและอีเมล ไม่ว่าคุณจะมองหาช่างหรือต้องการหารายได้จากงานช่าง":
     "Sign up free with your mobile number and email, whether you're looking for a technician or want to earn from technician work.",
+  "สมัครและลงงานฟรี": "Free to join and post jobs",
+  "ทีมงานตรวจเอกสารช่าง": "Our team checks technician documents",
+  "เงินพักไว้จนคุณยืนยันงาน": "Money held until you confirm the job",
+  "แชทและส่งรูปในหน้างาน": "Chat and send photos in the job",
 };
 
 export default en;

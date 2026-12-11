@@ -234,3 +234,14 @@ body {
 
 /* Burmese script needs taller lines to avoid clipped vowel marks. */
 :lang(my) body { line-height: 1.8; }
+
+/* Gentle floating cards in the home hero picture. */
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+.floaty { animation: floaty 6s ease-in-out infinite; }
+.floaty-slow { animation: floaty 8s ease-in-out -2s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .floaty, .floaty-slow { animation: none; }
+}
