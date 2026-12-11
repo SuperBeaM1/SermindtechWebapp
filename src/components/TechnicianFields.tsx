@@ -162,7 +162,7 @@ export function TechnicianFields({ step, value: p, onChange, errors }: Props) {
                 key={k}
                 className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
                   on
-                    ? "border-primary bg-primary text-on-primary"
+                    ? "border-primary brand-gradient text-white"
                     : "border-border bg-card text-foreground hover:border-violet-300"
                 }`}
               >

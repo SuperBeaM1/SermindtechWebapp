@@ -67,7 +67,7 @@ export function WithdrawForm({ available }: { available: number }) {
       <button
         type="submit"
         disabled={busy || disabled}
-        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
         {t("ขอถอนเงิน")}

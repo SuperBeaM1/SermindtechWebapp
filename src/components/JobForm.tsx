@@ -328,7 +328,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {saving && <Loader2 className="size-5 animate-spin" aria-hidden />}
         {j.mode === "express" ? t("เรียกช่างด่วน") : t("ประกาศงาน")}

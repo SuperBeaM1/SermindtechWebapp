@@ -48,7 +48,7 @@ export function TabbedSection({
                 });
               }}
               className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                on ? "bg-primary text-on-primary" : "text-muted-foreground hover:bg-muted"
+                on ? "brand-gradient text-white" : "text-muted-foreground hover:bg-muted"
               }`}
             >
               {t.label}

@@ -89,11 +89,11 @@ export function NotificationMenu({ count, label }: { count: number; label: strin
         href="/notifications"
         aria-label={label}
         aria-describedby={open ? panelId : undefined}
-        className="relative grid size-11 place-items-center rounded-xl text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+        className="relative grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-violet-50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
       >
         <Bell className="size-5" aria-hidden />
         {count > 0 && (
-          <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-orange-500 px-1 text-[11px] font-bold leading-5 text-white tabular-nums">
+          <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-orange-700 px-1 text-[11px] font-bold leading-5 text-white tabular-nums">
             {count > 99 ? "99+" : count}
           </span>
         )}

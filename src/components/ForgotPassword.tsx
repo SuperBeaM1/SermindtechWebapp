@@ -13,7 +13,7 @@ import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 type Errors = Partial<Record<"phone" | "code" | "password" | "confirm" | "form", string>>;
 
 const btn =
-  "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Phone -> code sent to the account's verified email -> new password (signs in). */
 export function ForgotPassword() {
@@ -85,7 +85,7 @@ export function ForgotPassword() {
       >
         <ArrowLeft className="size-4" aria-hidden /> {t("กลับไปเข้าสู่ระบบ")}
       </Link>
-      <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-violet-100 text-primary">
+      <span className="mb-5 grid size-14 place-items-center chip chip-violet rounded-2xl">
         <KeyRound className="size-7" aria-hidden />
       </span>
       <h1 id="forgot-title" className="text-2xl font-bold text-foreground sm:text-3xl">

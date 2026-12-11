@@ -12,10 +12,10 @@ export async function LegalPage({ title, children }: { title: string; children: 
   const updated = formatDate(`${TERMS_VERSION.slice(0, 10)}T12:00:00Z`, locale, { dateStyle: "long" });
   return (
     <div className="min-h-dvh">
-      <header className="ink-bg text-white">
+      <header className="app-header topline">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-8">
           <Link href="/" aria-label={t("หน้าแรก SermindTech")}>
-            <Logo dark />
+            <Logo />
           </Link>
           <LanguageMenu current={locale} />
         </div>

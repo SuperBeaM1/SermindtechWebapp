@@ -1,18 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f6fc;
-  --foreground: #14122b;
+  --background: #ffffff;
+  --foreground: #16132e;
   --card: #ffffff;
-  --muted: #eeecf7;
-  --muted-foreground: #5b5876;
-  --border: #e2def2;
+  --muted: #f5f4fc;
+  --muted-foreground: #585474;
+  --border: #e6e2f5;
   --primary: #6d28d9;
   --primary-hover: #5b21b6;
   --on-primary: #ffffff;
   --success: #15803d;
   --destructive: #dc2626;
   --ink: #0b1026;
+  /* Logo gem colours: cyan, indigo, violet, magenta, orange. */
+  --logo-cyan: #06c4e4;
+  --logo-indigo: #4f46e5;
+  --logo-violet: #8b2be2;
+  --logo-magenta: #c026d3;
+  --logo-orange: #f97316;
 }
 
 @theme inline {
@@ -36,23 +42,116 @@ body {
   color: var(--foreground);
 }
 
+/* Components layer: Tailwind utilities (later layer) can still override these. */
+@layer components {
+/* Filled gradient for white text. Every stop keeps at least 4.5:1 against white. */
 .brand-gradient {
-  background: linear-gradient(110deg, #22d3ee 0%, #6366f1 35%, #c026d3 65%, #f97316 100%);
+  background-image: linear-gradient(105deg, #0877a8 0%, #4f46e5 30%, #8b2be2 62%, #c026d3 100%);
 }
 
+/* Primary button: logo-coloured gradient that slides on hover. */
+.btn-brand {
+  background-image: linear-gradient(105deg, #0877a8 0%, #4f46e5 26%, #8b2be2 55%, #c026d3 80%, #8b2be2 100%);
+  background-size: 160% 100%;
+  background-position: 0% 0;
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgb(109 40 217 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  transition: background-position 0.4s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.btn-brand:hover:not(:disabled) {
+  background-position: 100% 0;
+  box-shadow: 0 12px 22px -10px rgb(139 43 226 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+.btn-brand:active:not(:disabled) {
+  box-shadow: 0 4px 10px -6px rgb(109 40 217 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+/* Secondary button: white fill with a four-colour logo border. */
+.btn-outline {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(105deg, #06c4e4, #6366f1 35%, #c026d3 70%, #f97316) border-box;
+  color: var(--primary);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.btn-outline:hover {
+  background:
+    linear-gradient(#f7f3ff, #f7f3ff) padding-box,
+    linear-gradient(105deg, #06c4e4, #6366f1 35%, #c026d3 70%, #f97316) border-box;
+  color: var(--primary-hover);
+}
+
+/* Gradient text for large headings (darker stops so it reads on white). */
 .brand-text {
-  background: linear-gradient(110deg, #67e8f9, #a78bfa 45%, #f0abfc 70%, #fdba74);
+  background: linear-gradient(100deg, #0891b2 0%, #4f46e5 34%, #a21caf 68%, #ea580c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.ink-bg {
-  background:
-    radial-gradient(60% 50% at 20% 10%, rgb(34 211 238 / 0.18), transparent 70%),
-    radial-gradient(50% 45% at 90% 90%, rgb(249 115 22 / 0.16), transparent 70%),
-    radial-gradient(60% 60% at 70% 30%, rgb(124 58 237 / 0.22), transparent 70%),
-    var(--ink);
+/* Logo-colour strip along the top edge of a header. */
+.topline {
+  position: relative;
+}
+.topline::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #06c4e4, #4f46e5 30%, #c026d3 62%, #f97316);
+}
+
+.app-header {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+/* White page with soft logo-colour glows at the top. */
+.aurora-bg {
+  background-color: #fff;
+  background-image:
+    radial-gradient(48% 55% at 8% 0%, rgb(6 196 228 / 0.17), transparent 72%),
+    radial-gradient(42% 50% at 52% -6%, rgb(124 58 237 / 0.12), transparent 72%),
+    radial-gradient(46% 55% at 100% 4%, rgb(217 70 239 / 0.13), transparent 72%),
+    radial-gradient(38% 40% at 94% 58%, rgb(249 115 22 / 0.1), transparent 72%);
+  background-repeat: no-repeat;
+  background-size: 100% min(100%, 860px);
+}
+
+/* Same glows scaled to a panel or card. */
+.aurora-panel {
+  background-color: #fff;
+  background-image:
+    radial-gradient(60% 50% at 10% 0%, rgb(6 196 228 / 0.16), transparent 72%),
+    radial-gradient(55% 50% at 60% 0%, rgb(124 58 237 / 0.11), transparent 72%),
+    radial-gradient(55% 50% at 100% 12%, rgb(217 70 239 / 0.12), transparent 72%),
+    radial-gradient(55% 50% at 90% 100%, rgb(249 115 22 / 0.1), transparent 72%);
+}
+
+/* White card with a faint violet edge and soft shadow. */
+.surface {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(124 58 237 / 0.1),
+    0 1px 2px rgb(76 29 149 / 0.05),
+    0 12px 28px -16px rgb(76 29 149 / 0.2);
+}
+
+/* Tinted icon chips, one per logo colour. */
+.chip {
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  box-shadow: inset 0 0 0 1px var(--chip-ring);
+}
+.chip-cyan { --chip-bg: #ecfeff; --chip-fg: #0e7490; --chip-ring: #a5f3fc; }
+.chip-indigo { --chip-bg: #eef2ff; --chip-fg: #4338ca; --chip-ring: #c7d2fe; }
+.chip-violet { --chip-bg: #f5f3ff; --chip-fg: #6d28d9; --chip-ring: #ddd6fe; }
+.chip-magenta { --chip-bg: #fdf4ff; --chip-fg: #a21caf; --chip-ring: #f5d0fe; }
+.chip-orange { --chip-bg: #fff7ed; --chip-fg: #c2410c; --chip-ring: #fed7aa; }
 }
 
 @media (prefers-reduced-motion: reduce) {

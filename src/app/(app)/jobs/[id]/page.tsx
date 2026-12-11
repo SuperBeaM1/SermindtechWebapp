@@ -367,7 +367,7 @@ export default async function JobPage({
                     {job.status !== "cancelled" && (
                       <a
                         href={`tel:${customer.phone}`}
-                        className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary hover:bg-primary-hover"
+                        className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl btn-brand font-semibold"
                       >
                         <Phone className="size-5" aria-hidden />{" "}{t("โทร")}{" "}{fmtPhone(customer.phone)}
                       </a>

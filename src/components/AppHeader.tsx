@@ -31,14 +31,14 @@ export async function AppHeader({ role }: { role: Role }) {
   const [user, { t, locale }] = await Promise.all([getCurrentUser(), getI18n("app")]);
   const nav = isAdmin(user) ? [...NAV[role], { href: "/admin", label: "แอดมิน" }] : NAV[role];
   return (
-    <header className="ink-bg text-white">
+    <header className="app-header topline text-foreground">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-        <Link href="/dashboard" className="rounded-lg focus-visible:outline-2 focus-visible:outline-cyan-300">
-          <Logo dark />
+        <Link href="/dashboard" className="rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
+          <Logo />
         </Link>
         <div className="flex items-center gap-1">
           {user && (
-            <Suspense fallback={<span className="grid size-11 place-items-center text-slate-200"><Bell className="size-5" aria-hidden /></span>}>
+            <Suspense fallback={<span className="grid size-11 place-items-center text-muted-foreground"><Bell className="size-5" aria-hidden /></span>}>
               <NotificationBell userId={user.id} />
             </Suspense>
           )}
@@ -52,7 +52,7 @@ export async function AppHeader({ role }: { role: Role }) {
             <li key={n.href}>
               <Link
                 href={n.href}
-                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-violet-50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
               >
                 {t(n.label)}
               </Link>

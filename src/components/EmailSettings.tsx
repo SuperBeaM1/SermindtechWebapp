@@ -86,7 +86,7 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
           {tm(err)}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" disabled={busy || code.length !== 6} onClick={() => confirm()} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
+          <button type="button" disabled={busy || code.length !== 6} onClick={() => confirm()} className={`${btn} brand-gradient text-white`}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ยืนยันอีเมล")}
           </button>
           <button type="button" disabled={busy} onClick={() => setSentTo(null)} className={`${btn} border border-border bg-card text-foreground hover:bg-muted`}>
@@ -114,7 +114,7 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
       {email && !editing && (
         <div className="mt-4 flex flex-wrap gap-2">
           {!verified && (
-            <button type="button" disabled={busy} onClick={() => sendCode(email)} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
+            <button type="button" disabled={busy} onClick={() => sendCode(email)} className={`${btn} brand-gradient text-white`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ส่งรหัสยืนยัน")}
             </button>
           )}
@@ -145,7 +145,7 @@ export function EmailSettings({ email, verified }: { email: string | null; verif
             />
           </Field>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="submit" disabled={busy || !value.trim()} className={`${btn} bg-primary text-on-primary hover:bg-primary-hover`}>
+            <button type="submit" disabled={busy || !value.trim()} className={`${btn} brand-gradient text-white`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{" "}{t("ส่งรหัสยืนยัน")}
             </button>
             {email && (

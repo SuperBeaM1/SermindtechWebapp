@@ -17,7 +17,7 @@ async function post(url: string, body?: unknown, method = "POST") {
 }
 
 const primaryBtn =
-  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
 export function OfferForm({
   jobId,

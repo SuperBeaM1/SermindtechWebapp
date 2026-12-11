@@ -4,23 +4,23 @@ import { LanguageMenu } from "./LanguageMenu";
 import type { Locale } from "@/i18n/core";
 
 type T = (key: string) => string;
-const focus = "focus-visible:outline-2 focus-visible:outline-cyan-300";
+const focus = "focus-visible:outline-2 focus-visible:outline-primary";
 
 /** Header for the public pages (home, about): logo, about link, language switcher, sign in. */
 export function PublicHeader({ t, locale }: { t: T; locale: Locale }) {
   return (
     <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-8">
       <Link href="/" className={`rounded-lg ${focus}`}>
-        <Logo dark size={40} />
+        <Logo size={40} />
       </Link>
       <nav className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <Link href="/about" className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-slate-200 hover:text-white ${focus}`}>
+        <Link href="/about" className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-muted-foreground hover:text-primary ${focus}`}>
           {t("เกี่ยวกับเรา")}
         </Link>
         <LanguageMenu current={locale} />
         <Link
           href="/login"
-          className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/10 ${focus}`}
+          className={`inline-flex min-h-11 items-center btn-outline rounded-xl px-4 text-sm font-semibold ${focus}`}
         >
           {t("เข้าสู่ระบบ")}
         </Link>
@@ -30,9 +30,9 @@ export function PublicHeader({ t, locale }: { t: T; locale: Locale }) {
 }
 
 export function PublicFooter({ t }: { t: T }) {
-  const link = `hover:text-white ${focus}`;
+  const link = `hover:text-primary ${focus}`;
   return (
-    <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 pb-10 text-sm text-slate-400 sm:px-8">
+    <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 pb-10 text-sm text-muted-foreground sm:px-8">
       <span>© SermindTech</span>
       <Link href="/about" className={link}>
         {t("เกี่ยวกับเรา")}

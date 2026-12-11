@@ -183,7 +183,7 @@ export function AuthFlow() {
         >
           <ArrowLeft className="size-4" aria-hidden /> {t("แก้ไขข้อมูล")}
         </button>
-        <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-violet-100 text-primary">
+        <span className="mb-5 grid size-14 place-items-center chip chip-indigo rounded-2xl">
           <Mail className="size-7" aria-hidden />
         </span>
         <h1 id="otp-title" className="text-2xl font-bold text-foreground">
@@ -236,7 +236,7 @@ export function AuthFlow() {
           <button
             type="submit"
             disabled={loading || code.length !== 6}
-            className="mt-4 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
             {t("ยืนยัน")}
@@ -465,7 +465,7 @@ export function AuthFlow() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-on-primary transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}
             {formStep < totalSteps ? t("ถัดไป") : t("สมัครและส่งรหัสยืนยัน")}

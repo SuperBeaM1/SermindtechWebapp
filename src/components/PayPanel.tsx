@@ -91,7 +91,7 @@ export function PayPanel({ jobId, amount, qrSvg, bankName, accountNo, accountNam
           type="button"
           disabled={busy || !file}
           onClick={send}
-          className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
         >
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
           {t("ส่งสลิปเพื่อยืนยันการชำระเงิน")}

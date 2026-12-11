@@ -7,7 +7,7 @@ import { useT } from "@/i18n/client";
 
 const VARIANTS = {
   primary:
-    "bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-primary",
+    "brand-gradient text-white focus-visible:outline-primary",
   outline:
     "border border-border bg-card text-foreground hover:bg-muted focus-visible:outline-primary",
   danger:

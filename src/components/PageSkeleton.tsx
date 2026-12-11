@@ -6,14 +6,14 @@ const bar = "animate-pulse rounded-lg bg-muted";
 export default function PageSkeleton() {
   return (
     <div className="min-h-dvh" aria-busy="true">
-      <header className="ink-bg text-white">
+      <header className="app-header topline">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <Logo dark />
+          <Logo />
           <span className="size-11" />
         </div>
         <div className="mx-auto flex max-w-5xl gap-2 px-4 pb-3 sm:px-8">
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="h-8 w-20 animate-pulse rounded-lg bg-white/10" />
+            <span key={i} className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       </header>

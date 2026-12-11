@@ -68,7 +68,7 @@ export function RadarControl({ active, km }: { active: boolean; km: number }) {
               onClick={() => push({ km: String(r) })}
               aria-pressed={r === shownKm}
               className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary ${
-                r === shownKm ? "bg-primary text-on-primary" : "border border-border bg-card text-foreground hover:bg-muted"
+                r === shownKm ? "brand-gradient text-white" : "border border-border bg-card text-foreground hover:bg-muted"
               }`}
             >
               {r}{" "}{t("กม.")}

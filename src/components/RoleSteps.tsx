@@ -21,7 +21,7 @@ export function RoleSteps({ tabs, label }: { tabs: Tab[]; label: string }) {
 
   return (
     <div className="mt-8">
-      <div role="tablist" aria-label={label} className="inline-flex rounded-xl bg-white/10 p-1 ring-1 ring-white/15">
+      <div role="tablist" aria-label={label} className="inline-flex rounded-xl bg-muted p-1 ring-1 ring-border">
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -36,8 +36,8 @@ export function RoleSteps({ tabs, label }: { tabs: Tab[]; label: string }) {
             tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`min-h-11 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300 sm:px-5 ${
-              i === active ? "bg-white text-ink shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white"
+            className={`min-h-11 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary sm:px-5 ${
+              i === active ? "btn-brand" : "text-muted-foreground hover:bg-white hover:text-primary"
             }`}
           >
             {tab.label}
@@ -53,14 +53,14 @@ export function RoleSteps({ tabs, label }: { tabs: Tab[]; label: string }) {
           aria-labelledby={`role-tab-${tab.id}`}
           hidden={i !== active}
           tabIndex={0}
-          className="mt-6 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+          className="mt-6 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tab.steps.map((s, n) => (
-              <li key={s.title} className="rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/10">
-                <span className="brand-gradient grid size-9 place-items-center rounded-xl text-base font-bold">{n + 1}</span>
+              <li key={s.title} className="surface rounded-2xl p-5">
+                <span className="brand-gradient grid size-9 place-items-center rounded-xl text-base font-bold text-white shadow-sm">{n + 1}</span>
                 <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{s.text}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
               </li>
             ))}
           </ol>

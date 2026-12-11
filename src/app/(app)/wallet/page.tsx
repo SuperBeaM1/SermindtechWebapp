@@ -45,11 +45,11 @@ export default async function WalletPage() {
             { label: "รอปิดงาน", value: w.held },
             { label: "รายได้สุทธิทั้งหมด", value: w.earnedTotal },
           ].map((s) => (
-            <div key={s.label} className={`flex flex-col-reverse ${card} ${s.strong ? "ink-bg text-white" : ""}`}>
+            <div key={s.label} className={`flex flex-col-reverse ${card} ${s.strong ? "brand-gradient border-transparent text-white" : ""}`}>
               <dd className={`mt-1 text-3xl font-bold tabular-nums ${s.strong ? "text-white" : "text-foreground"}`}>
                 {baht(s.value, t)}
               </dd>
-              <dt className={`text-sm ${s.strong ? "text-slate-300" : "text-muted-foreground"}`}>{t(s.label)}</dt>
+              <dt className={`text-sm ${s.strong ? "text-white/90" : "text-muted-foreground"}`}>{t(s.label)}</dt>
             </div>
           ))}
         </dl>

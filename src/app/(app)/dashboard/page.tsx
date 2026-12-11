@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone, ShieldCheck } from "lucide-react";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { Logo } from "@/components/Logo";
+import { chipTone } from "@/components/tones";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -164,14 +165,14 @@ export default async function Dashboard() {
 
   return (
     <div className="min-h-dvh">
-      <header className="ink-bg text-white">
+      <header className="aurora-bg topline border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-8">
-          <Logo dark />
+          <Logo />
           <div className="flex items-center gap-1">
             {admin && (
               <Link
                 href="/admin"
-                className="mr-1 inline-flex h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                className="btn-outline mr-1 inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <ShieldCheck className="size-4" aria-hidden />
                 {t("แอดมิน")}
@@ -183,13 +184,13 @@ export default async function Dashboard() {
           </div>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-8">
-          <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 ring-1 ring-white/15">
+          <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-cyan-800 ring-1 ring-cyan-200">
             {isTech ? t("บัญชีช่าง") : t("บัญชีผู้ว่าจ้าง")}
           </span>
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
             {t("สวัสดี,")}{" "}<span className="brand-text">{user.firstName} {user.lastName}</span>
           </h1>
-          <p className="mt-2 flex items-center gap-2 text-slate-300">
+          <p className="mt-2 flex items-center gap-2 text-muted-foreground">
             <Phone className="size-4" aria-hidden />
             <span className="tabular-nums">{fmtPhone(user.phone)}</span>
           </p>
@@ -200,11 +201,11 @@ export default async function Dashboard() {
         <h2 className="text-lg font-semibold text-foreground">{isTech ? t("เริ่มรับงาน") : t("ต้องการช่างแบบไหน?")}</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {menu.map(
-            ({ icon: Icon, title, text, href }) => {
+            ({ icon: Icon, title, text, href }, i) => {
               const body = (
                 <>
                   <div className="flex items-start justify-between">
-                    <span className="grid size-11 place-items-center rounded-xl bg-violet-100 text-primary">
+                    <span className={`${chipTone(i)} size-11`}>
                       <Icon className="size-5" aria-hidden />
                     </span>
                     {href ? (

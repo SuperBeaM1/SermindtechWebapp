@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { RoleSteps } from "./RoleSteps";
+import { chipTone } from "./tones";
 import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
 import { SKILLS } from "@/lib/technician";
 
@@ -28,7 +29,7 @@ import { SKILLS } from "@/lib/technician";
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
 const FEE = Math.round(PLATFORM_FEE_RATE * 100);
-const card = "rounded-2xl bg-white/[0.06] ring-1 ring-white/10";
+const card = "surface rounded-2xl";
 
 const SKILL_ICONS: Record<(typeof SKILLS)[number], LucideIcon> = {
   "ไฟฟ้า": Zap,
@@ -49,7 +50,7 @@ function SectionHead({ id, title, sub }: { id: string; title: string; sub?: stri
       <h2 id={id} className="text-2xl font-bold sm:text-3xl">
         {title}
       </h2>
-      {sub && <p className="mt-2 leading-relaxed text-slate-300">{sub}</p>}
+      {sub && <p className="mt-2 leading-relaxed text-muted-foreground">{sub}</p>}
     </header>
   );
 }
@@ -94,11 +95,11 @@ export function JobCategories({ t }: { t: T }) {
         sub={t("ลงงานได้ใน {n} หมวดหลัก ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ", { n: SKILLS.length })}
       />
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {SKILLS.map((k) => {
+        {SKILLS.map((k, i) => {
           const Icon = SKILL_ICONS[k];
           return (
             <li key={k} className={`flex items-center gap-3 p-4 ${card}`}>
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-cyan-300">
+              <span className={`${chipTone(i)} size-11 shrink-0`}>
                 <Icon className="size-5" aria-hidden />
               </span>
               <span className="text-sm font-semibold leading-snug">{t(k)}</span>
@@ -128,9 +129,9 @@ export function EscrowSection({ t, live = false }: { t: T; live?: boolean }) {
       {!live && (
         <p
           role="note"
-          className="mt-5 flex max-w-2xl items-start gap-2.5 rounded-xl bg-amber-400/10 px-4 py-3 text-sm leading-relaxed text-amber-100 ring-1 ring-amber-300/30"
+          className="mt-5 flex max-w-2xl items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-300"
         >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden />
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
           <span>{t("ช่วงทดลองให้บริการ (beta): ตอนนี้ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง")}</span>
         </p>
       )}
@@ -139,17 +140,17 @@ export function EscrowSection({ t, live = false }: { t: T; live?: boolean }) {
         {steps.map(({ icon: Icon, title, text }, i) => (
           <li key={title} className={`relative p-5 ${card}`}>
             <div className="flex items-center justify-between">
-              <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-cyan-300">
+              <span className={`${chipTone(i)} size-11`}>
                 <Icon className="size-5" aria-hidden />
               </span>
-              <span className="text-sm font-bold text-slate-500" aria-hidden>
+              <span className="text-sm font-bold text-violet-300" aria-hidden>
                 0{i + 1}
               </span>
             </div>
             <h3 className="mt-4 font-semibold">{title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{text}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
             {i < steps.length - 1 && (
-              <ArrowRight className="absolute -right-5 top-1/2 hidden size-4 -translate-y-1/2 text-cyan-300 lg:block" aria-hidden />
+              <ArrowRight className="absolute -right-5 top-1/2 hidden size-4 -translate-y-1/2 text-violet-400 lg:block" aria-hidden />
             )}
           </li>
         ))}
@@ -157,9 +158,9 @@ export function EscrowSection({ t, live = false }: { t: T; live?: boolean }) {
 
       <div className={`mt-6 p-6 ${card}`}>
         <h3 className="flex items-center gap-2 font-semibold">
-          <Scale className="size-5 text-cyan-300" aria-hidden /> {t("ถ้ามีปัญหาระหว่างทาง")}
+          <Scale className="size-5 text-violet-600" aria-hidden /> {t("ถ้ามีปัญหาระหว่างทาง")}
         </h3>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-300 marker:text-cyan-300">
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-violet-500">
           <li>{t("ก่อนชำระเงิน ลูกค้ายกเลิกงานได้ ทั้งก่อนเลือกช่างและหลังเลือกช่างแล้ว")}</li>
           <li>
             {t("หลังชำระเงิน ลูกค้าหรือช่างแจ้งปัญหาได้ในหน้างาน แอดมินจะพิจารณาจากรายละเอียด ข้อความในแชท และหลักฐาน แล้วตัดสินคืนเงินให้ลูกค้าหรือจ่ายเงินให้ช่าง")}
@@ -186,12 +187,12 @@ export function FaqSection({ t, live = false }: { t: T; live?: boolean }) {
       <SectionHead id="faq-title" title={t("คำถามที่พบบ่อย")} />
       <div className="mt-8 max-w-3xl space-y-3">
         {items.map(({ q, a }) => (
-          <details key={q} className={`group transition-colors open:bg-white/[0.09] ${card}`}>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 font-semibold focus-visible:outline-2 focus-visible:outline-cyan-300 [&::-webkit-details-marker]:hidden">
+          <details key={q} className={`group transition-colors open:bg-violet-50/60 ${card}`}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-5 font-semibold focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
               {q}
-              <ChevronDown className="size-5 shrink-0 text-cyan-300 transition-transform group-open:rotate-180" aria-hidden />
+              <ChevronDown className="size-5 shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden />
             </summary>
-            <p className="px-5 pb-5 leading-relaxed text-slate-300">{a}</p>
+            <p className="px-5 pb-5 leading-relaxed text-muted-foreground">{a}</p>
           </details>
         ))}
       </div>
@@ -201,23 +202,23 @@ export function FaqSection({ t, live = false }: { t: T; live?: boolean }) {
 
 export function ClosingCta({ t }: { t: T }) {
   return (
-    <section aria-labelledby="cta-title" className={`mt-20 p-8 text-center sm:p-12 ${card}`}>
+    <section aria-labelledby="cta-title" className={`aurora-panel mt-20 p-8 text-center sm:p-12 ${card}`}>
       <h2 id="cta-title" className="text-2xl font-bold sm:text-3xl">
         {t("พร้อมเริ่มแล้วหรือยัง?")}
       </h2>
-      <p className="mx-auto mt-3 max-w-xl leading-relaxed text-slate-300">
+      <p className="mx-auto mt-3 max-w-xl leading-relaxed text-muted-foreground">
         {t("สมัครฟรีด้วยเบอร์มือถือและอีเมล ไม่ว่าคุณจะมองหาช่างหรือต้องการหารายได้จากงานช่าง")}
       </p>
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         <Link
           href="/register"
-          className="brand-gradient inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold text-white shadow-lg shadow-violet-900/40 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          className="btn-brand inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
         </Link>
         <Link
           href="/login"
-          className="inline-flex h-12 items-center justify-center rounded-xl bg-white/10 px-6 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-cyan-300"
+          className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("ฉันมีบัญชีแล้ว")}
         </Link>

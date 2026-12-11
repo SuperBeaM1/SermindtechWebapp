@@ -95,7 +95,7 @@ export function ChatPanel({
               <div className="max-w-[80%]">
                 <p
                   className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
-                    mine ? "rounded-br-sm bg-primary text-on-primary" : "rounded-bl-sm bg-muted text-foreground"
+                    mine ? "rounded-br-sm brand-gradient text-white" : "rounded-bl-sm bg-muted text-foreground"
                   }`}
                 >
                   {tm(m.body)}
@@ -142,7 +142,7 @@ export function ChatPanel({
               type="submit"
               disabled={busy || !text.trim()}
               aria-label={t("ส่งข้อความ")}
-              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-primary text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl brand-gradient text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
             >
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
             </button>

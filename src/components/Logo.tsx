@@ -16,22 +16,22 @@ export function LogoMark({ size = 36, className = "" }: { size?: number; classNa
   );
 }
 
-export function Logo({ dark = false, size = 36, tagline = false }: { dark?: boolean; size?: number; tagline?: boolean | string }) {
+export function Logo({ size = 36, tagline = false }: { size?: number; tagline?: boolean | string }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
       <span className="flex flex-col leading-none">
-        <span className={`text-lg font-bold tracking-tight ${dark ? "text-white" : "text-[#10285c]"}`}>
+        <span className="text-lg font-bold tracking-tight text-foreground">
           Sermind
           <span
             className="bg-clip-text text-transparent"
-            style={{ backgroundImage: "linear-gradient(90deg,#f4511e 0%,#f97316 30%,#2f80ed 68%,#14a8a0 100%)" }}
+            style={{ backgroundImage: "linear-gradient(90deg,#0891b2 0%,#4f46e5 38%,#a21caf 72%,#ea580c 100%)" }}
           >
             Tech
           </span>
         </span>
         {tagline && (
-          <span className={`mt-1 text-[11px] font-medium tracking-wide ${dark ? "text-cyan-200/80" : "text-slate-500"}`}>
+          <span className="mt-1 text-[11px] font-medium tracking-wide text-muted-foreground">
             {typeof tagline === "string" ? tagline : SLOGAN}
           </span>
         )}

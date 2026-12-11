@@ -268,7 +268,7 @@ async function Users({ q, meId }: { q: string; meId: string }) {
           placeholder={t("ค้นหาเบอร์หรือชื่อ")}
           className="h-11 flex-1 rounded-xl border border-border bg-card px-4 focus:border-primary focus:outline-none focus:ring-4 focus:ring-violet-100"
         />
-        <button className="h-11 cursor-pointer rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover">
+        <button className="h-11 cursor-pointer rounded-xl btn-brand px-5 text-sm font-semibold">
           {t("ค้นหา")}
         </button>
       </form>

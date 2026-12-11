@@ -82,7 +82,7 @@ export function LanguageMenu({ current, className = "" }: { current: Locale; cla
         aria-controls={open ? menuId : undefined}
         aria-label={`Language / ภาษา: ${NAMES[current]}`}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-white/85 ring-1 ring-white/20 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300 ${
+        className={`inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-muted-foreground ring-1 ring-border transition-colors hover:bg-violet-50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary ${
           pending ? "opacity-60" : ""
         }`}
       >
