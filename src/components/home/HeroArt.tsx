@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Bell,
   Check,
   HelpCircle,
   Lock,
@@ -205,6 +206,79 @@ export function FaqArt({ className = "" }: { className?: string }) {
         </span>
         <span className="absolute right-[14%] top-[10%] size-2.5 rounded-full bg-cyan-400" />
         <span className="absolute left-[8%] top-[48%] size-2 rounded-full bg-orange-400" />
+      </div>
+    </div>
+  );
+}
+
+// Phone with a LINE chat for the "link LINE" section: the user sends "LINK <code>", the OA answers,
+// and job notifications start arriving. Wordless apart from the example code, so it needs no translation.
+export function LineArt({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`cat-cyan cat-art !h-auto aspect-[4/5] w-full rounded-3xl ring-1 ring-white ${className}`}
+    >
+      <div className="relative h-full w-full">
+        <span className="absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50" />
+        <div className="absolute left-1/2 top-[8%] w-[62%] -translate-x-1/2 overflow-hidden rounded-[1.6rem] bg-white shadow-[0_22px_40px_-18px_var(--art-shadow)] ring-4 ring-white/70">
+          <div className="flex items-center gap-2 bg-[#06C755] px-3 py-2.5">
+            <span className="brand-gradient grid size-7 place-items-center rounded-full text-white">
+              <Wrench className="size-3.5" />
+            </span>
+            <span className="flex-1 space-y-1">
+              <span className="block h-1.5 w-2/3 rounded-full bg-white/90" />
+              <span className="block h-1.5 w-1/3 rounded-full bg-white/50" />
+            </span>
+          </div>
+          <div className="min-h-[17rem] space-y-3 bg-sky-50 px-3 py-4">
+            <div className="w-4/5 space-y-1.5 rounded-2xl rounded-tl-sm bg-white p-2.5 shadow-sm">
+              <Line w="w-full" dark />
+              <Line w="w-2/3" />
+            </div>
+            <div className="ml-auto w-fit rounded-2xl rounded-tr-sm bg-[#06C755] px-3 py-2 text-xs font-bold tracking-wide text-white shadow-sm">
+              LINK 7K3M9XQ2
+            </div>
+            <div className="flex w-4/5 items-center gap-2 rounded-2xl rounded-tl-sm bg-white p-2.5 shadow-sm">
+              <Check className="size-6 shrink-0 rounded-full bg-[#06C755] p-1 text-white" />
+              <span className="flex-1 space-y-1.5">
+                <Line w="w-full" dark />
+                <Line w="w-1/2" />
+              </span>
+            </div>
+            <div className="flex w-4/5 items-center gap-2 rounded-2xl rounded-tl-sm bg-white p-2.5 shadow-sm">
+              <Bell className="size-6 shrink-0 rounded-full bg-orange-100 p-1 text-orange-600" />
+              <span className="flex-1 space-y-1.5">
+                <Line w="w-full" dark />
+                <Line w="w-3/4" />
+              </span>
+            </div>
+          </div>
+        </div>
+        <div
+          className={`floaty absolute right-[5%] top-[22%] flex items-center gap-2 rounded-2xl p-2.5 ${pane}`}
+        >
+          <span className="grid size-8 place-items-center rounded-xl bg-violet-100 text-violet-600">
+            <Zap className="size-4" />
+          </span>
+          <span className="w-14 space-y-1.5">
+            <Line w="w-full" dark />
+            <Line w="w-2/3" />
+          </span>
+        </div>
+        <div
+          className={`floaty-slow absolute bottom-[10%] left-[4%] flex items-center gap-2 rounded-2xl p-2.5 ${pane}`}
+        >
+          <span className="grid size-8 place-items-center rounded-xl bg-emerald-100 text-emerald-600">
+            <MessageCircle className="size-4" />
+          </span>
+          <span className="w-14 space-y-1.5">
+            <Line w="w-full" dark />
+            <Line w="w-1/2" />
+          </span>
+        </div>
+        <span className="absolute right-[12%] bottom-[16%] size-2.5 rounded-full bg-fuchsia-400" />
+        <span className="absolute left-[10%] top-[12%] size-2 rounded-full bg-orange-400" />
       </div>
     </div>
   );

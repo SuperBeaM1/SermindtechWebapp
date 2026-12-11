@@ -2,16 +2,22 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  BellRing,
+  Check,
   ChevronDown,
   HandCoins,
   LockKeyhole,
+  LogIn,
+  MessageCircle,
   Scale,
+  Send,
   TriangleAlert,
+  UserPlus,
   Wallet,
   Wrench,
   Zap,
 } from "lucide-react";
-import { FaqArt } from "./home/HeroArt";
+import { FaqArt, LineArt } from "./home/HeroArt";
 import { TopicArt } from "./learn/LearnArt";
 import { SKILL_ART } from "./category-art";
 import { RoleSteps } from "./RoleSteps";
@@ -279,6 +285,108 @@ export function EscrowSection({ t, live = false }: { t: T; live?: boolean }) {
             )}
           </li>
         </ul>
+      </div>
+    </section>
+  );
+}
+
+export function LineGuide({
+  t,
+  live,
+  oa,
+}: {
+  t: T;
+  live: boolean;
+  oa: string;
+}) {
+  const steps = [
+    {
+      icon: LogIn,
+      title: t("เข้าสู่ระบบแล้วเปิดหน้าบัญชี"),
+      text: t("เปิดเมนู “บัญชี” หาหัวข้อ “แจ้งเตือนทาง LINE” แล้วกดปุ่ม “เชื่อม LINE”"),
+    },
+    {
+      icon: UserPlus,
+      title: t("เปิดแชท LINE ของ SermindTech"),
+      text: t("กด “เปิด LINE เพื่อส่งรหัส” หรือเพิ่มเพื่อน {oa} ในแอป LINE เอง", { oa }),
+    },
+    {
+      icon: Send,
+      title: t("ส่งรหัสเชื่อมต่อ"),
+      text: t("ระบบพิมพ์ข้อความ LINK ตามด้วยรหัสให้แล้ว แค่กดส่ง รหัสใช้ได้ 10 นาที"),
+    },
+    {
+      icon: BellRing,
+      title: t("กลับมาตรวจสถานะ"),
+      text: t("กลับมาที่เว็บ กด “ส่งแล้ว ตรวจสถานะ” เมื่อเห็น “เชื่อมแล้ว” ก็พร้อมรับแจ้งเตือน"),
+    },
+  ];
+  return (
+    <section aria-labelledby="line-title" className="mt-20">
+      <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+        <div>
+          <SectionHead
+            id="line-title"
+            title={t("เชื่อม LINE รับแจ้งเตือนได้ทันที")}
+            sub={t(
+              "รับแจ้งงานใหม่ ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน",
+            )}
+          />
+          <ol className="mt-8 space-y-3">
+            {steps.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className={`flex gap-4 p-4 ${card}`}>
+                <span className={`${chipTone(i)} size-11 shrink-0`}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <h3 className="font-semibold">
+                    <span
+                      className="mr-2 text-sm font-bold text-violet-300"
+                      aria-hidden
+                    >
+                      0{i + 1}
+                    </span>
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {text}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {live ? (
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href={`https://line.me/R/ti/p/${encodeURIComponent(oa)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#06C755] px-6 font-semibold text-white transition-colors hover:bg-[#05b04b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06C755]"
+              >
+                <MessageCircle className="size-5" aria-hidden />
+                {t("เพิ่มเพื่อน LINE {oa}", { oa })}
+              </a>
+              <Link
+                href="/account"
+                className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("ไปหน้าบัญชี")}
+              </Link>
+            </div>
+          ) : (
+            <p
+              role="note"
+              className="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-300"
+            >
+              {t("ระบบแจ้งเตือนทาง LINE จะเปิดให้ใช้เร็วๆ นี้")}
+            </p>
+          )}
+          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+            <Check className="size-4 text-emerald-600" aria-hidden />
+            {t("ยกเลิกการเชื่อมได้ทุกเมื่อที่หน้าบัญชี")}
+          </p>
+        </div>
+        <LineArt className="max-w-md lg:ml-auto" />
       </div>
     </section>
   );

@@ -298,6 +298,34 @@ const en: Messages = {
   "ทีมงานตรวจเอกสารช่าง": "Our team checks technician documents",
   "เงินพักไว้จนคุณยืนยันงาน": "Money held until you confirm the job",
   "แชทและส่งรูปในหน้างาน": "Chat and send photos in the job",
+  "เชื่อม LINE รับแจ้งเตือนได้ทันที":
+    "Link LINE to get alerts instantly",
+  "รับแจ้งงานใหม่ ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน":
+    "Get new jobs, offers, messages and payment updates on LINE, no need to keep the site open. Set it up once in 4 steps.",
+  "เข้าสู่ระบบแล้วเปิดหน้าบัญชี":
+    "Sign in and open Account",
+  "เปิดเมนู “บัญชี” หาหัวข้อ “แจ้งเตือนทาง LINE” แล้วกดปุ่ม “เชื่อม LINE”":
+    "Open the “Account” menu, find “LINE notifications” and tap “Link LINE”.",
+  "เปิดแชท LINE ของ SermindTech":
+    "Open the SermindTech LINE chat",
+  "กด “เปิด LINE เพื่อส่งรหัส” หรือเพิ่มเพื่อน {oa} ในแอป LINE เอง":
+    "Tap “Open LINE to send the code”, or add {oa} as a friend in the LINE app yourself.",
+  "ส่งรหัสเชื่อมต่อ":
+    "Send the link code",
+  "ระบบพิมพ์ข้อความ LINK ตามด้วยรหัสให้แล้ว แค่กดส่ง รหัสใช้ได้ 10 นาที":
+    "The message “LINK” plus your code is typed for you, just tap send. The code works for 10 minutes.",
+  "กลับมาตรวจสถานะ":
+    "Come back and check",
+  "กลับมาที่เว็บ กด “ส่งแล้ว ตรวจสถานะ” เมื่อเห็น “เชื่อมแล้ว” ก็พร้อมรับแจ้งเตือน":
+    "Return to the site and tap “Sent, check status”. When it shows “Linked”, you are ready to get alerts.",
+  "เพิ่มเพื่อน LINE {oa}":
+    "Add LINE friend {oa}",
+  "ไปหน้าบัญชี":
+    "Go to Account",
+  "ยกเลิกการเชื่อมได้ทุกเมื่อที่หน้าบัญชี":
+    "You can unlink any time on the Account page.",
+  "ระบบแจ้งเตือนทาง LINE จะเปิดให้ใช้เร็วๆ นี้":
+    "LINE notifications will be available soon",
 };
 
 export default en;

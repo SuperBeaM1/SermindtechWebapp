@@ -11,12 +11,14 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { paymentMode } from "@/lib/payment-config";
+import { LINE_LIVE, LINE_OA_ID } from "@/lib/line";
 import {
   ClosingCta,
   EscrowSection,
   FaqSection,
   HowItWorks,
   JobCategories,
+  LineGuide,
 } from "@/components/HomeSections";
 import { SLOGAN } from "@/components/Logo";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
@@ -158,6 +160,7 @@ export default async function Home() {
         <HowItWorks t={t} />
         <JobCategories t={t} />
         <EscrowSection t={t} live={paymentMode() === "live"} />
+        <LineGuide t={t} live={LINE_LIVE} oa={LINE_OA_ID} />
         <FaqSection t={t} live={paymentMode() === "live"} />
         <ClosingCta t={t} />
       </main>
