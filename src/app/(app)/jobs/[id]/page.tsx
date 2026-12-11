@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { formatDate } from "@/i18n/core";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Award, CalendarDays, CheckCircle2, Clock, GraduationCap, MapPin, Navigation, Phone, Zap } from "lucide-react";
+import { ArrowLeft, Award, CalendarDays, Camera, CheckCircle2, Clock, GraduationCap, MapPin, Navigation, PackageCheck, Phone, Truck, Zap } from "lucide-react";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { AcceptOfferButton, JobStatusButton, MyOfferPanel, OfferForm, ReviewForm } from "@/components/JobActions";
 import { ActionButton } from "@/components/ActionButton";
@@ -16,9 +16,10 @@ import { DisputeForm } from "@/components/DisputeForm";
 import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { getCurrentUser } from "@/lib/auth";
-import { getJob, getMyOffer, getReview, listMessages, listOffers } from "@/lib/jobs-db";
+import { getJob, getMyOffer, getReview, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
+import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
-import { JOB_MODES, JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
+import { HANDOVERS, JOB_MODES, JOB_STATUS, MAX_HANDOVER_PHOTOS, baht, timeAgo } from "@/lib/jobs";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -52,13 +53,15 @@ export default async function JobPage({
   const showPrivate = isOwner || isAssignedTech;
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const paid = showPrivate && job.status !== "open";
-  const [myOffer, offers, review, payment, dispute, messages] = await Promise.all([
+  const handoverOn = job.handover !== "onsite";
+  const [myOffer, offers, review, payment, dispute, messages, handoverPhotos] = await Promise.all([
     isTech ? getMyOffer(job.id, user.id) : null,
     isOwner ? listOffers(job.id) : [],
     job.status === "completed" && showPrivate ? getReview(job.id) : null,
     paid ? getPayment(job.id) : null,
     paid ? getDispute(job.id) : null,
     chatOpen ? listMessages(job.id) : [],
+    showPrivate && handoverOn && job.status !== "open" ? listHandoverPhotos(job.id, job.customerId) : [],
   ]);
   // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
   if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
@@ -154,6 +157,26 @@ export default async function JobPage({
                     <dd className="font-medium text-foreground">{timeAgo(job.createdAt, t)}</dd>
                   </div>
                 </div>
+                {handoverOn && (
+                  <div className="flex gap-3">
+                    {job.handover === "pickup" ? (
+                      <Truck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                    ) : (
+                      <PackageCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                    )}
+                    <div>
+                      <dt className="text-sm text-muted-foreground">{t("การรับ-ส่งของ")}</dt>
+                      <dd className="font-medium text-foreground">{t(HANDOVERS[job.handover].label)}</dd>
+                      {isTech && !isAssignedTech && job.status === "open" && (
+                        <dd className="text-xs text-muted-foreground">
+                          {job.handover === "pickup"
+                            ? t("ลูกค้าต้องการให้ช่างไปรับของ เสนอราคาเมื่อคุณอยู่ในพื้นที่ใกล้เคียง")
+                            : t("ลูกค้าจะนำของมาส่งเอง นัดสถานที่กับลูกค้าทางแชทหลังได้รับเลือก")}
+                        </dd>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {job.neededBy && (
                   <div className="flex gap-3">
                     <CalendarDays className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
@@ -177,6 +200,62 @@ export default async function JobPage({
                 </a>
               )}
             </section>
+
+            {showPrivate && handoverOn && (job.status === "assigned" || handoverPhotos.length > 0) && (
+              <section className={card} aria-labelledby="handover-title">
+                <h2 id="handover-title" className="flex items-center gap-2 font-semibold text-foreground">
+                  <Camera className="size-5 text-primary" aria-hidden /> {t("รูปตอนรับ-ส่งของ")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {job.handover === "pickup"
+                    ? t("ช่างถ่ายรูปสภาพของตอนรับของจากลูกค้า เพื่อเป็นหลักฐานของทั้งสองฝ่าย")
+                    : t("ลูกค้าถ่ายรูปสภาพของตอนนำมาส่งให้ช่าง เพื่อเป็นหลักฐานของทั้งสองฝ่าย")}
+                </p>
+                {handoverPhotos.length > 0 ? (
+                  <>
+                    <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {handoverPhotos.map((p, i) => (
+                        <li key={p.id}>
+                          <a href={p.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-border">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={p.url} alt={t("รูปตอนรับ-ส่งของที่ {n}", { n: i + 1 })} className="aspect-square w-full object-cover transition-transform hover:scale-105" />
+                          </a>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {p.byCustomer ? t("ลูกค้าถ่าย") : t("ช่างถ่าย")} · {timeAgo(p.createdAt, t)}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                    {handoverPhotos.some((p) => p.note) && (
+                      <ul className="mt-3 space-y-1 text-sm text-foreground">
+                        {handoverPhotos
+                          .filter((p) => p.note)
+                          .map((p) => (
+                            <li key={p.id}>
+                              <span className="text-muted-foreground">{p.byCustomer ? t("ลูกค้าถ่าย") : t("ช่างถ่าย")}:</span> &ldquo;{p.note}&rdquo;
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                    {(job.handover === "pickup" ? isAssignedTech : isOwner)
+                      ? job.handover === "pickup"
+                        ? t("ถ่ายรูปสภาพของตอนรับของจากลูกค้า แล้วกดส่งรูป")
+                        : t("ถ่ายรูปสภาพของก่อนนำไปส่งให้ช่าง แล้วกดส่งรูป")
+                      : job.handover === "pickup"
+                        ? t("รอช่างถ่ายรูปตอนรับของ")
+                        : t("รอลูกค้าถ่ายรูปตอนส่งของ")}
+                  </p>
+                )}
+                {job.status === "assigned" &&
+                  (job.handover === "pickup" ? isAssignedTech : isOwner) &&
+                  handoverPhotos.length < MAX_HANDOVER_PHOTOS && (
+                    <HandoverUpload jobId={job.id} remaining={MAX_HANDOVER_PHOTOS - handoverPhotos.length} />
+                  )}
+              </section>
+            )}
 
             {isOwner && (
               <section className={card} aria-labelledby="offers-title">

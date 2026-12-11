@@ -1,7 +1,7 @@
 import "server-only";
 import { supabase } from "./db";
 import { cancelAssignedJob, notify } from "./platform";
-import type { JobInput, JobMode, JobStatus } from "./jobs";
+import { MAX_HANDOVER_PHOTOS, type Handover, type JobInput, type JobMode, type JobStatus } from "./jobs";
 
 const PHOTO_BUCKET = "job-photos";
 
@@ -19,6 +19,7 @@ export type Job = {
   budgetMin: number;
   budgetMax: number;
   neededBy: string | null;
+  handover: Handover;
   status: JobStatus;
   assignedTechnicianId: string | null;
   createdAt: string;
@@ -61,6 +62,7 @@ type JobRow = {
   budget_min: number;
   budget_max: number;
   needed_by: string | null;
+  handover?: Handover | null;
   status: JobStatus;
   assigned_technician_id: string | null;
   created_at: string;
@@ -80,6 +82,7 @@ const toJob = (r: JobRow): Job => ({
   budgetMin: r.budget_min,
   budgetMax: r.budget_max,
   neededBy: r.needed_by,
+  handover: r.handover ?? "onsite",
   status: r.status,
   assignedTechnicianId: r.assigned_technician_id,
   createdAt: r.created_at,
@@ -109,6 +112,8 @@ export async function createJob(customerId: string, j: JobInput, photos: File[])
         budget_min: Number(j.budgetMin),
         budget_max: Number(j.budgetMax),
         needed_by: j.mode === "project" && j.neededBy ? j.neededBy : null,
+        // Only sent when chosen, so job posting keeps working until the handover migration has been run.
+        ...(j.handover !== "onsite" ? { handover: j.handover } : {}),
       })
       .select("id")
       .single(),
@@ -495,4 +500,77 @@ export async function sendMessage(jobId: string, senderId: string, body: string)
   const to = job && (senderId === job.customer_id ? job.assigned_technician_id : job.customer_id);
   if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
   return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at };
+}
+
+export type HandoverPhoto = { id: string; url: string; note: string; byCustomer: boolean; createdAt: string };
+
+/** Photos taken when the item changes hands (pickup: by the technician, dropoff: by the customer). */
+export async function listHandoverPhotos(jobId: string, customerId: string): Promise<HandoverPhoto[]> {
+  const rows =
+    check(
+      await supabase
+        .from("job_handover_photos")
+        .select("id, uploaded_by, storage_path, note, created_at")
+        .eq("job_id", jobId)
+        .order("created_at", { ascending: true }),
+    ) ?? [];
+  if (!rows.length) return [];
+  const signed = (await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(rows.map((r) => r.storage_path), 3600)).data ?? [];
+  const urls = new Map(signed.map((s) => [s.path, s.signedUrl]));
+  return rows.flatMap((r) => {
+    const url = urls.get(r.storage_path);
+    return url ? [{ id: r.id, url, note: r.note, byCustomer: r.uploaded_by === customerId, createdAt: r.created_at }] : [];
+  });
+}
+
+export type HandoverResult = { ok: true } | { ok: false; error: string; status: number };
+
+export async function addHandoverPhotos(jobId: string, userId: string, files: File[], note: string): Promise<HandoverResult> {
+  const fail = (error: string, status: number): HandoverResult => ({ ok: false, error, status });
+  if (!isId(jobId)) return fail("ไม่พบงานนี้", 404);
+  const job = check(
+    await supabase
+      .from("jobs")
+      .select("title, customer_id, assigned_technician_id, status, handover")
+      .eq("id", jobId)
+      .maybeSingle(),
+  );
+  if (!job) return fail("ไม่พบงานนี้", 404);
+  const isCustomer = userId === job.customer_id;
+  const isTech = userId === job.assigned_technician_id;
+  if (!isCustomer && !isTech) return fail("ไม่มีสิทธิ์", 403);
+  if (!job.handover || job.handover === "onsite") return fail("งานนี้ไม่มีการรับ-ส่งของ", 400);
+  if (job.status !== "assigned") return fail("ส่งรูปได้เฉพาะระหว่างที่งานกำลังดำเนินการ", 400);
+  if (job.handover === "pickup" && !isTech) return fail("ช่างเป็นผู้ถ่ายรูปตอนรับของ", 403);
+  if (job.handover === "dropoff" && !isCustomer) return fail("ลูกค้าเป็นผู้ถ่ายรูปตอนส่งของ", 403);
+
+  const existing = (
+    await supabase.from("job_handover_photos").select("id", { count: "exact", head: true }).eq("job_id", jobId)
+  ).count ?? 0;
+  if (existing + files.length > MAX_HANDOVER_PHOTOS) return fail(`ส่งรูปได้สูงสุด ${MAX_HANDOVER_PHOTOS} รูปต่องาน`, 400);
+
+  const uploaded: string[] = [];
+  try {
+    for (const f of files) {
+      const path = `${jobId}/handover/${crypto.randomUUID()}${PHOTO_EXT[f.type]}`;
+      const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, f, { contentType: f.type });
+      if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
+      uploaded.push(path);
+    }
+    check(
+      await supabase.from("job_handover_photos").insert(
+        uploaded.map((p, i) => ({ job_id: jobId, uploaded_by: userId, storage_path: p, note: i === 0 ? note : "" })),
+      ),
+    );
+  } catch (e) {
+    if (uploaded.length) await supabase.storage.from(PHOTO_BUCKET).remove(uploaded);
+    throw e;
+  }
+
+  const other = isCustomer ? job.assigned_technician_id : job.customer_id;
+  if (other)
+    await notify(other, isCustomer ? "ลูกค้าส่งรูปของให้แล้ว" : "ช่างถ่ายรูปตอนรับของแล้ว", job.title, `/jobs/${jobId}`, {
+      dedupeUnread: true,
+    });
+  return { ok: true };
 }

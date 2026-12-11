@@ -2,20 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera, Crosshair, Loader2, MapPin, X, Zap, ClipboardList } from "lucide-react";
+import { Camera, ClipboardList, Crosshair, House, Loader2, MapPin, PackageCheck, Truck, X, Zap, type LucideIcon } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 import { useT } from "@/i18n/client";
 import {
   JOB_CATEGORIES,
+  HANDOVERS,
   JOB_MODES,
   MAX_JOB_PHOTOS,
   MAX_PHOTO_BYTES,
   PHOTO_TYPES,
+  REMOTE_CATEGORIES,
   validateJob,
+  type Handover,
   type JobErrors,
   type JobInput,
   type JobMode,
 } from "@/lib/jobs";
+
+const HANDOVER_ICONS: Record<Handover, LucideIcon> = { onsite: House, pickup: Truck, dropoff: PackageCheck };
 
 const ctl = (err?: string) => ({ "aria-invalid": !!err, className: `${inputCls} ${err ? badCls : okCls}` });
 
@@ -34,6 +39,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
     budgetMin: "",
     budgetMax: "",
     neededBy: "",
+    handover: "onsite",
   });
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [errors, setErrors] = useState<JobErrors & { form?: string }>({});
@@ -77,8 +83,11 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
     );
   }
 
+  const remote = REMOTE_CATEGORIES.includes(j.category);
+
   async function submit() {
-    const errs = validateJob(j);
+    const input: JobInput = { ...j, handover: remote ? "onsite" : j.handover };
+    const errs = validateJob(input);
     setErrors(errs);
     if (Object.keys(errs).length) {
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -87,7 +96,7 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
     setSaving(true);
     try {
       const fd = new FormData();
-      fd.append("data", JSON.stringify(j));
+      fd.append("data", JSON.stringify(input));
       photos.forEach((p) => fd.append("photos", p.file));
       const res = await fetch("/api/jobs", { method: "POST", body: fd });
       const data = await res.json();
@@ -147,6 +156,38 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
           ))}
         </select>
       </Field>
+
+      {!remote && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-foreground">{t("การรับ-ส่งของ")}</legend>
+          <div className="grid gap-3">
+            {(Object.keys(HANDOVERS) as Handover[]).map((h) => {
+              const Icon = HANDOVER_ICONS[h];
+              const on = j.handover === h;
+              return (
+                <label
+                  key={h}
+                  className={`flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
+                    on ? "border-primary bg-violet-50" : "border-border bg-card hover:border-violet-300"
+                  }`}
+                >
+                  <input type="radio" name="handover" className="sr-only" checked={on} onChange={() => set("handover", h)} />
+                  <Icon className={`size-6 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                  <span>
+                    <span className="block font-semibold text-foreground">{t(HANDOVERS[h].label)}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{t(HANDOVERS[h].hint)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {errors.handover && (
+            <p role="alert" className="mt-1.5 text-sm text-destructive">
+              {tm(errors.handover)}
+            </p>
+          )}
+        </fieldset>
+      )}
 
       <Field id="title" label={t("หัวข้องาน")} error={errors.title}>
         <input

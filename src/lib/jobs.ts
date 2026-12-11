@@ -17,6 +17,17 @@ export const JOB_STATUS = {
 } as const;
 export type JobStatus = keyof typeof JOB_STATUS;
 
+// How the item reaches the technician. Remote work (web / app) always uses "onsite".
+export const HANDOVERS = {
+  onsite: { label: "ช่างมาทำที่หน้างาน", hint: "ช่างเดินทางไปที่ที่อยู่ของคุณ" },
+  pickup: { label: "ให้ช่างไปรับของมาซ่อม", hint: "เหมาะเมื่ออยู่ในพื้นที่ใกล้เคียงช่าง ช่างจะถ่ายรูปสภาพของตอนรับ" },
+  dropoff: { label: "ฉันนำของไปส่งให้ช่างเอง", hint: "นัดสถานที่กับช่างหลังเลือกช่าง และคุณถ่ายรูปของตอนส่งไว้เป็นหลักฐาน" },
+} as const;
+export type Handover = keyof typeof HANDOVERS;
+export const REMOTE_CATEGORIES: string[] = ["เขียนเว็บ / แอป"];
+export const MAX_HANDOVER_PHOTOS = 6;
+export const MAX_HANDOVER_BATCH = 4;
+
 export const MAX_JOB_PHOTOS = 4;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -33,6 +44,7 @@ export type JobInput = {
   budgetMin: string;
   budgetMax: string;
   neededBy: string; // YYYY-MM-DD or ""
+  handover: Handover;
 };
 
 export type JobErrors = Partial<Record<keyof JobInput | "photos", string>>;
@@ -52,6 +64,7 @@ export function validateJob(j: JobInput): JobErrors {
   if (j.budgetMin === "" || !Number.isInteger(min) || min < 0) e.budgetMin = "กรอกงบขั้นต่ำ (บาท)";
   if (j.budgetMax === "" || !Number.isInteger(max) || max < Math.max(min, 1) || max > 10_000_000)
     e.budgetMax = "งบสูงสุดต้องไม่น้อยกว่างบขั้นต่ำ";
+  if (!(j.handover in HANDOVERS)) e.handover = "เลือกวิธีรับ-ส่งของ";
   if (j.mode === "project" && j.neededBy && !/^\d{4}-\d{2}-\d{2}$/.test(j.neededBy)) e.neededBy = "วันที่ไม่ถูกต้อง";
   return e;
 }

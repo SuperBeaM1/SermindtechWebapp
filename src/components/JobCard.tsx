@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
-import { Clock, MapPin, Users, Zap } from "lucide-react";
+import { Clock, MapPin, PackageCheck, Truck, Users, Zap } from "lucide-react";
 import { StatusBadge } from "./AppHeader";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import type { JobListItem } from "@/lib/jobs-db";
@@ -21,6 +21,16 @@ export async function JobCard({ job, extra }: { job: JobListItem; extra?: React.
             </span>
           )}
           <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">{t(job.category)}</span>
+          {job.handover === "pickup" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2.5 py-0.5 text-xs font-medium text-cyan-900">
+              <Truck className="size-3.5" aria-hidden /> {t("ช่างไปรับของ")}
+            </span>
+          )}
+          {job.handover === "dropoff" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2.5 py-0.5 text-xs font-medium text-cyan-900">
+              <PackageCheck className="size-3.5" aria-hidden /> {t("ลูกค้าส่งเอง")}
+            </span>
+          )}
           <span className="ml-auto">
             <StatusBadge label={t(st.label)} tone={st.tone} />
           </span>
