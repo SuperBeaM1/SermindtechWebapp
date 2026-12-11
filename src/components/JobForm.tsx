@@ -24,7 +24,8 @@ const HANDOVER_ICONS: Record<Handover, LucideIcon> = { onsite: House, pickup: Tr
 
 const ctl = (err?: string) => ({ "aria-invalid": !!err, className: `${inputCls} ${err ? badCls : okCls}` });
 
-export function JobForm({ initialMode }: { initialMode: JobMode }) {
+/** `modeArt` holds server-rendered pictures for the two job modes, so their code stays out of this client bundle. */
+export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeArt?: Partial<Record<JobMode, React.ReactNode>> }) {
   const { t, tm } = useT();
   const router = useRouter();
   const [j, setJ] = useState<JobInput>({
@@ -130,15 +131,18 @@ export function JobForm({ initialMode }: { initialMode: JobMode }) {
             return (
               <label
                 key={m}
-                className={`flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
-                  on ? "border-primary bg-violet-50" : "border-border bg-card hover:border-violet-300"
+                className={`flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 transition-all duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
+                  on ? "border-primary bg-violet-50 shadow-md" : "border-border bg-card hover:-translate-y-0.5 hover:border-violet-300"
                 }`}
               >
                 <input type="radio" name="mode" className="sr-only" checked={on} onChange={() => set("mode", m)} />
-                <Icon className={`size-6 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
-                <span>
-                  <span className="block font-semibold text-foreground">{t(JOB_MODES[m].label)}</span>
-                  <span className="block text-sm text-muted-foreground">{t(JOB_MODES[m].hint)}</span>
+                {modeArt?.[m]}
+                <span className="flex gap-3 p-4">
+                  <Icon className={`size-6 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                  <span>
+                    <span className="block font-semibold text-foreground">{t(JOB_MODES[m].label)}</span>
+                    <span className="block text-sm text-muted-foreground">{t(JOB_MODES[m].hint)}</span>
+                  </span>
                 </span>
               </label>
             );

@@ -6,6 +6,7 @@ import { LanguageMenu } from "@/components/LanguageMenu";
 import { Logo } from "@/components/Logo";
 import { chipTone } from "@/components/tones";
 import { LogoutButton } from "@/components/LogoutButton";
+import { TopicArt } from "@/components/learn/LearnArt";
 import { NotificationBell } from "@/components/NotificationBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { getCurrentUser, isAdmin, preload } from "@/lib/auth";
@@ -25,15 +26,15 @@ export async function generateMetadata() {
 
 const menus = {
   customer: [
-    { icon: Zap, title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์", href: "/jobs/new?mode=express" },
-    { icon: ClipboardList, title: "ประกาศงาน", text: "โพสต์งานโครงการ ให้ช่างมาเสนอราคา", href: "/jobs/new?mode=project" },
-    { icon: Star, title: "งานของฉัน", text: "ติดตามงานและเลือกช่างจากข้อเสนอ", href: "/jobs" },
+    { icon: Zap, art: "express", title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์", href: "/jobs/new?mode=express" },
+    { icon: ClipboardList, art: "project", title: "ประกาศงาน", text: "โพสต์งานโครงการ ให้ช่างมาเสนอราคา", href: "/jobs/new?mode=project" },
+    { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามงานและเลือกช่างจากข้อเสนอ", href: "/jobs" },
   ],
   technician: [
-    { icon: Radar, title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
-    { icon: Wallet, title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
-    { icon: FolderKanban, title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
-    { icon: IdCard, title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร", href: "/verify" },
+    { icon: Radar, art: "t-offer", title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
+    { icon: Wallet, art: "t-paid", title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
+    { icon: FolderKanban, art: "vetted", title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
+    { icon: IdCard, art: "t-verify", title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร", href: "/verify" },
   ],
 };
 
@@ -156,8 +157,8 @@ export default async function Dashboard() {
   const isTech = user.role === "technician";
   const admin = isAdmin(user);
   const menu = [
-    ...(menus[user.role] as { icon: typeof Zap; title: string; text: string; href?: string }[]),
-    ...(admin ? [{ icon: ShieldCheck, title: "แอดมิน", text: "ตรวจยืนยันตัวตน ถอนเงิน ข้อพิพาท ผู้ใช้ และงาน", href: "/admin" }] : []),
+    ...(menus[user.role] as { icon: typeof Zap; art: string; title: string; text: string; href?: string }[]),
+    ...(admin ? [{ icon: ShieldCheck, art: "escrow", title: "แอดมิน", text: "ตรวจยืนยันตัวตน ถอนเงิน ข้อพิพาท ผู้ใช้ และงาน", href: "/admin" }] : []),
   ];
   const [ratings, reviews] = isTech
     ? (await techData)!
@@ -199,42 +200,45 @@ export default async function Dashboard() {
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <h2 className="text-lg font-semibold text-foreground">{isTech ? t("เริ่มรับงาน") : t("ต้องการช่างแบบไหน?")}</h2>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {menu.map(
-            ({ icon: Icon, title, text, href }, i) => {
-              const body = (
-                <>
-                  <div className="flex items-start justify-between">
-                    <span className={`${chipTone(i)} size-11`}>
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    {href ? (
-                      <ArrowRight className="size-5 text-muted-foreground" aria-hidden />
-                    ) : (
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("เร็วๆ นี้")}</span>
-                    )}
+        <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {menu.map(({ icon: Icon, art, title, text, href }, i) => {
+            const body = (
+              <>
+                <TopicArt slug={art} wide className="!rounded-none !ring-0" />
+                <div className="flex flex-1 items-center gap-3 p-4">
+                  <span className={`${chipTone(i)} size-10 shrink-0`}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold leading-snug text-foreground">{t(title)}</h3>
+                    <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{t(text)}</p>
                   </div>
-                  <h3 className="mt-4 font-semibold text-foreground">{t(title)}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{t(text)}</p>
-                </>
-              );
-              const cls = "block h-full rounded-2xl border border-border bg-card p-5 shadow-sm";
-              return (
-                <li key={title}>
                   {href ? (
-                    <Link
-                      href={href}
-                      className={`${cls} transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
-                    >
-                      {body}
-                    </Link>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-50 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white">
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                    </span>
                   ) : (
-                    <div className={cls}>{body}</div>
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{t("เร็วๆ นี้")}</span>
                   )}
-                </li>
-              );
-            },
-          )}
+                </div>
+              </>
+            );
+            const cls = "surface group flex h-full flex-col overflow-hidden rounded-2xl";
+            return (
+              <li key={title}>
+                {href ? (
+                  <Link
+                    href={href}
+                    className={`${cls} transition-all duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className={cls}>{body}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         {user.technician && (

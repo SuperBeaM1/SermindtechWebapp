@@ -552,19 +552,25 @@ export function LearnArt({
   tone,
   className = "",
   compact = false,
+  wide = false,
 }: {
   kind: ArtKind;
   tone: string;
   className?: string;
   compact?: boolean;
+  /** A 2:1 banner for menu cards: the scene is scaled to the height, so it is never cropped. */
+  wide?: boolean;
 }) {
   // The scene is 21rem x 17rem. It is centred absolutely and scaled by the width of the tile, so it never gets cropped.
+  const scale = wide
+    ? "scale-[0.35] @[12rem]:scale-[0.41] @[16rem]:scale-[0.5] @[20rem]:scale-[0.6] @[24rem]:scale-[0.72] @[28rem]:scale-[0.85]"
+    : "scale-[0.7] @[17rem]:scale-[0.78] @[21rem]:scale-[0.95] @[27rem]:scale-[1.1] @[34rem]:scale-[1.3]";
   return (
     <div
       aria-hidden
-      className={`cat-art ${tone} @container aspect-[5/4] !h-auto w-full ring-1 ring-white ${compact ? "rounded-xl" : "rounded-3xl"} ${className}`}
+      className={`cat-art ${tone} @container ${wide ? "aspect-[2/1]" : "aspect-[5/4]"} !h-auto w-full ring-1 ring-white ${compact || wide ? "rounded-xl" : "rounded-3xl"} ${className}`}
     >
-      <div className="absolute left-1/2 top-1/2 h-[17rem] w-[21rem] -translate-x-1/2 -translate-y-1/2 scale-[0.7] @[17rem]:scale-[0.78] @[21rem]:scale-[0.95] @[27rem]:scale-[1.1] @[34rem]:scale-[1.3]">
+      <div className={`absolute left-1/2 top-1/2 h-[17rem] w-[21rem] -translate-x-1/2 -translate-y-1/2 ${scale}`}>
         <Scene kind={kind} />
       </div>
     </div>
@@ -575,10 +581,12 @@ export function LearnArt({
 export function TopicArt({
   slug,
   compact = true,
+  wide = false,
   className = "",
 }: {
   slug: string;
   compact?: boolean;
+  wide?: boolean;
   className?: string;
 }) {
   const topic = topicBySlug(slug);
@@ -588,6 +596,7 @@ export function TopicArt({
       kind={topic.art}
       tone={`cat-${toneName(TOPICS.indexOf(topic))}`}
       compact={compact}
+      wide={wide}
       className={className}
     />
   );

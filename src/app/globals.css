@@ -218,6 +218,12 @@ body {
   .cat-wide .cat-mini-a { left: 24%; }
   .cat-wide .cat-mini-b { right: 20%; }
   .cat-wide .cat-ring { width: 7rem; height: 7rem; }
+  /* Small square thumbnail (job cards): one icon and two tiny ones, no ring. */
+  .cat-sm .cat-ring { display: none; }
+  .cat-sm .cat-main { width: 2.6rem; height: 2.6rem; border-radius: 0.85rem; }
+  .cat-sm .cat-mini { width: 1.15rem; height: 1.15rem; border-radius: 0.4rem; }
+  .cat-sm .cat-mini-a { left: 9%; top: 10%; }
+  .cat-sm .cat-mini-b { right: 9%; bottom: 10%; }
   .cat-cyan { --art-bg1: #e0faff; --art-bg2: #c4f1fb; --art-1: #67e8f9; --art-2: #a5b4fc; --art-fg: #0e7490; --art-shadow: rgb(8 145 178 / 0.55); }
   .cat-indigo { --art-bg1: #eceeff; --art-bg2: #d9deff; --art-1: #a5b4fc; --art-2: #7dd3fc; --art-fg: #4338ca; --art-shadow: rgb(79 70 229 / 0.5); }
   .cat-violet { --art-bg1: #f3edff; --art-bg2: #e4d8ff; --art-1: #c4b5fd; --art-2: #f0abfc; --art-fg: #6d28d9; --art-shadow: rgb(124 58 237 / 0.5); }

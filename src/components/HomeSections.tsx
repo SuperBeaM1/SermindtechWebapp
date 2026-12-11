@@ -1,47 +1,19 @@
 import Link from "next/link";
 import {
-  AirVent,
   ArrowRight,
   BadgeCheck,
-  Braces,
-  Brush,
-  Car,
   ChevronDown,
-  CircuitBoard,
-  Cog,
-  Cpu,
-  Droplets,
-  Fan,
-  Flame,
-  Fuel,
-  Gauge,
-  Globe,
-  Hammer,
   HandCoins,
-  Laptop,
-  Lightbulb,
   LockKeyhole,
-  Monitor,
-  MonitorSmartphone,
-  Palette,
-  PaintRoller,
-  Plug,
-  Refrigerator,
-  Ruler,
   Scale,
-  Smartphone,
-  Snowflake,
-  Thermometer,
   TriangleAlert,
   Wallet,
-  WashingMachine,
-  Wifi,
   Wrench,
   Zap,
-  type LucideIcon,
 } from "lucide-react";
 import { FaqArt } from "./home/HeroArt";
 import { TopicArt } from "./learn/LearnArt";
+import { SKILL_ART } from "./category-art";
 import { RoleSteps } from "./RoleSteps";
 import { chipTone, toneName } from "./tones";
 import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
@@ -52,33 +24,6 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 
 const FEE = Math.round(PLATFORM_FEE_RATE * 100);
 const card = "surface rounded-2xl";
-
-type Art = {
-  icon: LucideIcon;
-  extras: LucideIcon[];
-  wide?: boolean;
-  note?: string;
-};
-
-// One illustrated tile per category: a main icon plus small related icons floating around it.
-const SKILL_ART: Record<(typeof SKILLS)[number], Art> = {
-  ไฟฟ้า: { icon: Zap, extras: [Lightbulb, Plug] },
-  ประปา: { icon: Droplets, extras: [Wrench, Gauge] },
-  "แอร์ / เครื่องทำความเย็น": { icon: AirVent, extras: [Snowflake, Thermometer] },
-  "ช่างไม้ / เฟอร์นิเจอร์": { icon: Hammer, extras: [Ruler, Cog] },
-  "ทาสี / ปูกระเบื้อง": { icon: PaintRoller, extras: [Palette, Brush] },
-  อิเล็กทรอนิกส์: { icon: CircuitBoard, extras: [Cpu, Zap] },
-  "คอมพิวเตอร์ / IT": { icon: Laptop, extras: [Monitor, Wifi] },
-  เครื่องใช้ไฟฟ้า: { icon: WashingMachine, extras: [Refrigerator, Fan] },
-  ยานยนต์: { icon: Car, extras: [Gauge, Fuel] },
-  "เชื่อม / โลหะ": { icon: Flame, extras: [Cog, Wrench] },
-  "เขียนเว็บ / แอป": {
-    icon: MonitorSmartphone,
-    extras: [Braces, Globe, Smartphone],
-    wide: true,
-    note: "เว็บไซต์ แอปมือถือ และระบบหลังบ้าน",
-  },
-};
 
 function SectionHead({
   id,
