@@ -15,8 +15,8 @@ import { PayPanel } from "@/components/PayPanel";
 import { DisputeForm } from "@/components/DisputeForm";
 import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
-import { getCurrentUser } from "@/lib/auth";
-import { getJob, getMyOffer, getReview, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
+import { getCurrentUser, getSessionUserId } from "@/lib/auth";
+import { getJob, getMyOffer, getReview, isId, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
 import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
 import { HANDOVERS, JOB_MODES, JOB_STATUS, MAX_HANDOVER_PHOTOS, baht, timeAgo } from "@/lib/jobs";
@@ -41,7 +41,20 @@ export default async function JobPage({
 }) {
   const { t, tm, locale } = await getI18n("app");
   const [{ id }, { created }] = await Promise.all([params, searchParams]);
-  // Session and job load together; everything else loads in one parallel round below.
+  // Everything that only needs the job id starts now, next to the session and the job, so the page waits
+  // for one database round instead of two. What the viewer may see is decided below, once both are known.
+  const sessionId = await getSessionUserId();
+  const early = isId(id)
+    ? Promise.all([
+        sessionId ? getMyOffer(id, sessionId) : null,
+        listOffers(id),
+        getReview(id),
+        getPayment(id),
+        getDispute(id),
+        listMessages(id),
+      ])
+    : null;
+  early?.catch(() => {}); // the page may redirect or 404 before awaiting it: no unhandled rejection
   const [user, data] = await Promise.all([getCurrentUser(), getJob(id)]);
   if (!user) redirect("/login");
   if (!data) notFound();
@@ -54,15 +67,13 @@ export default async function JobPage({
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const paid = showPrivate && job.status !== "open";
   const handoverOn = job.handover !== "onsite";
-  const [myOffer, offers, review, payment, dispute, messages, handoverPhotos] = await Promise.all([
-    isTech ? getMyOffer(job.id, user.id) : null,
-    isOwner ? listOffers(job.id) : [],
-    job.status === "completed" && showPrivate ? getReview(job.id) : null,
-    paid ? getPayment(job.id) : null,
-    paid ? getDispute(job.id) : null,
-    chatOpen ? listMessages(job.id) : [],
-    showPrivate && handoverOn && job.status !== "open" ? listHandoverPhotos(job.id, job.customerId) : [],
-  ]);
+  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages] = (await early)!;
+  const myOffer = isTech ? loadedOffer : null;
+  const offers = isOwner ? loadedOffers : [];
+  const review = job.status === "completed" && showPrivate ? loadedReview : null;
+  const payment = paid ? loadedPayment : null;
+  const dispute = paid ? loadedDispute : null;
+  const messages = chatOpen ? loadedMessages : [];
   // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
   if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
 
@@ -71,9 +82,10 @@ export default async function JobPage({
   const live = paymentMode() === "live";
   const needsPay = isOwner && job.status === "assigned" && !payment && !!accepted;
   const info = live && needsPay ? payInfo() : null;
-  const [qrSvg, slip] = await Promise.all([
+  const [qrSvg, slip, handoverPhotos] = await Promise.all([
     info && accepted ? promptPayQrSvg(info.promptPayId, accepted.price) : null,
     live && needsPay ? getLatestSlip(job.id) : null,
+    showPrivate && handoverOn && job.status !== "open" ? listHandoverPhotos(job.id, job.customerId) : [],
   ]);
   const payLabel = (p: NonNullable<typeof payment>) =>
     p.status === "held" ? t("พักไว้ที่ระบบ") : p.status === "released" ? t("โอนให้ช่างแล้ว") : t("คืนเงินให้ลูกค้าแล้ว");

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { dbFetch } from "./db-fetch";
 import type { TechnicianProfile } from "./technician";
 
 export type Role = "customer" | "technician";
@@ -48,6 +49,7 @@ const BUCKET = "certificates";
 // Server-only client with the secret key (bypasses RLS). Never import this from client code.
 export const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: dbFetch },
 });
 
 export class DuplicatePhoneError extends Error {}

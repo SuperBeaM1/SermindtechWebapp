@@ -153,32 +153,23 @@ export async function listCustomerJobs(customerId: string): Promise<JobListItem[
 
 /** Open jobs for the technician board, plus this technician's own offer on each. */
 export async function listOpenJobs(technicianId: string, categories?: string[]): Promise<JobListItem[]> {
+  // The technician's own offers come back in the same request ("mine" is filtered to them), not in a second one.
   let q = supabase
     .from("jobs")
-    .select("*, job_offers(count)")
+    .select("*, job_offers(count), mine:job_offers(price, status)")
     .eq("status", "open")
+    .eq("mine.technician_id", technicianId)
     .order("mode", { ascending: true }) // 'express' sorts before 'project'
     .order("created_at", { ascending: false })
     .limit(100);
   if (categories?.length) q = q.in("category", categories);
   const rows = check(await q) ?? [];
-  const ids = rows.map((r) => r.id);
-  const mine = ids.length
-    ? (check(
-        await supabase
-          .from("job_offers")
-          .select("job_id, price, status")
-          .eq("technician_id", technicianId)
-          .in("job_id", ids),
-      ) ?? [])
-    : [];
-  const byJob = new Map(mine.map((o) => [o.job_id, o]));
   return rows.map((r) => {
-    const o = byJob.get(r.id);
+    const o = (r.mine as { price: number; status: string }[] | null)?.[0];
     return {
       ...toJob(r as JobRow),
       offerCount: r.job_offers?.[0]?.count ?? 0,
-      ...(o ? { myOffer: { price: o.price, status: o.status } } : {}),
+      ...(o ? { myOffer: { price: o.price, status: o.status as Offer["status"] } } : {}),
     };
   });
 }
@@ -197,7 +188,7 @@ export async function listTechnicianOffers(technicianId: string) {
   );
 }
 
-const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+export const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 export async function getJob(id: string) {
   if (!isId(id)) return null;
