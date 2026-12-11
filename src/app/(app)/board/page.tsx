@@ -3,8 +3,8 @@ import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState, JobCard } from "@/components/JobCard";
-import { getCurrentUser } from "@/lib/auth";
-import { listOpenJobs, listTechnicianOffers } from "@/lib/jobs-db";
+import { getCurrentUser, preload } from "@/lib/auth";
+import { listOpenJobs, listTechnicianOffers, type JobListItem } from "@/lib/jobs-db";
 import { baht } from "@/lib/jobs";
 import { distanceKm } from "@/lib/platform-shared";
 import { RadarControl } from "@/components/RadarControl";
@@ -37,12 +37,14 @@ const OFFER_STATUS = {
 
 export default async function BoardPage({ searchParams }: { searchParams: Promise<{ tab?: string; all?: string; lat?: string; lng?: string; km?: string }> }) {
   const { t } = await getI18n("app");
+  const { tab, all, lat, lng, km } = await searchParams;
+  const mine = tab === "mine";
+  // The job list starts now, next to the user lookup: the skill filter happens inside the database.
+  const jobs = mine ? null : preload((id) => listOpenJobs(id, all === "1"));
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/jobs");
-  const { tab, all, lat, lng, km } = await searchParams;
   const origin = parseOrigin(lat, lng, km);
-  const mine = tab === "mine";
   const skills = user.technician?.skills ?? [];
   const showAll = all === "1" || skills.length === 0;
 
@@ -59,7 +61,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
             { key: "mine", label: t("ข้อเสนอของฉัน"), href: "/board?tab=mine" },
           ]}
         >
-        {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs technicianId={user.id} skills={skills} showAll={showAll} origin={origin} />}
+        {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs jobs={jobs!} skills={skills} showAll={showAll} origin={origin} />}
         </TabbedSection>
       </main>
     </div>
@@ -67,18 +69,18 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
 }
 
 async function OpenJobs({
-  technicianId,
+  jobs: loading,
   skills,
   showAll,
   origin,
 }: {
-  technicianId: string;
+  jobs: Promise<JobListItem[] | null>;
   skills: string[];
   showAll: boolean;
   origin: Origin;
 }) {
   const { t } = await getI18n("app");
-  const all = (await listOpenJobs(technicianId, showAll ? undefined : skills)).map((j) => ({
+  const all = ((await loading) ?? []).map((j) => ({
     ...j,
     distance: origin && j.lat !== null && j.lng !== null ? distanceKm(origin, { lat: j.lat, lng: j.lng }) : null,
   }));

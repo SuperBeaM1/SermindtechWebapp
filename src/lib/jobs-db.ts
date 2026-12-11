@@ -152,7 +152,27 @@ export async function listCustomerJobs(customerId: string): Promise<JobListItem[
 }
 
 /** Open jobs for the technician board, plus this technician's own offer on each. */
-export async function listOpenJobs(technicianId: string, categories?: string[]): Promise<JobListItem[]> {
+export async function listOpenJobs(technicianId: string, showAll: boolean): Promise<JobListItem[]> {
+  // One database function does the skill filter, the offer counts and the technician's own offer.
+  const res = await supabase.rpc("open_jobs_for_technician", { p_technician_id: technicianId, p_all: showAll });
+  if (!res.error) {
+    return ((res.data ?? []) as (JobRow & { offer_count: number; my_price: number | null; my_status: string | null })[]).map((r) => ({
+      ...toJob(r),
+      offerCount: Number(r.offer_count) || 0,
+      ...(r.my_price !== null ? { myOffer: { price: r.my_price, status: r.my_status as Offer["status"] } } : {}),
+    }));
+  }
+  // Function not created yet (supabase/migrations/20261211100000_*.sql): use the plain queries.
+  if (res.error.code !== "PGRST202" && res.error.code !== "42883") check(res);
+  return listOpenJobsPlain(technicianId, showAll);
+}
+
+async function listOpenJobsPlain(technicianId: string, showAll: boolean): Promise<JobListItem[]> {
+  let categories: string[] | undefined;
+  if (!showAll) {
+    const p = check(await supabase.from("technician_profiles").select("skills").eq("user_id", technicianId).maybeSingle());
+    categories = p?.skills?.length ? p.skills : undefined;
+  }
   // The technician's own offers come back in the same request ("mine" is filtered to them), not in a second one.
   let q = supabase
     .from("jobs")
