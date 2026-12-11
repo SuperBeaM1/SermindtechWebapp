@@ -107,6 +107,7 @@ export async function submitVerification(userId: string, uploadId: string, docTy
   const res = await supabase.from("verification_requests").insert({ user_id: userId, upload_id: uploadId, doc_type: docType });
   if (res.error?.code === "23505") throw new PlatformError("มีคำขอที่รอตรวจสอบอยู่แล้ว");
   check(res);
+  await tellAdmins("ช่างส่งเอกสารยืนยันตัวตนรอตรวจ", "เปิดแท็บยืนยันตัวตนเพื่อตรวจเอกสาร", "/admin?tab=verify");
 }
 
 /* ---------------- Payments & wallet ---------------- */
@@ -230,7 +231,9 @@ export async function requestWithdrawal(technicianId: string, amount: number) {
   if (!(await getPayoutAccount(technicianId))) return "no_account" as const;
   const { data, error } = await supabase.rpc("request_withdrawal", { p_technician_id: technicianId, p_amount: amount });
   if (error) throw new Error(`Supabase: ${error.message}`);
-  return data === true ? ("ok" as const) : ("insufficient" as const);
+  if (data !== true) return "insufficient" as const;
+  await tellAdmins("มีคำขอถอนเงินรอโอน", `${amount.toLocaleString("th-TH")} บาท · ตรวจบัญชีแล้วโอนด้วยตนเอง`, "/admin?tab=withdraw");
+  return "ok" as const;
 }
 
 /* ---------------- Account closure ---------------- */
@@ -427,6 +430,15 @@ async function adminUserIds() {
   if (!phones.length) return [];
   const rows = check(await supabase.from("app_users").select("id").in("phone", phones));
   return (rows ?? []).map((r) => r.id as string);
+}
+
+/** Tells every admin something is waiting. Best effort: never breaks the action that triggered it. */
+async function tellAdmins(title: string, body: string, href: string) {
+  try {
+    await Promise.all((await adminUserIds()).map((id) => notify(id, title, body, href)));
+  } catch (e) {
+    console.error("tellAdmins failed", e);
+  }
 }
 
 async function jobParties(jobId: string) {
