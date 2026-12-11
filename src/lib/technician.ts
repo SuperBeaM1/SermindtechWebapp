@@ -24,7 +24,7 @@ export const SKILLS = [
   "เขียนเว็บ / แอป",
 ] as const;
 
-export const MAX_CERTS = 5;
+export const MAX_CERTS = 8;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 

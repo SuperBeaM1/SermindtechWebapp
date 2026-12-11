@@ -36,7 +36,7 @@ const enLearn: Messages = {
   "งานเรียบร้อยแล้วกดยืนยันว่างานเสร็จ ระบบจะปล่อยเงินเข้ากระเป๋าของช่าง": "When the work is done, confirm it and the system releases the money to the technician's wallet.",
   "ให้คะแนนและรีวิวช่างเพื่อช่วยลูกค้าคนอื่นตัดสินใจ หากไม่พอใจให้แจ้งปัญหาในหน้างาน": "Rate and review the technician to help other customers decide. If you are not satisfied, report the problem on the job page.",
   "สมัครเป็นช่างฟรี กรอกประวัติให้ครบ แล้วส่งเอกสารยืนยันตัวตนเพื่อรับป้ายยืนยันที่ลูกค้าไว้ใจ": "Join as a technician for free, complete your profile, then send your identity documents to earn the badge customers trust.",
-  "กรอกการศึกษา สถานที่เรียน ทักษะ ประสบการณ์ พื้นที่ให้บริการ และแนบใบรับรองได้สูงสุด 5 ใบ": "Fill in your education, school, skills, experience and service area, and attach up to 5 certificates.",
+  "กรอกการศึกษา สถานที่เรียน ทักษะ ประสบการณ์ พื้นที่ให้บริการ และแนบใบรับรองได้สูงสุด 8 ใบ": "Fill in your education, school, skills, experience and service area, and attach up to 8 certificates.",
   "ส่งบัตรนักศึกษา บัตรประชาชน หรือใบอนุญาตวิชาชีพ ทีมงานตรวจสอบเอกสารตามที่ได้รับ": "Send a student card, ID card or professional licence, and our team checks the document as received.",
   "ช่างต้องมีอายุ 18 ปีขึ้นไป และเอกสารต้องเป็นของตัวเองเท่านั้น": "Technicians must be at least 18 years old, and the documents must be your own.",
   "เรดาร์รับงานรวมงานที่เปิดรับข้อเสนอ ให้คุณเลือกงานที่ถนัดและอยู่ใกล้ตัว": "The job radar gathers every job open for offers, so you can pick the ones you are good at and close to you.",
