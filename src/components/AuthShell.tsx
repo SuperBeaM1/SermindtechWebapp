@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck, Zap, Briefcase } from "lucide-react";
 import { Logo, SLOGAN } from "./Logo";
 import { LanguageMenu } from "./LanguageMenu";
+import { HeroArt } from "./home/HeroArt";
 import { chipTone } from "./tones";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
@@ -32,7 +33,24 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
           <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
             {t("บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย")}
           </p>
-          <ul className="mt-10 space-y-5">
+          <div className="mt-6 hidden [@media(min-height:880px)]:block">
+            <div className="relative mx-auto h-[20.5rem] w-full max-w-[26rem]">
+              <div className="absolute left-1/2 top-0 w-[26rem] origin-top -translate-x-1/2 scale-[0.8]">
+                <HeroArt />
+              </div>
+            </div>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {points.map(({ icon: Icon, title }, i) => (
+                <li key={title} className="surface flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-medium">
+                  <span className={`${chipTone(i)} size-7 !rounded-full`}>
+                    <Icon className="size-3.5" aria-hidden />
+                  </span>
+                  {t(title)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul className="mt-10 space-y-5 [@media(min-height:880px)]:hidden">
             {points.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="flex gap-4">
                 <span className={`${chipTone(i)} size-11 shrink-0`}>
@@ -56,8 +74,10 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </p>
       </aside>
-      <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-8 sm:py-12">
-        <div className="w-full max-w-md">
+      <main className="relative flex flex-1 items-start justify-center overflow-hidden px-4 py-8 sm:items-center sm:px-8 sm:py-12">
+        <span aria-hidden className="pointer-events-none absolute -right-28 -top-28 size-80 rounded-full bg-gradient-to-br from-fuchsia-200/60 to-violet-200/40 blur-3xl" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-28 -left-20 size-72 rounded-full bg-gradient-to-tr from-cyan-200/60 to-indigo-200/30 blur-3xl" />
+        <div className="surface relative w-full max-w-md rounded-3xl p-6 sm:p-9">
           <I18nProvider locale={locale} messages={messages}>
             {children}
           </I18nProvider>

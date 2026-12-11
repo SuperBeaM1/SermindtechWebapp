@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/i18n/client";
-import { Loader2, Smartphone } from "lucide-react";
+import { Loader2, LogIn, Smartphone } from "lucide-react";
 import { formatPhone } from "./AuthFlow";
 import { PasswordInput } from "./PasswordInput";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
@@ -50,7 +50,10 @@ export function LoginForm() {
 
   return (
     <section aria-labelledby="auth-title">
-      <h1 id="auth-title" className="text-2xl font-bold text-foreground sm:text-3xl">
+      <span className="brand-gradient grid size-12 place-items-center rounded-2xl text-white shadow-lg shadow-violet-300/50" aria-hidden>
+        <LogIn className="size-6" />
+      </span>
+      <h1 id="auth-title" className="mt-5 text-2xl font-bold text-foreground sm:text-3xl">
         {t("เข้าสู่ระบบ")}
       </h1>
       <p className="mt-2 text-muted-foreground">{t("ใช้เบอร์มือถือและรหัสผ่านที่ตั้งไว้")}</p>
@@ -108,7 +111,7 @@ export function LoginForm() {
         </button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
+      <p className="mt-8 rounded-xl bg-violet-50 px-4 py-3 text-center text-sm text-muted-foreground">
         {t("ยังไม่มีบัญชี?")}{" "}
         <Link href="/register" className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
           {t("สมัครสมาชิก")}

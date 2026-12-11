@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Hammer, Home, Loader2, Mail, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, Hammer, Home, Loader2, Mail, Smartphone, UserPlus } from "lucide-react";
 import { PasswordInput } from "./PasswordInput";
 import { OtpInput } from "./OtpInput";
 import { Field, TechnicianFields, badCls, inputCls, okCls } from "./TechnicianFields";
@@ -183,8 +183,8 @@ export function AuthFlow() {
         >
           <ArrowLeft className="size-4" aria-hidden /> {t("แก้ไขข้อมูล")}
         </button>
-        <span className="mb-5 grid size-14 place-items-center chip chip-indigo rounded-2xl">
-          <Mail className="size-7" aria-hidden />
+        <span className="brand-gradient mb-5 grid size-12 place-items-center rounded-2xl text-white shadow-lg shadow-violet-300/50">
+          <Mail className="size-6" aria-hidden />
         </span>
         <h1 id="otp-title" className="text-2xl font-bold text-foreground">
           {t("ยืนยันอีเมล")}
@@ -263,7 +263,10 @@ export function AuthFlow() {
 
   return (
     <section aria-labelledby="auth-title">
-      <h1 id="auth-title" className="text-2xl font-bold text-foreground sm:text-3xl">
+      <span className="brand-gradient grid size-12 place-items-center rounded-2xl text-white shadow-lg shadow-violet-300/50" aria-hidden>
+        <UserPlus className="size-6" />
+      </span>
+      <h1 id="auth-title" className="mt-5 text-2xl font-bold text-foreground sm:text-3xl">
         {t("สมัครสมาชิก")}
       </h1>
       <p className="mt-2 text-muted-foreground">{t("กรอกข้อมูล แล้วยืนยันอีเมลด้วยรหัส 6 หลักที่เราส่งให้")}</p>
@@ -277,9 +280,14 @@ export function AuthFlow() {
               <li key={title} aria-current={state === "current" ? "step" : undefined}>
                 <span className={`block h-1.5 rounded-full ${state === "todo" ? "bg-muted" : "brand-gradient"}`} />
                 <span
-                  className={`mt-2 block text-xs ${state === "current" ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+                  className={`mt-2 flex items-start gap-1.5 text-xs leading-tight ${state === "current" ? "font-semibold text-foreground" : "text-muted-foreground"}`}
                 >
-                  {n}. {t(title)}
+                  <span
+                    className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${state === "todo" ? "bg-muted text-muted-foreground" : "brand-gradient text-white"}`}
+                  >
+                    {state === "done" ? <Check className="size-2.5" aria-hidden /> : n}
+                  </span>
+                  {t(title)}
                 </span>
               </li>
             );
@@ -319,8 +327,10 @@ export function AuthFlow() {
               ).map(({ value, label, sub, icon: Icon }) => (
                 <label
                   key={value}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-4 transition-colors duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
-                    role === value ? "border-primary bg-violet-50" : "border-border bg-card hover:border-violet-300"
+                  className={`relative flex cursor-pointer flex-col gap-1 rounded-2xl border-2 p-4 transition-all duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
+                    role === value
+                      ? "border-primary bg-violet-50 shadow-md shadow-violet-200/60"
+                      : "border-border bg-card hover:-translate-y-0.5 hover:border-violet-300"
                   }`}
                 >
                   <input
@@ -331,7 +341,18 @@ export function AuthFlow() {
                     onChange={() => setRole(value)}
                     className="sr-only"
                   />
-                  <Icon className={`size-6 ${role === value ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                  {role === value && (
+                    <span className="brand-gradient absolute right-3 top-3 grid size-5 place-items-center rounded-full text-white">
+                      <Check className="size-3" aria-hidden />
+                    </span>
+                  )}
+                  <span
+                    className={`mb-1 grid size-11 place-items-center rounded-xl transition-colors ${
+                      role === value ? "brand-gradient text-white shadow-md shadow-violet-300/50" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    <Icon className="size-6" aria-hidden />
+                  </span>
                   <span className="font-semibold text-foreground">{t(label)}</span>
                   <span className="text-xs text-muted-foreground">{t(sub)}</span>
                 </label>
@@ -475,7 +496,7 @@ export function AuthFlow() {
 
       </form>
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
+      <p className="mt-8 rounded-xl bg-violet-50 px-4 py-3 text-center text-sm text-muted-foreground">
         {t("มีบัญชีอยู่แล้ว?")}{" "}
         <Link href="/login" className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
           {t("เข้าสู่ระบบ")}
