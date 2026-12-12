@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt } from "./dispatch.ts";
+import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt, missingTechSetup } from "./dispatch.ts";
 
 test("travelFee", () => {
   assert.equal(travelFee(0), 0);
@@ -81,4 +81,11 @@ test("rankCandidates filters one technician pool per request and sorts by distan
   assert.equal(it[2].km, null);
   assert.ok(it[0].km !== null && it[0].km < 1);
   assert.deepEqual(rankCandidates(pool, "เขียนเว็บ / แอป", { lat: null, lng: null }).map((c) => c.km), [null, null]);
+});
+
+test("missingTechSetup lists what a technician still has to add", () => {
+  assert.deepEqual(missingTechSetup({ hasPhoto: false, hasPin: false }), ["photo", "pin"]);
+  assert.deepEqual(missingTechSetup({ hasPhoto: true, hasPin: false }), ["pin"]);
+  assert.deepEqual(missingTechSetup({ hasPhoto: false, hasPin: true }), ["photo"]);
+  assert.deepEqual(missingTechSetup({ hasPhoto: true, hasPin: true }), []);
 });

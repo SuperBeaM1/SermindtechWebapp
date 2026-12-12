@@ -93,3 +93,10 @@ export function rankCandidates<T extends PoolTech>(pool: T[], category: string, 
     }))
     .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
 }
+
+export type TechSetupItem = "photo" | "pin";
+
+/** What a technician still needs so the admin can quote them well: a photo customers see, and a pin for travel. */
+export function missingTechSetup(s: { hasPhoto: boolean; hasPin: boolean }): TechSetupItem[] {
+  return [...(s.hasPhoto ? [] : ["photo" as const]), ...(s.hasPin ? [] : ["pin" as const])];
+}

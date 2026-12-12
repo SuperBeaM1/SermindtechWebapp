@@ -1,4 +1,5 @@
-import { DISPATCH_MODE } from "@/lib/dispatch";
+import { DISPATCH_MODE, missingTechSetup, type TechSetupItem } from "@/lib/dispatch";
+import { getTechSetup } from "@/lib/tech-extras";
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
@@ -15,7 +16,7 @@ import { ageFrom, type TechnicianProfile } from "@/lib/technician";
 import { getRatings, listTechnicianReviews, type Rating, type Review } from "@/lib/jobs-db";
 import { timeAgo } from "@/lib/jobs";
 import { RatingSummary, Stars } from "@/components/Stars";
-import { Award, Cake, Clock, GraduationCap, MapPin, School } from "lucide-react";
+import { Award, Cake, Camera, Clock, GraduationCap, MapPin, School } from "lucide-react";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -171,6 +172,7 @@ export default async function Dashboard() {
   const [ratings, reviews] = isTech
     ? (await techData)!
     : [new Map<string, Rating>(), [] as Review[]];
+  const missing = isTech && DISPATCH_MODE ? missingTechSetup(await getTechSetup(user.id)) : [];
 
   return (
     <div className="min-h-dvh">
@@ -207,6 +209,7 @@ export default async function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+        {missing.length > 0 && <SetupReminder missing={missing} />}
         <h2 className="text-lg font-semibold text-foreground">{isTech ? t("เริ่มรับงาน") : t("ต้องการช่างแบบไหน?")}</h2>
         <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {menu.map(({ icon: Icon, art, title, text, href }, i) => {
@@ -259,5 +262,44 @@ export default async function Dashboard() {
         )}
       </main>
     </div>
+  );
+}
+
+const SETUP_TEXT: Record<TechSetupItem, { icon: typeof Camera; title: string; text: string }> = {
+  photo: { icon: Camera, title: "ใส่รูปโปรไฟล์", text: "ลูกค้าเห็นรูปนี้ตอนแอดมินแจ้งราคา" },
+  pin: { icon: MapPin, title: "ปักหมุดตำแหน่งของคุณ", text: "แอดมินใช้คิดค่าเดินทางและหางานใกล้คุณ" },
+};
+
+async function SetupReminder({ missing }: { missing: TechSetupItem[] }) {
+  const { t } = await getI18n("app");
+  return (
+    <section aria-labelledby="setup-title" className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+      <h2 id="setup-title" className="font-semibold text-amber-900">
+        {t("ตั้งค่าให้ครบ เพื่อให้แอดมินมอบงานให้คุณได้")}
+      </h2>
+      <ul className="mt-3 space-y-2">
+        {missing.map((m) => {
+          const { icon: Icon, title, text } = SETUP_TEXT[m];
+          return (
+            <li key={m} className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-amber-700 ring-1 ring-amber-200">
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <div>
+                <p className="font-medium text-amber-950">{t(title)}</p>
+                <p className="text-sm text-amber-900/80">{t(text)}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Link
+        href="/profile/edit"
+        className="btn-brand mt-4 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {t("ตั้งค่าตอนนี้")}
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </section>
   );
 }

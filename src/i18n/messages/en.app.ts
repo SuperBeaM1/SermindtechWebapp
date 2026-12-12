@@ -681,6 +681,12 @@ const enApp: Messages = {
   "แอดมินและช่างที่ได้รับงานเห็นส่วนนี้": "The admin and the assigned technician see this",
   "แสดงเฉพาะช่างที่ได้รับงานเท่านั้น": "Shown only to the assigned technician",
   "ต้องส่งราคาใหม่:": "New quote needed:",
+  "ตั้งค่าให้ครบ เพื่อให้แอดมินมอบงานให้คุณได้": "Finish your setup so the admin can assign you jobs",
+  "ใส่รูปโปรไฟล์": "Add a profile photo",
+  "ลูกค้าเห็นรูปนี้ตอนแอดมินแจ้งราคา": "Customers see it when the admin sends the price",
+  "ปักหมุดตำแหน่งของคุณ": "Pin your location",
+  "แอดมินใช้คิดค่าเดินทางและหางานใกล้คุณ": "The admin uses it to price travel and find jobs near you",
+  "ตั้งค่าตอนนี้": "Set up now",
 };
 
 export default enApp;

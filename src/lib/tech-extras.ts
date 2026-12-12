@@ -21,6 +21,14 @@ export async function getTechExtras(userId: string): Promise<TechExtras> {
   return { baseLat: row?.base_lat ?? null, baseLng: row?.base_lng ?? null, photoUrl: await technicianPhotoUrl(row?.photo_path ?? null) };
 }
 
+/** Cheap check for the dashboard reminder: no signed URL. */
+export async function getTechSetup(userId: string): Promise<{ hasPhoto: boolean; hasPin: boolean }> {
+  const row = check(
+    await supabase.from("technician_profiles").select("base_lat, base_lng, photo_path").eq("user_id", userId).maybeSingle(),
+  );
+  return { hasPhoto: !!row?.photo_path, hasPin: row?.base_lat != null && row?.base_lng != null };
+}
+
 export async function saveBaseLocation(userId: string, lat: number, lng: number) {
   check(await supabase.from("technician_profiles").update({ base_lat: roundPin(lat), base_lng: roundPin(lng) }).eq("user_id", userId));
 }
