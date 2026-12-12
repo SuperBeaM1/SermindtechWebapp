@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee } from "./dispatch.ts";
+import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt } from "./dispatch.ts";
 
 test("travelFee", () => {
   assert.equal(travelFee(0), 0);
@@ -56,3 +56,29 @@ test("dispatchRequestErrors", () => {
 });
 
 test("roundPin", () => assert.equal(roundPin(7.006789), 7.007));
+
+test("sniffImageExt reads the real file type from its first bytes", () => {
+  const bytes = (...b: number[]) => new Uint8Array([...b, ...new Array(12).fill(0)]);
+  assert.equal(sniffImageExt(bytes(0xff, 0xd8, 0xff, 0xe0)), ".jpg");
+  assert.equal(sniffImageExt(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)), ".png");
+  const webp = new Uint8Array(16);
+  webp.set([0x52, 0x49, 0x46, 0x46], 0);
+  webp.set([0x57, 0x45, 0x42, 0x50], 8);
+  assert.equal(sniffImageExt(webp), ".webp");
+  assert.equal(sniffImageExt(new TextEncoder().encode("<svg onload=alert(1)>")), null);
+  assert.equal(sniffImageExt(new Uint8Array([0xff, 0xd8])), null);
+});
+
+test("rankCandidates filters one technician pool per request and sorts by distance", () => {
+  const pool = [
+    { id: "far", skills: ["คอมพิวเตอร์ / IT"], lat: 7.2, lng: 100.6 },
+    { id: "near", skills: ["คอมพิวเตอร์ / IT", "เขียนเว็บ / แอป"], lat: 7.01, lng: 100.47 },
+    { id: "nopin", skills: ["คอมพิวเตอร์ / IT"], lat: null, lng: null },
+    { id: "web", skills: ["เขียนเว็บ / แอป"], lat: 7.0, lng: 100.46 },
+  ];
+  const it = rankCandidates(pool, "คอมพิวเตอร์ / IT", { lat: 7.007, lng: 100.468 });
+  assert.deepEqual(it.map((c) => c.id), ["near", "far", "nopin"]);
+  assert.equal(it[2].km, null);
+  assert.ok(it[0].km !== null && it[0].km < 1);
+  assert.deepEqual(rankCandidates(pool, "เขียนเว็บ / แอป", { lat: null, lng: null }).map((c) => c.km), [null, null]);
+});

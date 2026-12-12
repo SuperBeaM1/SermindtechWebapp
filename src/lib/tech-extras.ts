@@ -1,11 +1,11 @@
 import "server-only";
 import { supabase } from "./db";
-import { roundPin } from "./dispatch";
+import { roundPin, sniffImageExt } from "./dispatch";
 
 // Technician base location (for travel pricing) and profile photo. Both live on technician_profiles.
 const BUCKET = "certificates"; // private bucket; photos under avatars/<user_id>/
 export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
-const PHOTO_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+const PHOTO_TYPE = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" } as const;
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -31,11 +31,12 @@ export async function clearBaseLocation(userId: string) {
 
 /** Returns an error the technician can act on, or null when saved. */
 export async function saveTechPhoto(userId: string, file: File): Promise<string | null> {
-  const ext = PHOTO_EXT[file.type];
-  if (!ext) return "รองรับเฉพาะรูป JPG, PNG หรือ WEBP";
   if (file.size > PHOTO_MAX_BYTES) return "รูปต้องไม่เกิน 2 MB";
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const ext = sniffImageExt(bytes);
+  if (!ext) return "รองรับเฉพาะรูป JPG, PNG หรือ WEBP";
   const path = `avatars/${userId}/${crypto.randomUUID()}${ext}`;
-  const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+  const up = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: PHOTO_TYPE[ext] });
   if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
   const old = check(await supabase.from("technician_profiles").select("photo_path").eq("user_id", userId).maybeSingle());
   const saved = await supabase.from("technician_profiles").update({ photo_path: path }).eq("user_id", userId);

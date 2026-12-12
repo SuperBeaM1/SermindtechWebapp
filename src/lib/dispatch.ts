@@ -70,3 +70,26 @@ export function dispatchRequestErrors(i: {
   if (i.callTime.length > CALL_TIME_MAX) e.callTime = "ไม่เกิน 60 ตัวอักษร";
   return e;
 }
+
+/** File extension from the file's first bytes (JPEG, PNG or WEBP), or null. Ignores what the browser claims. */
+export function sniffImageExt(b: Uint8Array): ".jpg" | ".png" | ".webp" | null {
+  if (b.length < 12) return null;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ".jpg";
+  if ([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x)) return ".png";
+  const ascii = (from: number) => String.fromCharCode(b[from], b[from + 1], b[from + 2], b[from + 3]);
+  if (ascii(0) === "RIFF" && ascii(8) === "WEBP") return ".webp";
+  return null;
+}
+
+type PoolTech = { id: string; skills: string[]; lat: number | null; lng: number | null };
+
+/** Technicians from one pre-fetched pool who take this category, nearest first (no pin or no job pin last). */
+export function rankCandidates<T extends PoolTech>(pool: T[], category: string, at: { lat: number | null; lng: number | null }) {
+  return pool
+    .filter((t) => t.skills.includes(category))
+    .map((t) => ({
+      ...t,
+      km: t.lat !== null && t.lng !== null && at.lat !== null && at.lng !== null ? distanceKm({ lat: t.lat, lng: t.lng }, { lat: at.lat, lng: at.lng }) : null,
+    }))
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+}

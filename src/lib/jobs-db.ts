@@ -522,6 +522,26 @@ export async function getChatAccess(jobId: string, user: { id: string; phone: st
   return { canSend: job.status === "assigned", asAdmin: false, customerId: job.customer_id as string };
 }
 
+/** Messages of many jobs in one query, oldest first per job (up to 200 newest each). */
+export async function listMessagesForJobs(jobIds: string[], thread: Thread = "tech"): Promise<Message[][]> {
+  if (!jobIds.length) return [];
+  const rows = check(
+    await supabase
+      .from("job_messages")
+      .select("id, job_id, sender_id, body, created_at, is_note")
+      .in("job_id", jobIds)
+      .eq("thread", thread)
+      .order("created_at", { ascending: false })
+      .limit(jobIds.length * 200),
+  );
+  const by = new Map<string, Message[]>(jobIds.map((id) => [id, []]));
+  for (const m of rows ?? []) {
+    const list = by.get(m.job_id);
+    if (list && list.length < 200) list.push({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, isNote: !!m.is_note });
+  }
+  return jobIds.map((id) => by.get(id)!.reverse());
+}
+
 export async function listMessages(jobId: string, thread: Thread = "tech", after?: string): Promise<Message[]> {
   let q = supabase
     .from("job_messages")

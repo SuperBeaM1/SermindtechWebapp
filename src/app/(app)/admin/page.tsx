@@ -3,10 +3,10 @@ import { ExternalLink } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
 import { AdminVerifyActions } from "@/components/AdminVerifyActions";
 import { AdminDisputeActions } from "@/components/AdminDisputeActions";
-import { listMessages } from "@/lib/jobs-db";
+import { listMessagesForJobs } from "@/lib/jobs-db";
 import { AdminRequestActions } from "@/components/AdminRequestActions";
 import { ChatPanel } from "@/components/ChatPanel";
-import { adminCandidateTechs, adminListRequests } from "@/lib/dispatch-db";
+import { adminCandidatesFor, adminListRequests } from "@/lib/dispatch-db";
 import { DISPATCH_MODE } from "@/lib/dispatch";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
@@ -81,8 +81,8 @@ async function Requests({ meId }: { meId: string }) {
   const list = await adminListRequests();
   if (!list.length) return <EmptyState title={t("ไม่มีคำขอซ่อมรอดำเนินการ")} text={t("คำขอใหม่จากลูกค้าจะขึ้นที่นี่")} />;
   const [chats, candidates] = await Promise.all([
-    Promise.all(list.map((r) => listMessages(r.id, "admin"))),
-    Promise.all(list.map((r) => adminCandidateTechs(r.category, { lat: r.lat, lng: r.lng }))),
+    listMessagesForJobs(list.map((r) => r.id), "admin"),
+    adminCandidatesFor(list),
   ]);
   return (
     <ul className="space-y-6">
@@ -144,7 +144,7 @@ async function Requests({ meId }: { meId: string }) {
           </dl>
           {r.rejectReason && r.status === "open" && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              {t("ลูกค้าขอให้ปรับราคา:")} &ldquo;{r.rejectReason}&rdquo;
+              {t("ต้องส่งราคาใหม่:")} &ldquo;{r.rejectReason}&rdquo;
             </p>
           )}
           {r.pendingQuote && (
@@ -207,7 +207,7 @@ async function Disputes() {
   const { t } = await getI18n("app");
   const list = await adminListDisputes();
   if (!list.length) return <EmptyState title={t("ไม่มีข้อพิพาท")} text={t("เมื่อลูกค้าหรือช่างแจ้งปัญหางานที่ชำระเงินแล้ว จะขึ้นที่นี่")} />;
-  const chats = await Promise.all(list.map((d) => listMessages(d.jobId)));
+  const chats = await listMessagesForJobs(list.map((d) => d.jobId));
   return (
     <ul className="space-y-4">
       {list.map((d, i) => (

@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "./db";
-import { distanceKm, quoteBreakdown, travelApplies, type ContactPref } from "./dispatch";
+import { quoteBreakdown, travelApplies, type ContactPref, rankCandidates } from "./dispatch";
 import { REMOTE_CATEGORIES, type Handover } from "./jobs";
 import { getRatings, isId, type Rating } from "./jobs-db";
 import { notify, tellAdmins } from "./platform";
@@ -119,35 +119,57 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
 
 export type Candidate = { id: string; name: string; hasPin: boolean; km: number | null; rating: Rating | null; hasPhoto: boolean };
 
-/** Verified, not banned technicians whose skills include the category, nearest first (no pin last). */
-export async function adminCandidateTechs(category: string, at: { lat: number | null; lng: number | null }): Promise<Candidate[]> {
+type PoolEntry = Candidate & { skills: string[]; lat: number | null; lng: number | null };
+
+/** Verified, not banned technicians who take any of the categories. One query for the whole admin list. */
+async function candidatePool(categories: string[]): Promise<PoolEntry[]> {
+  if (!categories.length) return [];
   const rows = check(
     await supabase
       .from("technician_profiles")
-      .select("user_id, base_lat, base_lng, photo_path, user:app_users!inner(first_name, last_name, banned_at, closed_at)")
-      .contains("skills", [category])
+      .select("user_id, skills, base_lat, base_lng, photo_path, user:app_users!inner(first_name, last_name, banned_at, closed_at)")
+      .overlaps("skills", categories)
       .not("verified_at", "is", null)
-      .limit(200),
+      .limit(500),
   );
   const list = (rows ?? []).filter((r) => {
     const u = r.user as unknown as { banned_at: string | null; closed_at: string | null };
     return !u.banned_at && !u.closed_at;
   });
   const ratings = await getRatings(list.map((r) => r.user_id));
-  const out = list.map((r) => {
-    const hasPin = r.base_lat !== null && r.base_lng !== null;
-    const km =
-      hasPin && at.lat !== null && at.lng !== null ? distanceKm({ lat: r.base_lat!, lng: r.base_lng! }, { lat: at.lat, lng: at.lng }) : null;
-    return {
-      id: r.user_id,
-      name: name(r.user as unknown as { first_name: string; last_name: string }),
-      hasPin,
-      km,
-      rating: ratings.get(r.user_id) ?? null,
-      hasPhoto: !!r.photo_path,
-    };
-  });
-  return out.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+  return list.map((r) => ({
+    id: r.user_id,
+    name: name(r.user as unknown as { first_name: string; last_name: string }),
+    skills: (r.skills ?? []) as string[],
+    lat: r.base_lat,
+    lng: r.base_lng,
+    hasPin: r.base_lat !== null && r.base_lng !== null,
+    km: null,
+    rating: ratings.get(r.user_id) ?? null,
+    hasPhoto: !!r.photo_path,
+  }));
+}
+
+const toCandidate = (c: PoolEntry & { km: number | null }): Candidate => ({
+  id: c.id,
+  name: c.name,
+  hasPin: c.hasPin,
+  km: c.km,
+  rating: c.rating,
+  hasPhoto: c.hasPhoto,
+});
+
+type At = { lat: number | null; lng: number | null };
+
+/** Verified, not banned technicians whose skills include the category, nearest first (no pin last). */
+export async function adminCandidateTechs(category: string, at: At): Promise<Candidate[]> {
+  return rankCandidates(await candidatePool([category]), category, at).map(toCandidate);
+}
+
+/** Candidates for every request in the admin list, from one technician query. */
+export async function adminCandidatesFor(requests: { category: string; lat: number | null; lng: number | null }[]): Promise<Candidate[][]> {
+  const pool = await candidatePool([...new Set(requests.map((r) => r.category))]);
+  return requests.map((r) => rankCandidates(pool, r.category, r).map(toCandidate));
 }
 
 export const DECLINE_MIN = 5;

@@ -680,6 +680,7 @@ const enApp: Messages = {
   "รอลูกค้ายืนยันราคา": "Waiting for the customer to confirm",
   "แอดมินและช่างที่ได้รับงานเห็นส่วนนี้": "The admin and the assigned technician see this",
   "แสดงเฉพาะช่างที่ได้รับงานเท่านั้น": "Shown only to the assigned technician",
+  "ต้องส่งราคาใหม่:": "New quote needed:",
 };
 
 export default enApp;
