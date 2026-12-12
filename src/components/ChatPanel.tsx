@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, Send } from "lucide-react";
-import type { Message } from "@/lib/jobs-db";
+import type { Message, Thread } from "@/lib/jobs-db";
 import { formatDateTime } from "@/i18n/core";
 import { useT } from "@/i18n/client";
 
@@ -14,18 +14,31 @@ export function ChatPanel({
   otherName,
   initial,
   canSend,
+  thread = "tech",
+  customerId,
+  viewerIsAdmin = false,
+  allowNote = false,
 }: {
   jobId: string;
   meId: string;
   otherName: string;
   initial: Message[];
   canSend: boolean;
+  thread?: Thread;
+  /** Admin thread: every sender who is not the customer is shown as the SermindTech admin. */
+  customerId?: string;
+  viewerIsAdmin?: boolean;
+  /** Admins on call-back requests can save a call summary as a note. */
+  allowNote?: boolean;
 }) {
   const { t, tm, locale } = useT();
   const [messages, setMessages] = useState<Message[]>(initial);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState(false);
+  const qs = thread === "admin" ? "thread=admin" : "";
+  const fromAdmin = (m: Message) => thread === "admin" && m.senderId !== customerId;
   const listRef = useRef<HTMLOListElement>(null);
   const lastRef = useRef(initial.at(-1)?.createdAt);
 
@@ -44,13 +57,13 @@ export function ChatPanel({
     if (!canSend) return;
     const tick = async () => {
       if (document.hidden) return;
-      const q = lastRef.current ? `?after=${encodeURIComponent(lastRef.current)}` : "";
-      const res = await fetch(`/api/jobs/${jobId}/messages${q}`).catch(() => null);
+      const params = [qs, lastRef.current ? `after=${encodeURIComponent(lastRef.current)}` : ""].filter(Boolean).join("&");
+      const res = await fetch(`/api/jobs/${jobId}/messages${params ? `?${params}` : ""}`).catch(() => null);
       if (res?.ok) merge((await res.json()).messages ?? []);
     };
     const t = setInterval(tick, POLL_MS);
     return () => clearInterval(t);
-  }, [jobId, canSend]);
+  }, [jobId, canSend, qs]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -61,23 +74,24 @@ export function ChatPanel({
     if (!body || busy) return;
     setBusy(true);
     setErr("");
-    const res = await fetch(`/api/jobs/${jobId}/messages`, {
+    const res = await fetch(`/api/jobs/${jobId}/messages${qs ? `?${qs}` : ""}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
+      body: JSON.stringify({ body, note: allowNote && note }),
     }).catch(() => null);
     setBusy(false);
     const data = await res?.json().catch(() => ({}));
     if (!res?.ok) return setErr(data?.error ?? "ส่งไม่สำเร็จ ลองอีกครั้ง");
     setText("");
+    setNote(false);
     merge([data.message]);
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-card shadow-sm" aria-labelledby="chat-title">
+    <section className="rounded-2xl border border-border bg-card shadow-sm" aria-labelledby={`chat-title-${thread}`}>
       <div className="flex items-center gap-2 border-b border-border px-5 py-4">
         <MessageCircle className="size-5 text-primary" aria-hidden />
-        <h2 id="chat-title" className="font-semibold text-foreground">
+        <h2 id={`chat-title-${thread}`} className="font-semibold text-foreground">
           {t("แชทกับ")}{" "}{otherName}
         </h2>
       </div>
@@ -89,10 +103,16 @@ export function ChatPanel({
           </li>
         )}
         {messages.map((m) => {
-          const mine = m.senderId === meId;
+          const mine = m.senderId === meId || (viewerIsAdmin && fromAdmin(m));
           return (
             <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className="max-w-[80%]">
+                {(fromAdmin(m) || m.isNote) && (
+                  <p className={`mb-1 text-xs font-semibold text-primary ${mine ? "text-right" : ""}`}>
+                    {fromAdmin(m) && t("แอดมิน SermindTech")}
+                    {m.isNote && <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{t("สรุปการคุยทางโทรศัพท์")}</span>}
+                  </p>
+                )}
                 <p
                   className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
                     mine ? "rounded-br-sm brand-gradient text-white" : "rounded-bl-sm bg-muted text-foreground"
@@ -120,11 +140,11 @@ export function ChatPanel({
           }}
         >
           <div className="flex items-end gap-2">
-            <label htmlFor="chat-input" className="sr-only">
+            <label htmlFor={`chat-input-${thread}`} className="sr-only">
               {t("ข้อความ")}
             </label>
             <textarea
-              id="chat-input"
+              id={`chat-input-${thread}`}
               rows={1}
               maxLength={1000}
               value={text}
@@ -147,6 +167,12 @@ export function ChatPanel({
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Send className="size-5" aria-hidden />}
             </button>
           </div>
+          {allowNote && (
+            <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={note} onChange={(e) => setNote(e.target.checked)} className="size-4 accent-violet-600" />
+              {t("บันทึกเป็นสรุปการคุยทางโทรศัพท์ (ลูกค้าเห็นด้วย)")}
+            </label>
+          )}
           {err && (
             <p role="alert" className="mt-2 text-sm text-destructive">
               {tm(err)}

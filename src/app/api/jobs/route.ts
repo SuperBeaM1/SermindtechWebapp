@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createJob } from "@/lib/jobs-db";
 import { HANDOVERS, MAX_JOB_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, REMOTE_CATEGORIES, validateJob, type Handover, type JobInput } from "@/lib/jobs";
+import type { ContactPref } from "@/lib/dispatch";
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
     budgetMax: str(raw.budgetMax),
     neededBy: str(raw.neededBy),
     handover: typeof raw.handover === "string" && raw.handover in HANDOVERS ? (raw.handover as Handover) : "onsite",
+    contactPref: raw.contactPref === "call" ? "call" : raw.contactPref === "chat" ? "chat" : ("" as ContactPref),
+    callTime: str(raw.callTime),
   };
   if (REMOTE_CATEGORIES.includes(input.category)) input.handover = "onsite";
   const errors = validateJob(input);

@@ -1,0 +1,61 @@
+import "server-only";
+import { supabase } from "./db";
+import { roundPin } from "./dispatch";
+
+// Technician base location (for travel pricing) and profile photo. Both live on technician_profiles.
+const BUCKET = "certificates"; // private bucket; photos under avatars/<user_id>/
+export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+const PHOTO_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(`Supabase: ${res.error.message}`);
+  return res.data;
+}
+
+export type TechExtras = { baseLat: number | null; baseLng: number | null; photoUrl: string | null };
+
+export async function getTechExtras(userId: string): Promise<TechExtras> {
+  const row = check(
+    await supabase.from("technician_profiles").select("base_lat, base_lng, photo_path").eq("user_id", userId).maybeSingle(),
+  );
+  return { baseLat: row?.base_lat ?? null, baseLng: row?.base_lng ?? null, photoUrl: await technicianPhotoUrl(row?.photo_path ?? null) };
+}
+
+export async function saveBaseLocation(userId: string, lat: number, lng: number) {
+  check(await supabase.from("technician_profiles").update({ base_lat: roundPin(lat), base_lng: roundPin(lng) }).eq("user_id", userId));
+}
+
+export async function clearBaseLocation(userId: string) {
+  check(await supabase.from("technician_profiles").update({ base_lat: null, base_lng: null }).eq("user_id", userId));
+}
+
+/** Returns an error the technician can act on, or null when saved. */
+export async function saveTechPhoto(userId: string, file: File): Promise<string | null> {
+  const ext = PHOTO_EXT[file.type];
+  if (!ext) return "รองรับเฉพาะรูป JPG, PNG หรือ WEBP";
+  if (file.size > PHOTO_MAX_BYTES) return "รูปต้องไม่เกิน 2 MB";
+  const path = `avatars/${userId}/${crypto.randomUUID()}${ext}`;
+  const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+  if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
+  const old = check(await supabase.from("technician_profiles").select("photo_path").eq("user_id", userId).maybeSingle());
+  const saved = await supabase.from("technician_profiles").update({ photo_path: path }).eq("user_id", userId);
+  if (saved.error) {
+    await supabase.storage.from(BUCKET).remove([path]);
+    throw new Error(`Supabase: ${saved.error.message}`);
+  }
+  if (old?.photo_path) await supabase.storage.from(BUCKET).remove([old.photo_path]);
+  return null;
+}
+
+export async function removeTechPhoto(userId: string) {
+  const old = check(await supabase.from("technician_profiles").select("photo_path").eq("user_id", userId).maybeSingle());
+  check(await supabase.from("technician_profiles").update({ photo_path: null }).eq("user_id", userId));
+  if (old?.photo_path) await supabase.storage.from(BUCKET).remove([old.photo_path]);
+}
+
+/** Short-lived link. Only call it for a technician the viewer may see (themselves, admins, or the job's quoted/assigned technician). */
+export async function technicianPhotoUrl(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const res = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  return res.data?.signedUrl ?? null;
+}

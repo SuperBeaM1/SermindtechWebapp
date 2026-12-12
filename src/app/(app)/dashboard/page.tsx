@@ -1,3 +1,4 @@
+import { DISPATCH_MODE } from "@/lib/dispatch";
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
@@ -25,13 +26,20 @@ export async function generateMetadata() {
 }
 
 const menus = {
-  customer: [
-    { icon: Zap, art: "express", title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์", href: "/jobs/new?mode=express" },
-    { icon: ClipboardList, art: "project", title: "ประกาศงาน", text: "โพสต์งานโครงการ ให้ช่างมาเสนอราคา", href: "/jobs/new?mode=project" },
-    { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามงานและเลือกช่างจากข้อเสนอ", href: "/jobs" },
-  ],
+  customer: DISPATCH_MODE
+    ? [
+        { icon: Zap, art: "express", title: "แจ้งซ่อม / ปรึกษาอาการ", text: "เล่าอาการ แอดมินติดต่อกลับ แจ้งราคาและช่างให้ก่อนจ่าย", href: "/jobs/new" },
+        { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามคำขอ แชทกับแอดมิน และยืนยันราคา", href: "/jobs" },
+      ]
+    : [
+        { icon: Zap, art: "express", title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์", href: "/jobs/new?mode=express" },
+        { icon: ClipboardList, art: "project", title: "ประกาศงาน", text: "โพสต์งานโครงการ ให้ช่างมาเสนอราคา", href: "/jobs/new?mode=project" },
+        { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามงานและเลือกช่างจากข้อเสนอ", href: "/jobs" },
+      ],
   technician: [
-    { icon: Radar, art: "t-offer", title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
+    DISPATCH_MODE
+      ? { icon: Radar, art: "t-offer", title: "งานของฉัน", text: "งานที่แอดมินมอบให้คุณ และงานที่กำลังทำ", href: "/board?tab=mine" }
+      : { icon: Radar, art: "t-offer", title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
     { icon: Wallet, art: "t-paid", title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
     { icon: FolderKanban, art: "vetted", title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
     { icon: IdCard, art: "t-verify", title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร", href: "/verify" },

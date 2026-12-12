@@ -15,6 +15,7 @@ import { LINE_LIVE, LINE_OA_ID } from "@/lib/line";
 import {
   ClosingCta,
   EscrowSection,
+  TechJoin,
   FaqSection,
   HowItWorks,
   JobCategories,
@@ -27,6 +28,7 @@ import { HeroArt } from "@/components/home/HeroArt";
 import { TopicArt } from "@/components/learn/LearnArt";
 import { chipTone } from "@/components/tones";
 import { getI18n } from "@/i18n/server";
+import { DISPATCH_MODE } from "@/lib/dispatch";
 
 // The language comes from a cookie: render per request.
 export const instant = false;
@@ -35,14 +37,18 @@ const features = [
   {
     slug: "express",
     icon: Zap,
-    title: "โหมดเรียกด่วน",
-    text: "เจอช่างใกล้คุณที่สุดแบบเรียลไทม์ พร้อมเข้างานตรงเวลานัด",
+    title: DISPATCH_MODE ? "ปรึกษาอาการก่อนซ่อม" : "โหมดเรียกด่วน",
+    text: DISPATCH_MODE
+      ? "เล่าอาการให้แอดมินฟังทางแชทหรือโทร ก่อนตัดสินใจซ่อม"
+      : "เจอช่างใกล้คุณที่สุดแบบเรียลไทม์ พร้อมเข้างานตรงเวลานัด",
   },
   {
     slug: "project",
     icon: ClipboardList,
-    title: "โหมดประกาศงาน",
-    text: "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง",
+    title: DISPATCH_MODE ? "แอดมินจัดช่างให้" : "โหมดประกาศงาน",
+    text: DISPATCH_MODE
+      ? "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 6 กม. แรก"
+      : "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง",
   },
   {
     slug: "escrow",
@@ -64,7 +70,7 @@ export async function generateMetadata() {
 }
 
 const trust = [
-  { icon: Gift, text: "สมัครและลงงานฟรี" },
+  { icon: Gift, text: DISPATCH_MODE ? "ปรึกษาอาการฟรี" : "สมัครและลงงานฟรี" },
   { icon: BadgeCheck, text: "ทีมงานตรวจเอกสารช่าง" },
   { icon: LockKeyhole, text: "เงินพักไว้จนคุณยืนยันงาน" },
   { icon: MessageCircle, text: "แชทและส่งรูปในหน้างาน" },
@@ -91,16 +97,16 @@ export default async function Home() {
               </span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              {t(
-                "เชื่อมคุณกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษา และวิศวกรจบใหม่ที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ ปลอดภัยด้วยระบบพักเงินกลาง และจ่ายเมื่องานเสร็จจริงเท่านั้น",
-              )}
+              {DISPATCH_MODE
+                ? t("ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างรุ่นใหม่ที่ผ่านการคัดกรองให้ พร้อมแจ้งราคาก่อนคุณจ่าย")
+                : t("เชื่อมคุณกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษา และวิศวกรจบใหม่ที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ ปลอดภัยด้วยระบบพักเงินกลาง และจ่ายเมื่องานเสร็จจริงเท่านั้น")}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/register"
+                href={DISPATCH_MODE ? "/jobs/new" : "/register"}
                 className="btn-brand inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                {t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
+                {DISPATCH_MODE ? t("แจ้งซ่อม / ปรึกษาอาการ") : t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
               </Link>
               <Link
                 href="/login"
@@ -161,6 +167,7 @@ export default async function Home() {
         <JobCategories t={t} />
         <EscrowSection t={t} live={paymentMode() === "live"} />
         <LineGuide t={t} live={LINE_LIVE} oa={LINE_OA_ID} />
+        {DISPATCH_MODE && <TechJoin t={t} />}
         <FaqSection t={t} live={paymentMode() === "live"} />
         <ClosingCta t={t} />
       </main>

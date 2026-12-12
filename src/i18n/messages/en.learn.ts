@@ -59,6 +59,28 @@ const enLearn: Messages = {
   "หัวข้อถัดไป": "Next topic",
   "หน้าแรก": "Home",
   "ดูหัวข้อทั้งหมดบนหน้าแรก": "See all topics on the home page",
+  // Admin dispatch (2026-12-12)
+  "กดยืนยันราคาเพื่อไปชำระเงิน หรือขอให้แอดมินปรับก่อน": "Confirm the price to go to payment, or ask the admin to adjust it first",
+  "งานที่ได้รับมอบอยู่ที่เมนูงานของฉัน เริ่มงานได้เมื่อลูกค้าชำระเงินเข้าระบบ": "Assigned jobs are under My jobs; start once the customer has paid into escrow",
+  "ดูรูป ชื่อ สถาบัน และรีวิวของช่างได้ก่อนกดยืนยันราคา": "See the technician's photo, name, school and reviews before you confirm the price",
+  "ดูรูปและโปรไฟล์ช่าง ใบรับรอง และรีวิวจากงานจริง": "See the technician's photo, profile, certificates and reviews from real jobs",
+  "ตั้งตำแหน่งของคุณที่หน้าแก้ไขโปรไฟล์ แอดมินใช้คิดระยะเดินทางให้ลูกค้า": "Set your location on the edit-profile page; the admin uses it to price travel",
+  "ถ้ายังไม่ถูกใจ ขอให้แอดมินปรับราคาหรือเปลี่ยนช่างได้": "Not happy yet? Ask the admin to adjust the price or change the technician",
+  "ถ้าแอดมินไม่รับงาน คุณจะได้รับแจ้งพร้อมเหตุผล ไม่เสียค่าใช้จ่าย": "If the admin can't take the job, you are told why, at no cost",
+  "ราคาแยกค่าบริการกับค่าเดินทางให้เห็นชัด ก่อนคุณจ่าย": "Service and travel are shown separately before you pay",
+  "ราคาแยกเป็นค่าบริการและค่าเดินทาง ฟรี 6 กม. แรกจากช่าง เกินจากนั้นกิโลละ 7 บาท": "The price is split into service and travel: first 6 km from the technician free, then 7 baht per km",
+  "สมัครครั้งเดียว แล้วแจ้งซ่อมได้ทุกเมื่อ ตอนนี้เปิดรับงานคอมพิวเตอร์ / IT และงานเขียนเว็บ / แอป": "Sign up once and request repairs any time. We currently take computer / IT and web / app work",
+  "สมัครด้วยเบอร์มือถือ ตั้งรหัสผ่าน และยืนยันอีเมลด้วยรหัส 6 หลัก": "Sign up with your mobile number, set a password, and verify your email with a 6-digit code",
+  "หลังคุยอาการ แอดมินโทรหาช่างที่เหมาะกับงาน แล้วส่งราคารวมพร้อมข้อมูลช่างมาให้ที่หน้างาน": "After talking it through, the admin calls a suitable technician and sends the total price with the technician's details to your job page",
+  "เลือกช่องทางให้แอดมินติดต่อ แชทในเว็บหรือโทรกลับ": "Choose how the admin contacts you: web chat or a call back",
+  "เลือกได้ว่าจะแชทกับแอดมินในเว็บ หรือให้แอดมินโทรกลับในช่วงเวลาที่สะดวก": "Chat with the admin on the site, or have them call you back at a convenient time",
+  "เล่าอาการ ปักหมุดตำแหน่งถ้าให้ช่างเดินทาง และแนบรูปถ่ายประกอบ": "Describe the problem, pin your location if the technician travels, and attach photos",
+  "เล่าอาการ พื้นที่ และวิธีรับ-ส่งของ พร้อมแนบรูปถ่ายได้สูงสุด 4 รูป": "Describe the problem, area and handover, with up to 4 photos",
+  "แอดมินคัดงานที่ตรงกับทักษะของคุณ โทรตกลงก่อน แล้วมอบงานให้ในระบบ": "The admin picks jobs that match your skills, agrees with you by phone, then assigns them in the system",
+  "แอดมินคุยอาการ แล้วส่งราคาพร้อมรูปและโปรไฟล์ช่างให้คุณดูก่อน ฟรีค่าเดินทาง 6 กม. แรก": "The admin talks through the problem, then sends the price with the technician's photo and profile. First 6 km of travel free",
+  "แอดมินเลือกช่างที่ผ่านการยืนยันตัวตนและตรงกับงาน แล้วส่งราคารวมพร้อมรูปและโปรไฟล์ช่างให้คุณตัดสินใจ": "The admin picks a verified technician who fits the job, then sends the total price with their photo and profile for you to decide",
+  "ใส่รูปโปรไฟล์ ลูกค้าเห็นรูปนี้ตอนแอดมินแจ้งราคา": "Add a profile photo; customers see it when the admin sends the price",
+  "ไม่แน่ใจว่าเครื่องเป็นอะไร? เล่าอาการพร้อมรูปถ่าย แอดมินช่วยดูอาการเบื้องต้นและบอกว่ารับซ่อมได้ไหม": "Not sure what's wrong? Describe it with photos; the admin takes a first look and tells you whether we can repair it",
 };
 
 export default enLearn;

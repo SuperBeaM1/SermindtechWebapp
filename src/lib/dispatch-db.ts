@@ -1,0 +1,271 @@
+import "server-only";
+import { supabase } from "./db";
+import { distanceKm, quoteBreakdown, travelApplies, type ContactPref } from "./dispatch";
+import { REMOTE_CATEGORIES, type Handover } from "./jobs";
+import { getRatings, isId, type Rating } from "./jobs-db";
+import { notify, tellAdmins } from "./platform";
+import { technicianPhotoUrl } from "./tech-extras";
+
+// Admin-dispatch data: the admin's request queue, candidate technicians, decline, quote, and the customer's view of a quote.
+const PHOTO_BUCKET = "job-photos";
+const name = (u: { first_name: string; last_name: string } | null) => (u ? `${u.first_name} ${u.last_name}` : "-");
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(`Supabase: ${res.error.message}`);
+  return res.data;
+}
+
+export type QuoteView = {
+  offerId: string;
+  technicianId: string;
+  technicianName: string;
+  servicePrice: number;
+  travelKm: number | null;
+  travelFee: number;
+  total: number;
+};
+
+export type DispatchRequest = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  area: string;
+  handover: Handover;
+  lat: number | null;
+  lng: number | null;
+  status: "open" | "quoted";
+  createdAt: string;
+  customer: { id: string; name: string; phone: string };
+  contactPref: ContactPref | null;
+  callTime: string;
+  rejectReason: string | null;
+  photos: string[];
+  pendingQuote: QuoteView | null;
+  travel: boolean;
+};
+
+type OfferRow = {
+  id: string;
+  quoted_by: string | null;
+  technician_id: string;
+  price: number;
+  service_price: number | null;
+  travel_km: number | null;
+  travel_fee: number | null;
+  status: string;
+  technician: { first_name: string; last_name: string } | null;
+};
+
+const toQuote = (o: OfferRow): QuoteView => ({
+  offerId: o.id,
+  technicianId: o.technician_id,
+  technicianName: name(o.technician),
+  servicePrice: o.service_price ?? o.price,
+  travelKm: o.travel_km === null ? null : Number(o.travel_km),
+  travelFee: o.travel_fee ?? 0,
+  total: o.price,
+});
+
+const OFFER_SELECT =
+  "id, technician_id, price, service_price, travel_km, travel_fee, status, quoted_by, technician:app_users!job_offers_technician_id_fkey(first_name, last_name)";
+
+/** Requests waiting for an admin (open) or for the customer's answer to a quote (quoted), oldest first. */
+export async function adminListRequests(): Promise<DispatchRequest[]> {
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .select(
+        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason,
+         customer:app_users!jobs_customer_id_fkey(id, first_name, last_name, phone),
+         job_photos(storage_path), job_offers(${OFFER_SELECT})`,
+      )
+      .in("status", ["open", "quoted"])
+      .order("created_at", { ascending: true })
+      .limit(100),
+  );
+  const list = rows ?? [];
+  const paths = list.flatMap((r) => (r.job_photos ?? []).map((p: { storage_path: string }) => p.storage_path));
+  const signed = paths.length ? ((await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600)).data ?? []) : [];
+  const urls = new Map(signed.map((s) => [s.path, s.signedUrl]));
+  return list.map((r) => {
+    const c = r.customer as unknown as { id: string; first_name: string; last_name: string; phone: string };
+    const pending = ((r.job_offers ?? []) as unknown as OfferRow[]).find((o) => o.status === "pending" && !!o.quoted_by);
+    const handover = (r.handover ?? "onsite") as Handover;
+    return {
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      category: r.category,
+      area: r.area,
+      handover,
+      lat: r.lat,
+      lng: r.lng,
+      status: r.status as "open" | "quoted",
+      createdAt: r.created_at,
+      customer: { id: c.id, name: name(c), phone: c.phone },
+      contactPref: (r.contact_pref as ContactPref | null) ?? null,
+      callTime: r.call_time ?? "",
+      rejectReason: r.quote_reject_reason ?? null,
+      photos: (r.job_photos ?? []).flatMap((p: { storage_path: string }) => {
+        const u = urls.get(p.storage_path);
+        return u ? [u] : [];
+      }),
+      pendingQuote: pending ? toQuote(pending) : null,
+      travel: travelApplies(handover, r.category, REMOTE_CATEGORIES),
+    };
+  });
+}
+
+export type Candidate = { id: string; name: string; hasPin: boolean; km: number | null; rating: Rating | null; hasPhoto: boolean };
+
+/** Verified, not banned technicians whose skills include the category, nearest first (no pin last). */
+export async function adminCandidateTechs(category: string, at: { lat: number | null; lng: number | null }): Promise<Candidate[]> {
+  const rows = check(
+    await supabase
+      .from("technician_profiles")
+      .select("user_id, base_lat, base_lng, photo_path, user:app_users!inner(first_name, last_name, banned_at, closed_at)")
+      .contains("skills", [category])
+      .not("verified_at", "is", null)
+      .limit(200),
+  );
+  const list = (rows ?? []).filter((r) => {
+    const u = r.user as unknown as { banned_at: string | null; closed_at: string | null };
+    return !u.banned_at && !u.closed_at;
+  });
+  const ratings = await getRatings(list.map((r) => r.user_id));
+  const out = list.map((r) => {
+    const hasPin = r.base_lat !== null && r.base_lng !== null;
+    const km =
+      hasPin && at.lat !== null && at.lng !== null ? distanceKm({ lat: r.base_lat!, lng: r.base_lng! }, { lat: at.lat, lng: at.lng }) : null;
+    return {
+      id: r.user_id,
+      name: name(r.user as unknown as { first_name: string; last_name: string }),
+      hasPin,
+      km,
+      rating: ratings.get(r.user_id) ?? null,
+      hasPhoto: !!r.photo_path,
+    };
+  });
+  return out.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+}
+
+export const DECLINE_MIN = 5;
+export const DECLINE_MAX = 500;
+
+/** Admin declines an open or quoted request. Pending quotes are withdrawn. */
+export async function declineRequest(jobId: string, reason: string): Promise<boolean> {
+  if (!isId(jobId)) return false;
+  const rows = check(
+    await supabase
+      .from("jobs")
+      .update({ status: "declined", decline_reason: reason })
+      .eq("id", jobId)
+      .in("status", ["open", "quoted"])
+      .select("customer_id, title"),
+  );
+  const job = rows?.[0];
+  if (!job) return false;
+  const offers = check(
+    await supabase.from("job_offers").update({ status: "rejected" }).eq("job_id", jobId).eq("status", "pending").select("technician_id"),
+  );
+  await notify(job.customer_id, "แอดมินไม่รับคำขอนี้", reason, `/jobs/${jobId}`);
+  for (const o of offers ?? []) await notify(o.technician_id, "งานที่แอดมินมอบให้ถูกยกเลิก", job.title, `/jobs/${jobId}`);
+  return true;
+}
+
+export type QuoteResult = { ok: true } | { ok: false; error: string; status: number };
+
+export async function sendQuote(i: {
+  jobId: string;
+  technicianId: string;
+  servicePrice: number;
+  travelKm: number | null;
+  adminId: string;
+}): Promise<QuoteResult> {
+  if (!isId(i.jobId) || !isId(i.technicianId)) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
+  const job = check(
+    await supabase.from("jobs").select("customer_id, title, category, handover, lat, lng, status").eq("id", i.jobId).maybeSingle(),
+  );
+  if (!job) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
+  const q = quoteBreakdown({
+    servicePrice: i.servicePrice,
+    travelKm: i.travelKm,
+    travelApplies: travelApplies(job.handover ?? "onsite", job.category, REMOTE_CATEGORIES),
+  });
+  if (!q.ok) return { ok: false, error: q.error, status: 400 };
+  const candidates = await adminCandidateTechs(job.category, { lat: job.lat, lng: job.lng });
+  if (!candidates.some((c) => c.id === i.technicianId)) return { ok: false, error: "ช่างคนนี้รับงานประเภทนี้ไม่ได้", status: 400 };
+
+  // Remember who loses a pending quote, so they hear about it.
+  const before = check(
+    await supabase.from("job_offers").select("technician_id").eq("job_id", i.jobId).eq("status", "pending").neq("technician_id", i.technicianId),
+  );
+  const { data, error } = await supabase.rpc("admin_quote", {
+    p_job_id: i.jobId,
+    p_technician_id: i.technicianId,
+    p_service_price: q.servicePrice,
+    p_travel_km: q.travelKm,
+    p_travel_fee: q.travelFee,
+    p_admin_id: i.adminId,
+  });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data !== true) return { ok: false, error: "สถานะงานเปลี่ยนไปแล้ว กรุณารีเฟรช", status: 409 };
+
+  await notify(job.customer_id, "แอดมินส่งราคาและช่างให้แล้ว", `${job.title} · ${q.total.toLocaleString("th-TH")} บาท`, `/jobs/${i.jobId}`);
+  await notify(i.technicianId, "แอดมินมอบงานให้คุณ รอลูกค้ายืนยันราคา", job.title, `/jobs/${i.jobId}`);
+  for (const o of before ?? []) await notify(o.technician_id, "งานที่แอดมินมอบให้ถูกยกเลิก", job.title, `/jobs/${i.jobId}`);
+  return { ok: true };
+}
+
+/** The pending admin quote on a job, with the technician's card data. */
+export async function getPendingQuote(jobId: string) {
+  if (!isId(jobId)) return null;
+  const row = check(
+    await supabase.from("job_offers").select(OFFER_SELECT).eq("job_id", jobId).eq("status", "pending").not("quoted_by", "is", null).limit(1).maybeSingle(),
+  );
+  if (!row) return null;
+  return toQuote(row as unknown as OfferRow);
+}
+
+export type TechCard = { id: string; name: string; institution: string; verified: boolean; photoUrl: string | null; rating: Rating | null };
+
+/** Card shown to the customer for the technician quoted or assigned on their job. */
+export async function getTechCard(technicianId: string): Promise<TechCard | null> {
+  if (!isId(technicianId)) return null;
+  const r = check(
+    await supabase
+      .from("technician_profiles")
+      .select("user_id, institution, verified_at, photo_path, user:app_users!inner(first_name, last_name)")
+      .eq("user_id", technicianId)
+      .maybeSingle(),
+  );
+  if (!r) return null;
+  const ratings = await getRatings([technicianId]);
+  return {
+    id: technicianId,
+    name: name(r.user as unknown as { first_name: string; last_name: string }),
+    institution: r.institution,
+    verified: !!r.verified_at,
+    photoUrl: await technicianPhotoUrl(r.photo_path),
+    rating: ratings.get(technicianId) ?? null,
+  };
+}
+
+export const QUOTE_REJECT_MAX = 500;
+
+/** The customer turns down a quote: the job goes back to the admins. */
+export async function rejectQuote(jobId: string, customerId: string, reason: string): Promise<boolean> {
+  if (!isId(jobId)) return false;
+  const { data: techs, error } = await supabase.rpc("reject_quote", {
+    p_job_id: jobId,
+    p_customer_id: customerId,
+    p_reason: reason || "ลูกค้าขอให้แอดมินปรับราคา",
+  });
+  if (error) throw error;
+  if (!techs) return false;
+  const title = check(await supabase.from("jobs").select("title").eq("id", jobId).single())?.title ?? "";
+  await tellAdmins("ลูกค้าขอให้ปรับราคา", title, "/admin?tab=requests");
+  for (const t of techs as string[]) await notify(t, "ลูกค้าขอให้แอดมินปรับราคา", title, `/jobs/${jobId}`);
+  return true;
+}

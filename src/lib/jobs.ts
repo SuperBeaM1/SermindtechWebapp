@@ -1,6 +1,9 @@
 // Shared between client and server: job shape, labels, and validation.
 import { makeT } from "../i18n/core";
+import { DISPATCH_MODE, dispatchRequestErrors, type ContactPref } from "./dispatch";
 import { SKILLS } from "./technician";
+
+export { DISPATCH_MODE, OPEN_CATEGORIES } from "./dispatch";
 
 export const JOB_CATEGORIES = SKILLS;
 export const JOB_MODES = {
@@ -10,10 +13,12 @@ export const JOB_MODES = {
 export type JobMode = keyof typeof JOB_MODES;
 
 export const JOB_STATUS = {
-  open: { label: "รอช่างเสนอราคา", tone: "bg-amber-100 text-amber-900" },
+  open: { label: DISPATCH_MODE ? "รอแอดมินติดต่อ" : "รอช่างเสนอราคา", tone: "bg-amber-100 text-amber-900" },
+  quoted: { label: "รอคุณยืนยันราคา", tone: "bg-violet-100 text-violet-900" },
   assigned: { label: "ได้ช่างแล้ว", tone: "bg-emerald-100 text-emerald-900" },
   completed: { label: "เสร็จสิ้น", tone: "bg-slate-200 text-slate-800" },
   cancelled: { label: "ยกเลิก", tone: "bg-red-100 text-red-900" },
+  declined: { label: "แอดมินไม่รับงานนี้", tone: "bg-red-100 text-red-900" },
 } as const;
 export type JobStatus = keyof typeof JOB_STATUS;
 
@@ -45,6 +50,8 @@ export type JobInput = {
   budgetMax: string;
   neededBy: string; // YYYY-MM-DD or ""
   handover: Handover;
+  contactPref: ContactPref;
+  callTime: string;
 };
 
 export type JobErrors = Partial<Record<keyof JobInput | "photos", string>>;
@@ -59,11 +66,16 @@ export function validateJob(j: JobInput): JobErrors {
   if (len(j.area) < 2 || len(j.area) > 120) e.area = "กรอกเขต/อำเภอ และจังหวัด";
   if (j.addressDetail.length > 300) e.addressDetail = "ไม่เกิน 300 ตัวอักษร";
   if ((j.lat === null) !== (j.lng === null)) e.lat = "พิกัดไม่ครบ";
-  const min = Number(j.budgetMin);
-  const max = Number(j.budgetMax);
-  if (j.budgetMin === "" || !Number.isInteger(min) || min < 0) e.budgetMin = "กรอกงบขั้นต่ำ (บาท)";
-  if (j.budgetMax === "" || !Number.isInteger(max) || max < Math.max(min, 1) || max > 10_000_000)
-    e.budgetMax = "งบสูงสุดต้องไม่น้อยกว่างบขั้นต่ำ";
+  if (DISPATCH_MODE) {
+    // The admin sets the price, so there is no budget. Category, pin and contact rules live in dispatch.ts.
+    Object.assign(e, dispatchRequestErrors({ ...j, lat: j.lat, remote: REMOTE_CATEGORIES }));
+  } else {
+    const min = Number(j.budgetMin);
+    const max = Number(j.budgetMax);
+    if (j.budgetMin === "" || !Number.isInteger(min) || min < 0) e.budgetMin = "กรอกงบขั้นต่ำ (บาท)";
+    if (j.budgetMax === "" || !Number.isInteger(max) || max < Math.max(min, 1) || max > 10_000_000)
+      e.budgetMax = "งบสูงสุดต้องไม่น้อยกว่างบขั้นต่ำ";
+  }
   if (!(j.handover in HANDOVERS)) e.handover = "เลือกวิธีรับ-ส่งของ";
   if (j.mode === "project" && j.neededBy && !/^\d{4}-\d{2}-\d{2}$/.test(j.neededBy)) e.neededBy = "วันที่ไม่ถูกต้อง";
   return e;

@@ -24,6 +24,7 @@ import { RoleSteps } from "./RoleSteps";
 import { chipTone, toneName } from "./tones";
 import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
 import { SKILLS } from "@/lib/technician";
+import { DISPATCH_MODE, OPEN_CATEGORIES, TRAVEL_BAHT_PER_KM, TRAVEL_FREE_KM } from "@/lib/dispatch";
 
 // Sections of the public home page below the hero. Text is Thai keys passed through t() (see src/i18n/core.ts).
 type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -61,16 +62,20 @@ export function HowItWorks({ t }: { t: T }) {
         {
           href: "/learn/c-post",
           art: <TopicArt slug="c-post" className="!rounded-none !ring-0" />,
-          title: t("สมัครและลงงาน"),
-          text: t(
-            "สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วลงงานแบบเรียกด่วนหรือประกาศงาน พร้อมรายละเอียดและรูปภาพ",
-          ),
+          title: DISPATCH_MODE ? t("สมัครและแจ้งอาการ") : t("สมัครและลงงาน"),
+          text: DISPATCH_MODE
+            ? t("สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วเล่าอาการพร้อมรูปถ่าย เลือกได้ว่าจะแชทในเว็บหรือให้แอดมินโทรกลับ")
+            : t(
+                "สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วลงงานแบบเรียกด่วนหรือประกาศงาน พร้อมรายละเอียดและรูปภาพ",
+              ),
         },
         {
           href: "/learn/c-choose",
           art: <TopicArt slug="c-choose" className="!rounded-none !ring-0" />,
-          title: t("เลือกช่างที่ใช่"),
-          text: t("ช่างส่งราคามาให้ ดูโปรไฟล์ ผลงาน และรีวิว แล้วเลือกคนที่ถูกใจ"),
+          title: DISPATCH_MODE ? t("แอดมินจัดช่างและแจ้งราคา") : t("เลือกช่างที่ใช่"),
+          text: DISPATCH_MODE
+            ? t("แอดมินคุยอาการ แล้วส่งราคาพร้อมรูปและโปรไฟล์ช่างให้คุณดูก่อน ฟรีค่าเดินทาง {free} กม. แรก", { free: TRAVEL_FREE_KM })
+            : t("ช่างส่งราคามาให้ ดูโปรไฟล์ ผลงาน และรีวิว แล้วเลือกคนที่ถูกใจ"),
         },
         {
           href: "/learn/c-pay",
@@ -101,8 +106,10 @@ export function HowItWorks({ t }: { t: T }) {
         {
           href: "/learn/t-offer",
           art: <TopicArt slug="t-offer" className="!rounded-none !ring-0" />,
-          title: t("ดูงานและเสนอราคา"),
-          text: t("ดูงานใกล้คุณที่ตรงกับทักษะ แล้วเสนอราคาพร้อมข้อความแนะนำตัว"),
+          title: DISPATCH_MODE ? t("รับงานจากแอดมิน") : t("ดูงานและเสนอราคา"),
+          text: DISPATCH_MODE
+            ? t("แอดมินโทรหาคุณก่อนมอบงานที่ตรงกับทักษะ ตั้งตำแหน่งและรูปโปรไฟล์ไว้ เพื่อให้แอดมินจัดงานใกล้คุณได้")
+            : t("ดูงานใกล้คุณที่ตรงกับทักษะ แล้วเสนอราคาพร้อมข้อความแนะนำตัว"),
         },
         {
           href: "/learn/t-work",
@@ -145,14 +152,14 @@ export function JobCategories({ t }: { t: T }) {
     <section aria-labelledby="cat-title" className="mt-20">
       <SectionHead
         id="cat-title"
-        title={t("รองรับงานช่างหลากหลายประเภท")}
-        sub={t("ลงงานได้ใน {n} หมวดหลัก ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ", {
+        title={DISPATCH_MODE ? t("งานที่เปิดให้บริการตอนนี้") : t("รองรับงานช่างหลากหลายประเภท")}
+        sub={DISPATCH_MODE ? t("ตอนนี้เปิดรับงานซ่อมคอมพิวเตอร์ / IT และงานเขียนเว็บ / แอป หมวดอื่นจะเปิดเพิ่มเร็วๆ นี้") : t("ลงงานได้ใน {n} หมวดหลัก ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ", {
           n: SKILLS.length,
         })}
       />
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {SKILLS.map((k, i) => {
-          const { icon: Icon, extras, wide, note } = SKILL_ART[k];
+        {(DISPATCH_MODE ? OPEN_CATEGORIES : [...SKILLS]).map((k, i) => {
+          const { icon: Icon, extras, wide, note } = SKILL_ART[k as (typeof SKILLS)[number]];
           return (
             <li
               key={k}
@@ -329,7 +336,9 @@ export function LineGuide({
             id="line-title"
             title={t("เชื่อม LINE รับแจ้งเตือนได้ทันที")}
             sub={t(
-              "รับแจ้งงานใหม่ ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน",
+              DISPATCH_MODE
+                ? "รับแจ้งราคาจากแอดมิน ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน"
+                : "รับแจ้งงานใหม่ ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน",
             )}
           />
           <ol className="mt-8 space-y-3">
@@ -392,6 +401,28 @@ export function LineGuide({
   );
 }
 
+/** Dispatch mode: the home page leads with customers, so technician sign-up gets one compact block. */
+export function TechJoin({ t }: { t: T }) {
+  return (
+    <section aria-labelledby="join-title" className="surface mt-20 grid items-center gap-6 rounded-3xl p-6 sm:p-8 md:grid-cols-[1fr_auto]">
+      <div>
+        <h2 id="join-title" className="text-2xl font-bold">
+          {t("สมัครเป็นช่างกับเรา")}
+        </h2>
+        <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
+          {t("นักเรียน นักศึกษาสายช่าง และบัณฑิตจบใหม่ อายุ 18 ปีขึ้นไป ยืนยันตัวตนแล้วรับงานจากแอดมิน รับเงินเข้ากระเป๋าหลังลูกค้ายืนยันงาน")}
+        </p>
+      </div>
+      <Link
+        href="/register"
+        className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {t("สมัครเป็นช่าง")}
+      </Link>
+    </section>
+  );
+}
+
 export function FaqSection({ t, live = false }: { t: T; live?: boolean }) {
   const items = [
     {
@@ -404,7 +435,9 @@ export function FaqSection({ t, live = false }: { t: T; live?: boolean }) {
     live
       ? {
           q: t("ลูกค้าชำระเงินอย่างไร?"),
-          a: t(
+          a: DISPATCH_MODE
+            ? t("หลังยืนยันราคา ระบบจะแสดง QR พร้อมเพย์ตามยอดรวม โอนเงินแล้วแนบสลิปในหน้างาน แอดมินตรวจสลิปแล้วพักเงินไว้ให้ ช่างเริ่มงานได้ทันทีที่ได้รับแจ้ง")
+            : t(
             "หลังเลือกช่าง ระบบจะแสดง QR พร้อมเพย์ตามยอดงาน โอนเงินแล้วแนบสลิปในหน้างาน ระบบตรวจสลิปและพักเงินไว้ให้ ช่างเริ่มงานได้ทันทีที่ได้รับแจ้ง",
           ),
         }
@@ -414,6 +447,17 @@ export function FaqSection({ t, live = false }: { t: T; live?: boolean }) {
             "ยังไม่ได้ ตอนนี้เป็นช่วงทดลองให้บริการ (beta) ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง และเราจะแจ้งล่วงหน้าก่อนเปิดใช้ระบบชำระเงินจริง",
           ),
         },
+    ...(DISPATCH_MODE
+      ? [
+          {
+            q: t("ราคาคิดอย่างไร มีค่าเดินทางไหม?"),
+            a: t(
+              "แอดมินคุยอาการแล้วแจ้งค่าบริการก่อนคุณจ่าย ค่าเดินทางฟรี {free} กม. แรกนับจากตำแหน่งช่าง เกินจากนั้นกิโลละ {rate} บาท งานที่นำของไปส่งเองหรืองานเขียนเว็บไม่มีค่าเดินทาง",
+              { free: TRAVEL_FREE_KM, rate: TRAVEL_BAHT_PER_KM },
+            ),
+          },
+        ]
+      : []),
     {
       q: t("ช่างยืนยันตัวตนอย่างไร?"),
       a: t(

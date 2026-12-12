@@ -8,18 +8,23 @@ import { NotificationBell } from "./NotificationBell";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import type { Role } from "@/lib/db";
 import { getI18n } from "@/i18n/server";
+import { DISPATCH_MODE } from "@/lib/dispatch";
 
 const NAV: Record<Role, { href: string; label: string }[]> = {
   customer: [
     { href: "/dashboard", label: "หน้าหลัก" },
     { href: "/jobs", label: "งานของฉัน" },
-    { href: "/jobs/new", label: "สร้างงาน" },
+    { href: "/jobs/new", label: DISPATCH_MODE ? "แจ้งซ่อม" : "สร้างงาน" },
     { href: "/account", label: "บัญชี" },
   ],
   technician: [
     { href: "/dashboard", label: "หน้าหลัก" },
-    { href: "/board", label: "เรดาร์รับงาน" },
-    { href: "/board?tab=mine", label: "ข้อเสนอของฉัน" },
+    ...(DISPATCH_MODE
+      ? [{ href: "/board?tab=mine", label: "งานของฉัน" }]
+      : [
+          { href: "/board", label: "เรดาร์รับงาน" },
+          { href: "/board?tab=mine", label: "ข้อเสนอของฉัน" },
+        ]),
     { href: "/technicians/me", label: "พอร์ตโฟลิโอ" },
     { href: "/wallet", label: "กระเป๋าเงิน" },
     { href: "/verify", label: "ยืนยันตัวตน" },

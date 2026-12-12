@@ -4,6 +4,10 @@ import { ActionButton } from "@/components/ActionButton";
 import { AdminVerifyActions } from "@/components/AdminVerifyActions";
 import { AdminDisputeActions } from "@/components/AdminDisputeActions";
 import { listMessages } from "@/lib/jobs-db";
+import { AdminRequestActions } from "@/components/AdminRequestActions";
+import { ChatPanel } from "@/components/ChatPanel";
+import { adminCandidateTechs, adminListRequests } from "@/lib/dispatch-db";
+import { DISPATCH_MODE } from "@/lib/dispatch";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
@@ -25,6 +29,7 @@ export async function generateMetadata() {
 }
 
 const TABS = [
+  ...(DISPATCH_MODE ? [{ key: "requests", label: "คำขอซ่อม" } as const] : []),
   { key: "verify", label: "ยืนยันตัวตน" },
   { key: "slips", label: "สลิปชำระเงิน" },
   { key: "withdraw", label: "ถอนเงิน" },
@@ -43,7 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!user) redirect("/login");
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
-  const tab: Tab = TABS.some((tb) => tb.key === sp.tab) ? (sp.tab as Tab) : "verify";
+  const tab: Tab = TABS.some((tb) => tb.key === sp.tab) ? (sp.tab as Tab) : DISPATCH_MODE ? "requests" : "verify";
   const q = (sp.q ?? "").slice(0, 50);
 
   return (
@@ -57,6 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           tabs={TABS.map((tb) => ({ key: tb.key, label: t(tb.label), href: `/admin?tab=${tb.key}` }))}
         >
         <div className="mt-6">
+          {tab === "requests" && <Requests meId={user.id} />}
           {tab === "verify" && <Verifications />}
           {tab === "slips" && <Slips />}
           {tab === "withdraw" && <Withdrawals />}
@@ -67,6 +73,102 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </TabbedSection>
       </main>
     </div>
+  );
+}
+
+async function Requests({ meId }: { meId: string }) {
+  const { t } = await getI18n("app");
+  const list = await adminListRequests();
+  if (!list.length) return <EmptyState title={t("ไม่มีคำขอซ่อมรอดำเนินการ")} text={t("คำขอใหม่จากลูกค้าจะขึ้นที่นี่")} />;
+  const [chats, candidates] = await Promise.all([
+    Promise.all(list.map((r) => listMessages(r.id, "admin"))),
+    Promise.all(list.map((r) => adminCandidateTechs(r.category, { lat: r.lat, lng: r.lng }))),
+  ]);
+  return (
+    <ul className="space-y-6">
+      {list.map((r, i) => (
+        <li key={r.id} className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">{r.title}</h2>
+              <p className="text-sm text-muted-foreground">
+                {t(r.category)} · {r.area} · {timeAgo(r.createdAt, t)}
+              </p>
+            </div>
+            <StatusBadge label={r.status === "quoted" ? t("รอลูกค้ายืนยันราคา") : t(JOB_STATUS[r.status].label)} tone={JOB_STATUS[r.status].tone} />
+          </div>
+          <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{r.description}</p>
+          {r.photos.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {r.photos.map((u, k) => (
+                <a key={u} href={u} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt={t("รูปที่ {n}", { n: k + 1 })} className="size-20 rounded-lg object-cover ring-1 ring-border" />
+                </a>
+              ))}
+            </div>
+          )}
+          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">{t("ลูกค้า")}</dt>
+              <dd className="text-foreground">{r.customer.name}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("ช่องทางที่สะดวก")}</dt>
+              <dd className="font-semibold text-foreground">
+                {r.contactPref === "call" ? (
+                  <a href={`tel:${r.customer.phone}`} className="text-primary hover:underline">
+                    {t("ให้แอดมินโทรกลับ")} · {fmtPhone(r.customer.phone)}
+                    {r.callTime && ` · ${r.callTime}`}
+                  </a>
+                ) : (
+                  t("แชทในเว็บ")
+                )}
+              </dd>
+            </div>
+            {r.travel && r.lat !== null && r.lng !== null && (
+              <div>
+                <dt className="text-muted-foreground">{t("หมุดลูกค้า")}</dt>
+                <dd>
+                  <a
+                    href={`https://www.google.com/maps?q=${r.lat},${r.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    {t("เปิดแผนที่")} <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+          {r.rejectReason && r.status === "open" && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {t("ลูกค้าขอให้ปรับราคา:")} &ldquo;{r.rejectReason}&rdquo;
+            </p>
+          )}
+          {r.pendingQuote && (
+            <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+              {t("รอลูกค้ายืนยัน:")} {r.pendingQuote.technicianName} · {baht(r.pendingQuote.total, t)}
+            </p>
+          )}
+          <div className="mt-4">
+            <ChatPanel
+              jobId={r.id}
+              meId={meId}
+              otherName={r.customer.name}
+              initial={chats[i]}
+              canSend
+              thread="admin"
+              customerId={r.customer.id}
+              viewerIsAdmin
+              allowNote={r.contactPref === "call"}
+            />
+          </div>
+          <AdminRequestActions jobId={r.id} travel={r.travel} candidates={candidates[i]} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

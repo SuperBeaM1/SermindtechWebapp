@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { removeTechPhoto, saveTechPhoto } from "@/lib/tech-extras";
+
+async function technician() {
+  const user = await getCurrentUser();
+  return user && user.role === "technician" ? user : null;
+}
+
+export async function POST(req: Request) {
+  const user = await technician();
+  if (!user) return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) return NextResponse.json({ error: "เลือกรูปก่อน" }, { status: 400 });
+  const problem = await saveTechPhoto(user.id, file);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE() {
+  const user = await technician();
+  if (!user) return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
+  await removeTechPhoto(user.id);
+  return NextResponse.json({ ok: true });
+}

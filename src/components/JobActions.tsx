@@ -101,7 +101,17 @@ export function OfferForm({
   );
 }
 
-export function AcceptOfferButton({ offerId, name }: { offerId: string; name: string }) {
+export function AcceptOfferButton({
+  offerId,
+  name,
+  label,
+  confirmText,
+}: {
+  offerId: string;
+  name: string;
+  label?: string;
+  confirmText?: string;
+}) {
   const { t, tm } = useT();
   const [refreshing, refresh] = useRefresh();
   const [sending, setBusy] = useState(false);
@@ -113,7 +123,7 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
         type="button"
         disabled={busy}
         onClick={async () => {
-          if (!confirm(t("เลือก {name} ทำงานนี้? ข้อเสนออื่นจะถูกปฏิเสธ", { name }))) return;
+          if (!confirm(confirmText ?? t("เลือก {name} ทำงานนี้? ข้อเสนออื่นจะถูกปฏิเสธ", { name }))) return;
           setBusy(true);
           const r = await post(`/api/offers/${offerId}/accept`);
           setBusy(false);
@@ -123,7 +133,7 @@ export function AcceptOfferButton({ offerId, name }: { offerId: string; name: st
         className={`${primaryBtn} h-11 w-full sm:w-auto`}
       >
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        {t("เลือกช่างคนนี้")}
+        {label ?? t("เลือกช่างคนนี้")}
       </button>
       {err && (
         <p role="alert" className="mt-1.5 text-sm text-destructive">

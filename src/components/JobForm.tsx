@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera, ClipboardList, Crosshair, House, Loader2, MapPin, PackageCheck, Truck, X, Zap, type LucideIcon } from "lucide-react";
+import { Camera, ClipboardList, Crosshair, House, Loader2, MapPin, MessageCircle, PackageCheck, Phone, Truck, X, Zap, type LucideIcon } from "lucide-react";
 import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 import { useT } from "@/i18n/client";
 import {
@@ -19,13 +19,28 @@ import {
   type JobInput,
   type JobMode,
 } from "@/lib/jobs";
+import { DISPATCH_MODE, OPEN_CATEGORIES, TRAVEL_BAHT_PER_KM, TRAVEL_FREE_KM, travelApplies, type ContactPref } from "@/lib/dispatch";
+
+const CONTACTS: { key: ContactPref; icon: LucideIcon; label: string; hint: string }[] = [
+  { key: "chat", icon: MessageCircle, label: "แชทในเว็บ", hint: "คุยกับแอดมินในหน้าคำขอนี้ มีประวัติการคุยเก็บไว้" },
+  { key: "call", icon: Phone, label: "ให้แอดมินโทรกลับ", hint: "แอดมินโทรหาคุณที่เบอร์ในบัญชี" },
+];
 
 const HANDOVER_ICONS: Record<Handover, LucideIcon> = { onsite: House, pickup: Truck, dropoff: PackageCheck };
 
 const ctl = (err?: string) => ({ "aria-invalid": !!err, className: `${inputCls} ${err ? badCls : okCls}` });
 
 /** `modeArt` holds server-rendered pictures for the two job modes, so their code stays out of this client bundle. */
-export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeArt?: Partial<Record<JobMode, React.ReactNode>> }) {
+export function JobForm({
+  initialMode,
+  modeArt,
+  phone,
+}: {
+  initialMode: JobMode;
+  modeArt?: Partial<Record<JobMode, React.ReactNode>>;
+  /** Account phone, shown read-only for call-back requests. */
+  phone?: string;
+}) {
   const { t, tm } = useT();
   const router = useRouter();
   const [j, setJ] = useState<JobInput>({
@@ -41,6 +56,8 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
     budgetMax: "",
     neededBy: "",
     handover: "onsite",
+    contactPref: "chat",
+    callTime: "",
   });
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [errors, setErrors] = useState<JobErrors & { form?: string }>({});
@@ -85,6 +102,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
   }
 
   const remote = REMOTE_CATEGORIES.includes(j.category);
+  const needsPin = travelApplies(remote ? "onsite" : j.handover, j.category, REMOTE_CATEGORIES);
 
   async function submit() {
     const input: JobInput = { ...j, handover: remote ? "onsite" : j.handover };
@@ -122,6 +140,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
         submit();
       }}
     >
+      {!DISPATCH_MODE && (
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-foreground">{t("รูปแบบงาน")}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -149,11 +168,12 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
           })}
         </div>
       </fieldset>
+      )}
 
       <Field id="category" label={t("ประเภทงาน")} error={errors.category}>
         <select id="category" value={j.category} onChange={(e) => set("category", e.target.value)} {...ctl(errors.category)}>
           <option value="">{t("เลือกประเภทงาน")}</option>
-          {JOB_CATEGORIES.map((c) => (
+          {(DISPATCH_MODE ? OPEN_CATEGORIES : JOB_CATEGORIES).map((c) => (
             <option key={c} value={c}>
               {t(c)}
             </option>
@@ -190,6 +210,14 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
               {tm(errors.handover)}
             </p>
           )}
+          {DISPATCH_MODE && needsPin && (
+            <p className="mt-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              {t("ฟรีค่าเดินทาง {free} กม. แรกจากช่าง เกินจากนั้นกิโลละ {rate} บาท แอดมินจะแจ้งราคารวมก่อนคุณจ่าย", {
+                free: TRAVEL_FREE_KM,
+                rate: TRAVEL_BAHT_PER_KM,
+              })}
+            </p>
+          )}
         </fieldset>
       )}
 
@@ -204,7 +232,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
         />
       </Field>
 
-      <Field id="description" label={t("รายละเอียดปัญหา")} error={errors.description} hint={`${j.description.length}/2000`}>
+      <Field id="description" label={t(DISPATCH_MODE ? "อาการเบื้องต้น" : "รายละเอียดปัญหา")} error={errors.description} hint={`${j.description.length}/2000`}>
         <textarea
           id="description"
           rows={4}
@@ -264,8 +292,13 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
 
       <fieldset className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 [&>legend+*]:clear-both">
         {/* float-left keeps the legend inside the card instead of on its border */}
-        <legend className="float-left mb-3 w-full text-base font-semibold text-foreground">{t("สถานที่")}</legend>
-        <Field id="area" label={t("เขต/อำเภอ, จังหวัด")} error={errors.area} hint={t("ช่างทุกคนเห็นส่วนนี้")}>
+        <legend className="float-left mb-3 w-full text-base font-semibold text-foreground">
+          {t("สถานที่")}
+          {DISPATCH_MODE && needsPin && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">({t("ต้องปักหมุด เพื่อคำนวณค่าเดินทาง")})</span>
+          )}
+        </legend>
+        <Field id="area" label={t("เขต/อำเภอ, จังหวัด")} error={errors.area} hint={t(DISPATCH_MODE ? "แอดมินและช่างที่ได้รับงานเห็นส่วนนี้" : "ช่างทุกคนเห็นส่วนนี้")}>
           <input
             id="area"
             value={j.area}
@@ -280,7 +313,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
           label={t("ที่อยู่ละเอียด")}
           optional
           error={errors.addressDetail}
-          hint={t("แสดงเฉพาะช่างที่คุณเลือกแล้วเท่านั้น")}
+          hint={t(DISPATCH_MODE ? "แสดงเฉพาะช่างที่ได้รับงานเท่านั้น" : "แสดงเฉพาะช่างที่คุณเลือกแล้วเท่านั้น")}
         >
           <input
             id="addressDetail"
@@ -324,6 +357,55 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
         </div>
       </fieldset>
 
+      {DISPATCH_MODE && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-foreground">{t("ช่องทางที่สะดวกให้แอดมินติดต่อ")}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CONTACTS.map(({ key, icon: Icon, label, hint }) => {
+              const on = j.contactPref === key;
+              return (
+                <label
+                  key={key}
+                  className={`flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors duration-150 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-200 ${
+                    on ? "border-primary bg-violet-50" : "border-border bg-card hover:border-violet-300"
+                  }`}
+                >
+                  <input type="radio" name="contactPref" className="sr-only" checked={on} onChange={() => set("contactPref", key)} />
+                  <Icon className={`size-6 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
+                  <span>
+                    <span className="block font-semibold text-foreground">{t(label)}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{t(hint)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {errors.contactPref && (
+            <p role="alert" className="mt-1.5 text-sm text-destructive">
+              {tm(errors.contactPref)}
+            </p>
+          )}
+          {j.contactPref === "call" && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field id="phone" label={t("เบอร์ที่แอดมินจะโทรหา")} hint={t("แก้ได้ที่หน้าบัญชี")}>
+                <input id="phone" value={phone ?? ""} readOnly className={`${inputCls} ${okCls} bg-muted`} />
+              </Field>
+              <Field id="callTime" label={t("ช่วงเวลาที่สะดวก")} optional error={errors.callTime}>
+                <input
+                  id="callTime"
+                  value={j.callTime}
+                  maxLength={60}
+                  onChange={(e) => set("callTime", e.target.value)}
+                  placeholder={t("เช่น หลัง 18:00")}
+                  {...ctl(errors.callTime)}
+                />
+              </Field>
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {!DISPATCH_MODE && (
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id="budgetMin" label={t("งบขั้นต่ำ (บาท)")} error={errors.budgetMin}>
           <input
@@ -350,6 +432,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
           />
         </Field>
       </div>
+      )}
 
       {j.mode === "project" && (
         <Field id="neededBy" label={t("ต้องการให้เสร็จภายใน")} optional error={errors.neededBy}>
@@ -376,7 +459,7 @@ export function JobForm({ initialMode, modeArt }: { initialMode: JobMode; modeAr
         className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl btn-brand font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {saving && <Loader2 className="size-5 animate-spin" aria-hidden />}
-        {j.mode === "express" ? t("เรียกช่างด่วน") : t("ประกาศงาน")}
+        {DISPATCH_MODE ? t("ส่งคำขอ") : j.mode === "express" ? t("เรียกช่างด่วน") : t("ประกาศงาน")}
       </button>
     </form>
   );

@@ -326,6 +326,29 @@ const en: Messages = {
     "You can unlink any time on the Account page.",
   "ระบบแจ้งเตือนทาง LINE จะเปิดให้ใช้เร็วๆ นี้":
     "LINE notifications will be available soon",
+  // Admin dispatch (2026-12-12)
+  "ตอนนี้เปิดรับงานซ่อมคอมพิวเตอร์ / IT และงานเขียนเว็บ / แอป หมวดอื่นจะเปิดเพิ่มเร็วๆ นี้": "We currently take computer / IT repairs and web / app work. More categories open soon",
+  "นักเรียน นักศึกษาสายช่าง และบัณฑิตจบใหม่ อายุ 18 ปีขึ้นไป ยืนยันตัวตนแล้วรับงานจากแอดมิน รับเงินเข้ากระเป๋าหลังลูกค้ายืนยันงาน": "Vocational students, university students and new graduates aged 18+ verify their identity, take jobs from the admin, and get paid to their wallet once the customer confirms",
+  "ปรึกษาอาการก่อนซ่อม": "Talk about the problem before repair",
+  "ปรึกษาอาการฟรี": "Free consultation",
+  "รับงานจากแอดมิน": "Get jobs from the admin",
+  "รับแจ้งราคาจากแอดมิน ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน": "Get admin quotes, messages and payment updates on LINE without keeping the site open. Set it up once in 4 steps",
+  "ราคาคิดอย่างไร มีค่าเดินทางไหม?": "How is the price set? Is there a travel fee?",
+  "ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างรุ่นใหม่ที่ผ่านการคัดกรองให้ พร้อมแจ้งราคาก่อนคุณจ่าย": "An online repair service center. Tell us the problem; our admin assigns a screened young technician and tells you the price before you pay",
+  "สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วเล่าอาการพร้อมรูปถ่าย เลือกได้ว่าจะแชทในเว็บหรือให้แอดมินโทรกลับ": "Sign up free with your mobile and email, then describe the problem with photos. Chat on the site or have the admin call you back",
+  "สมัครเป็นช่าง": "Join as a technician",
+  "สมัครเป็นช่างกับเรา": "Work with us as a technician",
+  "สมัครและแจ้งอาการ": "Sign up and describe the problem",
+  "หลังยืนยันราคา ระบบจะแสดง QR พร้อมเพย์ตามยอดรวม โอนเงินแล้วแนบสลิปในหน้างาน แอดมินตรวจสลิปแล้วพักเงินไว้ให้ ช่างเริ่มงานได้ทันทีที่ได้รับแจ้ง": "After you confirm the price, a PromptPay QR for the total appears. Transfer, attach the slip on the job page; the admin checks it and holds the money in escrow, and the technician starts as soon as they are notified",
+  "เล่าอาการให้แอดมินฟังทางแชทหรือโทร ก่อนตัดสินใจซ่อม": "Talk the problem through with the admin by chat or phone before deciding to repair",
+  "แจ้งซ่อม / ปรึกษาอาการ": "Request repair / ask about a problem",
+  "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 6 กม. แรก": "You see the price and the technician's photo before paying. First 6 km of travel free",
+  "แอดมินคุยอาการ แล้วส่งราคาพร้อมรูปและโปรไฟล์ช่างให้คุณดูก่อน ฟรีค่าเดินทาง {free} กม. แรก": "The admin talks through the problem, then sends the price with the technician's photo and profile. First {free} km of travel free",
+  "แอดมินคุยอาการแล้วแจ้งค่าบริการก่อนคุณจ่าย ค่าเดินทางฟรี {free} กม. แรกนับจากตำแหน่งช่าง เกินจากนั้นกิโลละ {rate} บาท งานที่นำของไปส่งเองหรืองานเขียนเว็บไม่มีค่าเดินทาง": "The admin talks through the problem and tells you the service price before you pay. Travel is free for the first {free} km from the technician, then {rate} baht per km. Drop-off and web work have no travel fee",
+  "แอดมินจัดช่างและแจ้งราคา": "Admin assigns a technician and quotes",
+  "แอดมินจัดช่างให้": "The admin assigns a technician",
+  "แอดมินโทรหาคุณก่อนมอบงานที่ตรงกับทักษะ ตั้งตำแหน่งและรูปโปรไฟล์ไว้ เพื่อให้แอดมินจัดงานใกล้คุณได้": "The admin calls you before assigning a job that fits your skills. Set your location and profile photo so the admin can give you nearby work",
+  "งานที่เปิดให้บริการตอนนี้": "Services open now",
 };
 
 export default en;

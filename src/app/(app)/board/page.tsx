@@ -1,3 +1,4 @@
+import { DISPATCH_MODE } from "@/lib/dispatch";
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
@@ -38,6 +39,8 @@ const OFFER_STATUS = {
 export default async function BoardPage({ searchParams }: { searchParams: Promise<{ tab?: string; all?: string; lat?: string; lng?: string; km?: string }> }) {
   const { t } = await getI18n("app");
   const { tab, all, lat, lng, km } = await searchParams;
+  // Dispatch mode has no open board: admins assign work, so technicians only see their own jobs.
+  if (DISPATCH_MODE && tab !== "mine") redirect("/board?tab=mine");
   const mine = tab === "mine";
   // The job list starts now, next to the user lookup: the skill filter happens inside the database.
   const jobs = mine ? null : preload((id) => listOpenJobs(id, all === "1"));
@@ -52,13 +55,13 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{mine ? t("ข้อเสนอของฉัน") : t("เรดาร์รับงาน")}</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{DISPATCH_MODE ? t("งานของฉัน") : mine ? t("ข้อเสนอของฉัน") : t("เรดาร์รับงาน")}</h1>
         <TabbedSection
           label={t("มุมมอง")}
           current={mine ? "mine" : "open"}
           tabs={[
-            { key: "open", label: t("งานที่เปิดรับ"), href: "/board" },
-            { key: "mine", label: t("ข้อเสนอของฉัน"), href: "/board?tab=mine" },
+            ...(DISPATCH_MODE ? [] : [{ key: "open", label: t("งานที่เปิดรับ"), href: "/board" }]),
+            { key: "mine", label: t(DISPATCH_MODE ? "งานของฉัน" : "ข้อเสนอของฉัน"), href: "/board?tab=mine" },
           ]}
         >
         {mine ? <MyOffers technicianId={user.id} /> : <OpenJobs jobs={jobs!} skills={skills} showAll={showAll} origin={origin} />}

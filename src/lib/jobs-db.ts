@@ -1,7 +1,8 @@
 import "server-only";
 import { supabase } from "./db";
-import { cancelAssignedJob, notify } from "./platform";
-import { MAX_HANDOVER_PHOTOS, type Handover, type JobInput, type JobMode, type JobStatus } from "./jobs";
+import { isAdmin } from "./auth";
+import { cancelAssignedJob, notify, tellAdmins } from "./platform";
+import { DISPATCH_MODE, MAX_HANDOVER_PHOTOS, type Handover, type JobInput, type JobMode, type JobStatus } from "./jobs";
 
 const PHOTO_BUCKET = "job-photos";
 
@@ -23,6 +24,8 @@ export type Job = {
   status: JobStatus;
   assignedTechnicianId: string | null;
   createdAt: string;
+  declineReason: string | null;
+  contactPref: "chat" | "call" | null;
 };
 
 export type Offer = {
@@ -66,6 +69,8 @@ type JobRow = {
   status: JobStatus;
   assigned_technician_id: string | null;
   created_at: string;
+  decline_reason?: string | null;
+  contact_pref?: "chat" | "call" | null;
 };
 
 const toJob = (r: JobRow): Job => ({
@@ -86,6 +91,8 @@ const toJob = (r: JobRow): Job => ({
   status: r.status,
   assignedTechnicianId: r.assigned_technician_id,
   createdAt: r.created_at,
+  declineReason: r.decline_reason ?? null,
+  contactPref: r.contact_pref ?? null,
 });
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
@@ -109,8 +116,9 @@ export async function createJob(customerId: string, j: JobInput, photos: File[])
         address_detail: j.addressDetail.trim(),
         lat: j.lat,
         lng: j.lng,
-        budget_min: Number(j.budgetMin),
-        budget_max: Number(j.budgetMax),
+        budget_min: DISPATCH_MODE ? 0 : Number(j.budgetMin),
+        budget_max: DISPATCH_MODE ? 0 : Number(j.budgetMax),
+        ...(DISPATCH_MODE ? { contact_pref: j.contactPref, call_time: j.callTime.trim() } : {}),
         needed_by: j.mode === "project" && j.neededBy ? j.neededBy : null,
         // Only sent when chosen, so job posting keeps working until the handover migration has been run.
         ...(j.handover !== "onsite" ? { handover: j.handover } : {}),
@@ -135,6 +143,7 @@ export async function createJob(customerId: string, j: JobInput, photos: File[])
     await supabase.from("jobs").delete().eq("id", row.id);
     throw e;
   }
+  if (DISPATCH_MODE) await tellAdmins("มีคำขอซ่อมใหม่", `${j.category} · ${j.area.trim()}`, "/admin?tab=requests");
   return row.id as string;
 }
 
@@ -345,8 +354,10 @@ export async function acceptOffer(offerId: string, customerId: string) {
   if (offer) {
     const title = (offer.jobs as unknown as { title: string } | null)?.title ?? "";
     const all = check(await supabase.from("job_offers").select("technician_id, status").eq("job_id", offer.job_id)) ?? [];
+    // Dispatch mode: earlier admin quotes were already withdrawn (and their technicians told), so only the chosen one hears now.
+    if (DISPATCH_MODE) await tellAdmins("ลูกค้ายืนยันราคาแล้ว", title, "/admin?tab=requests");
     await Promise.all(
-      all.map((o) =>
+      all.filter((o) => !DISPATCH_MODE || o.status === "accepted").map((o) =>
         o.status === "accepted"
           ? notify(o.technician_id, "คุณได้รับเลือกให้ทำงาน", `${title} · รอลูกค้าชำระเงินเข้าระบบ`, `/jobs/${offer.job_id}`)
           : notify(o.technician_id, "ลูกค้าเลือกช่างคนอื่นแล้ว", title, `/jobs/${offer.job_id}`),
@@ -374,10 +385,19 @@ export async function updateJobStatus(jobId: string, customerId: string, to: "ca
       .update({ status: to })
       .eq("id", jobId)
       .eq("customer_id", customerId)
-      .eq("status", "open")
-      .select("id"),
+      .in("status", DISPATCH_MODE ? ["open", "quoted"] : ["open"])
+      .select("id, title"),
   );
-  if ((rows ?? []).length === 1) return true;
+  if ((rows ?? []).length === 1) {
+    if (DISPATCH_MODE) {
+      const quoted = check(
+        await supabase.from("job_offers").update({ status: "rejected" }).eq("job_id", jobId).eq("status", "pending").select("technician_id"),
+      );
+      for (const o of quoted ?? []) await notify(o.technician_id, "ลูกค้ายกเลิกคำขอ", rows![0].title, `/jobs/${jobId}`);
+      await tellAdmins("ลูกค้ายกเลิกคำขอซ่อม", rows![0].title, "/admin?tab=requests");
+    }
+    return true;
+  }
   // Assigned but not paid yet: cancel and tell the technician.
   return cancelAssignedJob(jobId, customerId);
 }
@@ -473,44 +493,71 @@ export async function listTechnicianPortfolio(technicianId: string, limit = 30):
   });
 }
 
-export type Message = { id: string; senderId: string; body: string; createdAt: string };
+export type Message = { id: string; senderId: string; body: string; createdAt: string; isNote: boolean };
+/** "tech": customer <-> assigned technician. "admin": customer <-> any admin (dispatch mode). */
+export type Thread = "tech" | "admin";
 
-/** Chat is open to the job's customer and its assigned technician. Sending only while the job is assigned. */
-export async function getChatAccess(jobId: string, userId: string) {
+const ADMIN_THREAD_OPEN = ["open", "quoted"];
+const ADMIN_THREAD_READABLE = [...ADMIN_THREAD_OPEN, "assigned", "completed", "cancelled", "declined"];
+
+/**
+ * Tech thread: the job's customer and its assigned technician, sending only while assigned.
+ * Admin thread: the job's customer and admins, sending while the job is open, quoted or assigned.
+ */
+export async function getChatAccess(jobId: string, user: { id: string; phone: string }, thread: Thread = "tech") {
   if (!isId(jobId)) return null;
   const job = check(
     await supabase.from("jobs").select("customer_id, assigned_technician_id, status").eq("id", jobId).maybeSingle(),
   );
-  if (!job || !job.assigned_technician_id) return null;
-  if (userId !== job.customer_id && userId !== job.assigned_technician_id) return null;
+  if (!job) return null;
+  if (thread === "admin") {
+    const asAdmin = isAdmin(user);
+    if (!asAdmin && user.id !== job.customer_id) return null;
+    if (!ADMIN_THREAD_READABLE.includes(job.status)) return null;
+    return { canSend: ADMIN_THREAD_OPEN.includes(job.status), asAdmin, customerId: job.customer_id as string };
+  }
+  if (!job.assigned_technician_id) return null;
+  if (user.id !== job.customer_id && user.id !== job.assigned_technician_id) return null;
   if (job.status !== "assigned" && job.status !== "completed") return null;
-  return { canSend: job.status === "assigned" };
+  return { canSend: job.status === "assigned", asAdmin: false, customerId: job.customer_id as string };
 }
 
-export async function listMessages(jobId: string, after?: string): Promise<Message[]> {
+export async function listMessages(jobId: string, thread: Thread = "tech", after?: string): Promise<Message[]> {
   let q = supabase
     .from("job_messages")
-    .select("id, sender_id, body, created_at")
+    .select("id, sender_id, body, created_at, is_note")
     .eq("job_id", jobId)
+    .eq("thread", thread)
     .order("created_at", { ascending: true })
     .limit(200);
   if (after) q = q.gt("created_at", after);
   const rows = check(await q);
-  return (rows ?? []).map((m) => ({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at }));
+  return (rows ?? []).map((m) => ({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, isNote: !!m.is_note }));
 }
 
-export async function sendMessage(jobId: string, senderId: string, body: string): Promise<Message> {
+export async function sendMessage(
+  jobId: string,
+  senderId: string,
+  body: string,
+  thread: Thread = "tech",
+  opts?: { note?: boolean; asAdmin?: boolean },
+): Promise<Message> {
   const r = check(
     await supabase
       .from("job_messages")
-      .insert({ job_id: jobId, sender_id: senderId, body })
-      .select("id, sender_id, body, created_at")
+      .insert({ job_id: jobId, sender_id: senderId, body, thread, is_note: !!(opts?.asAdmin && opts.note) })
+      .select("id, sender_id, body, created_at, is_note")
       .single(),
   )!;
   const job = check(await supabase.from("jobs").select("customer_id, assigned_technician_id, title").eq("id", jobId).maybeSingle());
-  const to = job && (senderId === job.customer_id ? job.assigned_technician_id : job.customer_id);
-  if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
-  return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at };
+  if (job && thread === "admin") {
+    if (senderId === job.customer_id) await tellAdmins("ลูกค้าตอบในแชทคำขอซ่อม", job.title, "/admin?tab=requests");
+    else await notify(job.customer_id, "แอดมินตอบกลับคำขอของคุณ", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
+  } else if (job) {
+    const to = senderId === job.customer_id ? job.assigned_technician_id : job.customer_id;
+    if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
+  }
+  return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at, isNote: !!r.is_note };
 }
 
 export type HandoverPhoto = { id: string; url: string; note: string; byCustomer: boolean; createdAt: string };

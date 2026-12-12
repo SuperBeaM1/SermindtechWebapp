@@ -40,9 +40,11 @@ export async function JobCard({ job, extra }: { job: JobListItem; extra?: React.
               </span>
             </div>
             <h3 className="mt-3 font-semibold text-foreground">{job.title}</h3>
-            <p className="mt-1 text-lg font-bold text-primary">
-              {baht(job.budgetMin, t)} – {baht(job.budgetMax, t)}
-            </p>
+            {job.budgetMax > 0 && (
+              <p className="mt-1 text-lg font-bold text-primary">
+                {baht(job.budgetMin, t)} – {baht(job.budgetMax, t)}
+              </p>
+            )}
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="size-4" aria-hidden /> {job.area}

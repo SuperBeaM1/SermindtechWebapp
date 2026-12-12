@@ -433,7 +433,7 @@ async function adminUserIds() {
 }
 
 /** Tells every admin something is waiting. Best effort: never breaks the action that triggered it. */
-async function tellAdmins(title: string, body: string, href: string) {
+export async function tellAdmins(title: string, body: string, href: string) {
   try {
     await Promise.all((await adminUserIds()).map((id) => notify(id, title, body, href)));
   } catch (e) {

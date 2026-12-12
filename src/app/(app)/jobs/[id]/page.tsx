@@ -19,6 +19,9 @@ import { getCurrentUser, getSessionUserId } from "@/lib/auth";
 import { getJob, getMyOffer, getReview, isId, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
 import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
+import { QuoteRejectForm } from "@/components/QuoteRejectForm";
+import { DISPATCH_MODE } from "@/lib/dispatch";
+import { getPendingQuote, getTechCard } from "@/lib/dispatch-db";
 import { HANDOVERS, JOB_MODES, JOB_STATUS, MAX_HANDOVER_PHOTOS, baht, timeAgo } from "@/lib/jobs";
 
 // Session-dependent page: render per request.
@@ -52,6 +55,8 @@ export default async function JobPage({
         getPayment(id),
         getDispute(id),
         listMessages(id),
+        DISPATCH_MODE ? listMessages(id, "admin") : [],
+        DISPATCH_MODE ? getPendingQuote(id) : null,
       ])
     : null;
   early?.catch(() => {}); // the page may redirect or 404 before awaiting it: no unhandled rejection
@@ -67,7 +72,7 @@ export default async function JobPage({
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const paid = showPrivate && job.status !== "open";
   const handoverOn = job.handover !== "onsite";
-  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages] = (await early)!;
+  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages, loadedAdminMessages, loadedQuote] = (await early)!;
   const myOffer = isTech ? loadedOffer : null;
   const offers = isOwner ? loadedOffers : [];
   const review = job.status === "completed" && showPrivate ? loadedReview : null;
@@ -75,7 +80,12 @@ export default async function JobPage({
   const dispute = paid ? loadedDispute : null;
   const messages = chatOpen ? loadedMessages : [];
   // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
-  if (!isOwner && !(isTech && (job.status === "open" || myOffer))) notFound();
+  // Dispatch mode has no open board: technicians only see jobs an admin quoted or assigned to them.
+  if (!isOwner && !(isTech && ((job.status === "open" && !DISPATCH_MODE) || myOffer))) notFound();
+  const adminChat = DISPATCH_MODE && isOwner;
+  const adminMessages = adminChat ? loadedAdminMessages : [];
+  const quote = isOwner && job.status === "quoted" ? loadedQuote : null;
+  const techCard = DISPATCH_MODE && isOwner ? await getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null;
 
   const accepted = offers.find((o) => o.status === "accepted");
   // Real payments: PromptPay QR for the exact price. Simulated mode keeps the old one-click button.
@@ -134,9 +144,11 @@ export default async function JobPage({
                 </span>
               </div>
               <h1 className="mt-3 text-2xl font-bold text-foreground">{job.title}</h1>
-              <p className="mt-1 text-xl font-bold text-primary">
-                {baht(job.budgetMin, t)} – {baht(job.budgetMax, t)}
-              </p>
+              {job.budgetMax > 0 && (
+                <p className="mt-1 text-xl font-bold text-primary">
+                  {baht(job.budgetMin, t)} – {baht(job.budgetMax, t)}
+                </p>
+              )}
               <p className="mt-4 whitespace-pre-line leading-relaxed text-foreground">{job.description}</p>
 
               {photos.length > 0 && (
@@ -269,7 +281,81 @@ export default async function JobPage({
               </section>
             )}
 
-            {isOwner && (
+            {isOwner && DISPATCH_MODE && job.status !== "completed" && job.status !== "cancelled" && (
+              <section className={card} aria-labelledby="dispatch-title">
+                <h2 id="dispatch-title" className="text-lg font-semibold text-foreground">
+                  {job.status === "quoted" ? t("ราคาและช่างที่แอดมินจัดให้") : job.status === "declined" ? t("แอดมินไม่รับคำขอนี้") : t("ช่างของคุณ")}
+                </h2>
+                {job.status === "open" && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {job.contactPref === "call"
+                      ? t("แอดมินจะโทรหาคุณที่ {phone} เพื่อคุยอาการ แล้วแจ้งราคาและช่างให้ที่หน้านี้", { phone: fmtPhone(customer.phone) })
+                      : t("แอดมินจะตอบในแชทด้านล่าง คุยอาการให้ละเอียด แล้วแอดมินจะแจ้งราคาและช่างให้ที่หน้านี้")}
+                  </p>
+                )}
+                {job.status === "declined" && job.declineReason && (
+                  <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">&ldquo;{job.declineReason}&rdquo;</p>
+                )}
+                {techCard && (job.status === "quoted" || job.status === "assigned") && (
+                  <div className="mt-4 flex items-center gap-4">
+                    {techCard.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={techCard.photoUrl} alt={techCard.name} className="size-20 shrink-0 rounded-full object-cover ring-2 ring-violet-200" />
+                    ) : (
+                      <span className="grid size-20 shrink-0 place-items-center rounded-full bg-muted text-2xl font-bold text-muted-foreground">
+                        {techCard.name.slice(0, 1)}
+                      </span>
+                    )}
+                    <div>
+                      <Link
+                        href={`/technicians/${techCard.id}`}
+                        className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        {techCard.name}
+                      </Link>
+                      {techCard.verified && (
+                        <span className="ml-2 align-middle">
+                          <VerifiedBadge />
+                        </span>
+                      )}
+                      <p className="mt-0.5 text-sm text-muted-foreground">{techCard.institution}</p>
+                      {techCard.rating && <RatingSummary rating={techCard.rating} />}
+                    </div>
+                  </div>
+                )}
+                {quote && (
+                  <>
+                    <dl className="mt-4 space-y-1.5 rounded-xl bg-muted/60 p-4 text-sm">
+                      <div className="flex justify-between">
+                        <dt className="text-muted-foreground">{t("ค่าบริการ")}</dt>
+                        <dd className="tabular-nums text-foreground">{baht(quote.servicePrice, t)}</dd>
+                      </div>
+                      {quote.travelKm !== null && (
+                        <div className="flex justify-between">
+                          <dt className="text-muted-foreground">{t("ค่าเดินทาง ({km} กม.)", { km: quote.travelKm })}</dt>
+                          <dd className="tabular-nums text-foreground">{quote.travelFee ? baht(quote.travelFee, t) : t("ฟรี")}</dd>
+                        </div>
+                      )}
+                      <div className="flex justify-between border-t border-border pt-1.5 font-semibold">
+                        <dt className="text-foreground">{t("รวม")}</dt>
+                        <dd className="tabular-nums text-primary">{baht(quote.total, t)}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-4 space-y-3">
+                      <AcceptOfferButton
+                        offerId={quote.offerId}
+                        name={quote.technicianName}
+                        label={t("ยืนยันราคาและไปชำระเงิน")}
+                        confirmText={t("ยืนยันราคา {total} และให้ {name} ทำงานนี้?", { total: baht(quote.total, t), name: quote.technicianName })}
+                      />
+                      <QuoteRejectForm jobId={job.id} />
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {isOwner && !DISPATCH_MODE && (
               <section className={card} aria-labelledby="offers-title">
                 <h2 id="offers-title" className="text-lg font-semibold text-foreground">
                   {t("ข้อเสนอจากช่าง ({n})", { n: offers.length })}
@@ -330,6 +416,17 @@ export default async function JobPage({
                 )}
               </section>
             )}
+            {adminChat && (
+              <ChatPanel
+                jobId={job.id}
+                meId={user.id}
+                otherName={t("แอดมิน SermindTech")}
+                initial={adminMessages}
+                canSend={job.status === "open" || job.status === "quoted" || job.status === "assigned"}
+                thread="admin"
+                customerId={job.customerId}
+              />
+            )}
             {chatOpen && (
               <ChatPanel
                 jobId={job.id}
@@ -346,7 +443,10 @@ export default async function JobPage({
               <section className={card}>
                 <h2 className="font-semibold text-foreground">{t("จัดการงาน")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {job.status === "open" && t("เลือกช่างจากข้อเสนอ หรือยกเลิกงานถ้าไม่ต้องการแล้ว")}
+                  {job.status === "open" &&
+                    (DISPATCH_MODE ? t("รอแอดมินติดต่อ ยกเลิกคำขอได้ถ้าไม่ต้องการแล้ว") : t("เลือกช่างจากข้อเสนอ หรือยกเลิกงานถ้าไม่ต้องการแล้ว"))}
+                  {job.status === "quoted" && t("ตรวจราคาและช่าง แล้วกดยืนยันเพื่อชำระเงิน")}
+                  {job.status === "declined" && t("แอดมินไม่รับคำขอนี้ ส่งคำขอใหม่ได้ทุกเมื่อ")}
                   {job.status === "assigned" &&
                     (payment
                       ? t("{name} รับงานแล้ว เงินพักไว้ที่ระบบ กดยืนยันเมื่องานเสร็จเพื่อจ่ายช่าง", { name: accepted?.technician.name ?? t("ช่าง") })
@@ -355,7 +455,7 @@ export default async function JobPage({
                   {job.status === "cancelled" && t("งานนี้ถูกยกเลิกแล้ว")}
                 </p>
                 <div className="mt-4">
-                  {job.status === "open" && <JobStatusButton jobId={job.id} to="cancelled" />}
+                  {(job.status === "open" || job.status === "quoted") && <JobStatusButton jobId={job.id} to="cancelled" />}
                   {job.status === "assigned" && !payment && accepted && (
                     <div className="space-y-2">
                       {live ? (
@@ -489,13 +589,19 @@ export default async function JobPage({
                   </>
                 ) : myOffer ? (
                   <>
-                    <h2 className="font-semibold text-foreground">{t("ข้อเสนอของคุณ")}</h2>
+                    <h2 className="font-semibold text-foreground">{DISPATCH_MODE ? t("ราคาที่แอดมินแจ้งลูกค้า") : t("ข้อเสนอของคุณ")}</h2>
                     <p className="mt-2 text-2xl font-bold text-primary">{baht(myOffer.price, t)}</p>
                     {myOffer.message && <p className="mt-2 text-sm text-foreground">&ldquo;{tm(myOffer.message)}&rdquo;</p>}
                     <p className="mt-3 text-sm text-muted-foreground">
-                      {myOffer.status === "pending" ? t("รอลูกค้าเลือก") : t("ลูกค้าเลือกช่างคนอื่นแล้ว")}
+                      {myOffer.status === "pending"
+                        ? DISPATCH_MODE
+                          ? t("แอดมินมอบงานนี้ให้คุณ รอลูกค้ายืนยันราคา")
+                          : t("รอลูกค้าเลือก")
+                        : DISPATCH_MODE
+                          ? t("งานนี้ถูกยกเลิกหรือมอบให้ช่างคนอื่นแล้ว")
+                          : t("ลูกค้าเลือกช่างคนอื่นแล้ว")}
                     </p>
-                    {myOffer.status === "pending" && job.status === "open" && (
+                    {!DISPATCH_MODE && myOffer.status === "pending" && job.status === "open" && (
                       <div className="mt-4">
                         <MyOfferPanel
                           jobId={job.id}

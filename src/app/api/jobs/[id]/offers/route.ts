@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { DISPATCH_MODE } from "@/lib/dispatch";
+
+const closed = () => NextResponse.json({ error: "แอดมินเป็นผู้จัดช่างและแจ้งราคา" }, { status: 403 });
 import { getCurrentUser } from "@/lib/auth";
 import { createOffer, OfferError, updateOffer, withdrawOffer } from "@/lib/jobs-db";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (DISPATCH_MODE) return closed();
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "กรุณาเข้าสู่ระบบ" }, { status: 401 });
   if (user.role !== "technician") return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
@@ -25,6 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (DISPATCH_MODE) return closed();
   const user = await getCurrentUser();
   if (!user || user.role !== "technician") return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
   const { id } = await params;
@@ -44,6 +49,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (DISPATCH_MODE) return closed();
   const user = await getCurrentUser();
   if (!user || user.role !== "technician") return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
   const { id } = await params;

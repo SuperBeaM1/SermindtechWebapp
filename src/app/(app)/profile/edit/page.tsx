@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
+import { TechnicianExtras } from "@/components/TechnicianExtras";
+import { getTechExtras } from "@/lib/tech-extras";
 import { getCurrentUser } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 
@@ -17,6 +19,7 @@ export default async function EditProfilePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician" || !user.technician) redirect("/dashboard");
+  const extras = await getTechExtras(user.id);
 
   return (
     <div className="min-h-dvh">
@@ -26,6 +29,9 @@ export default async function EditProfilePage() {
         <p className="mt-1 text-muted-foreground">
           {user.firstName} {user.lastName}{" "}{t("· ข้อมูลนี้แสดงในพอร์ตโฟลิโอที่ลูกค้าเห็น")}
         </p>
+        <div className="mt-6">
+          <TechnicianExtras {...extras} />
+        </div>
         <div className="mt-6">
           <ProfileEditForm initial={user.technician} />
         </div>
