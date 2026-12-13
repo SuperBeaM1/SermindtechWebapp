@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt, missingTechSetup } from "./dispatch.ts";
+import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt, missingTechSetup, adminThreadOpen } from "./dispatch.ts";
 
 test("travelFee", () => {
   assert.equal(travelFee(0), 0);
@@ -88,4 +88,9 @@ test("missingTechSetup lists what a technician still has to add", () => {
   assert.deepEqual(missingTechSetup({ hasPhoto: true, hasPin: false }), ["pin"]);
   assert.deepEqual(missingTechSetup({ hasPhoto: false, hasPin: true }), ["photo"]);
   assert.deepEqual(missingTechSetup({ hasPhoto: true, hasPin: true }), []);
+});
+
+test("adminThreadOpen: customer and admin can write only before a technician is assigned", () => {
+  for (const s of ["open", "quoted"]) assert.equal(adminThreadOpen(s), true, s);
+  for (const s of ["assigned", "completed", "cancelled", "declined"]) assert.equal(adminThreadOpen(s), false, s);
 });

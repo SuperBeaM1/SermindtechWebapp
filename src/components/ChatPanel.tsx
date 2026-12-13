@@ -14,6 +14,7 @@ export function ChatPanel({
   otherName,
   initial,
   canSend,
+  closedText,
   thread = "tech",
   customerId,
   viewerIsAdmin = false,
@@ -24,6 +25,8 @@ export function ChatPanel({
   otherName: string;
   initial: Message[];
   canSend: boolean;
+  /** Shown instead of the input when sending is closed. */
+  closedText?: string;
   thread?: Thread;
   /** Admin thread: every sender who is not the customer is shown as the SermindTech admin. */
   customerId?: string;
@@ -180,7 +183,7 @@ export function ChatPanel({
           )}
         </form>
       ) : (
-        <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">{t("งานนี้ปิดแล้ว ดูข้อความย้อนหลังได้อย่างเดียว")}</p>
+        <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">{closedText ?? t("งานนี้ปิดแล้ว ดูข้อความย้อนหลังได้อย่างเดียว")}</p>
       )}
     </section>
   );

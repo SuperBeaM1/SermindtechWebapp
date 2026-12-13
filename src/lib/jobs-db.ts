@@ -1,6 +1,7 @@
 import "server-only";
 import { supabase } from "./db";
 import { isAdmin } from "./auth";
+import { adminThreadOpen } from "./dispatch";
 import { cancelAssignedJob, notify, tellAdmins } from "./platform";
 import { DISPATCH_MODE, MAX_HANDOVER_PHOTOS, type Handover, type JobInput, type JobMode, type JobStatus } from "./jobs";
 
@@ -497,8 +498,7 @@ export type Message = { id: string; senderId: string; body: string; createdAt: s
 /** "tech": customer <-> assigned technician. "admin": customer <-> any admin (dispatch mode). */
 export type Thread = "tech" | "admin";
 
-const ADMIN_THREAD_OPEN = ["open", "quoted"];
-const ADMIN_THREAD_READABLE = [...ADMIN_THREAD_OPEN, "assigned", "completed", "cancelled", "declined"];
+const ADMIN_THREAD_READABLE = ["open", "quoted", "assigned", "completed", "cancelled", "declined"];
 
 /**
  * Tech thread: the job's customer and its assigned technician, sending only while assigned.
@@ -514,7 +514,7 @@ export async function getChatAccess(jobId: string, user: { id: string; phone: st
     const asAdmin = isAdmin(user);
     if (!asAdmin && user.id !== job.customer_id) return null;
     if (!ADMIN_THREAD_READABLE.includes(job.status)) return null;
-    return { canSend: ADMIN_THREAD_OPEN.includes(job.status), asAdmin, customerId: job.customer_id as string };
+    return { canSend: adminThreadOpen(job.status), asAdmin, customerId: job.customer_id as string };
   }
   if (!job.assigned_technician_id) return null;
   if (user.id !== job.customer_id && user.id !== job.assigned_technician_id) return null;

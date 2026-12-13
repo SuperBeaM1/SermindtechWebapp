@@ -100,3 +100,8 @@ export type TechSetupItem = "photo" | "pin";
 export function missingTechSetup(s: { hasPhoto: boolean; hasPin: boolean }): TechSetupItem[] {
   return [...(s.hasPhoto ? [] : ["photo" as const]), ...(s.hasPin ? [] : ["pin" as const])];
 }
+
+/** The customer–admin chat takes new messages only until a technician is assigned; after that it is read-only. */
+export function adminThreadOpen(status: string): boolean {
+  return status === "open" || status === "quoted";
+}

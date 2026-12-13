@@ -687,6 +687,7 @@ const enApp: Messages = {
   "ปักหมุดตำแหน่งของคุณ": "Pin your location",
   "แอดมินใช้คิดค่าเดินทางและหางานใกล้คุณ": "The admin uses it to price travel and find jobs near you",
   "ตั้งค่าตอนนี้": "Set up now",
+  "ช่างรับงานแล้ว คุยต่อกับช่างในแชทด้านล่าง ถ้ามีปัญหาใช้ปุ่มแจ้งปัญหา": "A technician has the job. Keep talking with them in the chat below; use Report a problem if something goes wrong",
 };
 
 export default enApp;

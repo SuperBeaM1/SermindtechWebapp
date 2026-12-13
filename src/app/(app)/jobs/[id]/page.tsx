@@ -20,7 +20,7 @@ import { getJob, getMyOffer, getReview, isId, listHandoverPhotos, listMessages, 
 import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
 import { QuoteRejectForm } from "@/components/QuoteRejectForm";
-import { DISPATCH_MODE } from "@/lib/dispatch";
+import { DISPATCH_MODE, adminThreadOpen } from "@/lib/dispatch";
 import { getPendingQuote, getTechCard } from "@/lib/dispatch-db";
 import { HANDOVERS, JOB_MODES, JOB_STATUS, MAX_HANDOVER_PHOTOS, baht, timeAgo } from "@/lib/jobs";
 
@@ -422,7 +422,8 @@ export default async function JobPage({
                 meId={user.id}
                 otherName={t("แอดมิน SermindTech")}
                 initial={adminMessages}
-                canSend={job.status === "open" || job.status === "quoted" || job.status === "assigned"}
+                canSend={adminThreadOpen(job.status)}
+                closedText={job.status === "assigned" ? t("ช่างรับงานแล้ว คุยต่อกับช่างในแชทด้านล่าง ถ้ามีปัญหาใช้ปุ่มแจ้งปัญหา") : undefined}
                 thread="admin"
                 customerId={job.customerId}
               />
