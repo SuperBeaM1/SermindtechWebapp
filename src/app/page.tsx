@@ -26,6 +26,7 @@ import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { SignedInRedirect } from "@/components/SignedInRedirect";
 import { HeroArt } from "@/components/home/HeroArt";
 import { TopicArt } from "@/components/learn/LearnArt";
+import type { Metadata } from "next";
 import { chipTone } from "@/components/tones";
 import { getI18n } from "@/i18n/server";
 import { DISPATCH_MODE } from "@/lib/dispatch";
@@ -64,9 +65,9 @@ const features = [
   },
 ];
 
-export async function generateMetadata() {
+export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
-  return { title: `SermindTech | ${t("ศูนย์รวมช่าง เซอมายเทค")} ${t(SLOGAN)}` };
+  return { title: `SermindTech | ${t("ศูนย์รวมช่าง เซอมายเทค")} ${t(SLOGAN)}`, alternates: { canonical: "/" } };
 }
 
 const trust = [
