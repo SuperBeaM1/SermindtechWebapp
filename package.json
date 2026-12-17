@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test src/lib/dispatch.test.ts scripts/test-guard.test.mjs",
+    "test:e2e": "node --env-file-if-exists=.env.test.local scripts/e2e.mjs",
+    "db:bundle": "node scripts/bundle-migrations.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
