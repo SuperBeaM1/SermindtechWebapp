@@ -146,8 +146,9 @@ export async function payForJob(jobId: string, customerId: string) {
   if (paid.error) throw new Error(`Supabase: ${paid.error.message}`);
   if (paid.data === null) throw new PlatformError("งานนี้ชำระเงินแล้ว หรือสถานะงานเปลี่ยนไปแล้ว");
   await notify(job.assigned_technician_id, "ลูกค้าชำระเงินเข้าระบบแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
-  const receiptNo = (await getPayment(jobId))?.receiptNo;
-  if (receiptNo) await notify(customerId, "ชำระเงินสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+  const receiptNo = paid.data as string;
+  await notify(customerId, "ชำระเงินสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+  return receiptNo;
 }
 
 export type WalletSummary = {

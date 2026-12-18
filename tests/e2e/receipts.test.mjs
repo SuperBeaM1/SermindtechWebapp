@@ -12,6 +12,8 @@ after(cleanup);
 
 const SSD = { name: "SSD 512GB", qty: 1, unitPrice: 1200 };
 
+let lastPay;
+
 /** Request → quote (500 + 2 km + SSD) → accept → pay. Returns the job id. */
 async function paidJob() {
   const jobId = (await api("/api/jobs", { user: customer, form: requestForm() })).body.id;
@@ -24,6 +26,7 @@ async function paidJob() {
   assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
   const pay = await api(`/api/jobs/${jobId}/pay`, { user: customer });
   assert.equal(pay.status, 200, JSON.stringify(pay.body));
+  lastPay = pay.body;
   return jobId;
 }
 const seq = (no) => Number(no.split("-")[2]);
@@ -105,4 +108,18 @@ test("receipt shows the slip while the admin's approval is still being saved", a
   assert.equal(error, null);
   const { html } = await page(jobId, customer);
   assert.ok(html.includes("โอนเงิน (ตรวจสลิปแล้ว)") && !html.includes("ชำระแบบจำลอง"), "real transfer must not read as simulated");
+});
+
+test("payment returns its receipt number", async () => {
+  const jobId = await paidJob();
+  assert.equal(lastPay.receiptNo, (await row("payments", { job_id: jobId }, "receipt_no")).receipt_no);
+});
+
+test("document year follows Thai time", async () => {
+  // 2026-12-31 18:00 UTC is 2027-01-01 01:00 in Bangkok.
+  const { data, error } = await db.rpc("th_year", { p_at: "2026-12-31T18:00:00Z" });
+  assert.equal(error, null);
+  assert.equal(data, 2027);
+  const r = await db.rpc("next_receipt_no", { p_at: "2026-12-31T18:00:00Z" });
+  assert.match(r.data, /^RC-2027-/);
 });
