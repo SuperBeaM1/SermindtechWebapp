@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogItemErrors, formatQuoteNo, isQuoteNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
+import { catalogItemErrors, formatQuoteNo, formatReceiptNo, isQuoteNo, isReceiptNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
 
 test("partsTotal sums qty x unit price", () =>
   assert.equal(partsTotal([{ name: "RAM 8GB", qty: 2, unitPrice: 650 }, { name: "SSD", qty: 1, unitPrice: 1200 }]), 2500));
@@ -48,4 +48,13 @@ test("quote number keeps every digit past 999,999", () => assert.equal(formatQuo
 test("isQuoteNo", () => {
   for (const ok of ["QT-2026-000123", "QT-2026-1234567"]) assert.equal(isQuoteNo(ok), true);
   for (const bad of ["QT-2026-12345", "QT-26-000123", "qt-2026-000123", "QT-2026-000123x", ""]) assert.equal(isQuoteNo(bad), false);
+});
+
+test("formatReceiptNo pads to 6 digits and keeps longer numbers", () => {
+  assert.equal(formatReceiptNo(2026, 45), "RC-2026-000045");
+  assert.equal(formatReceiptNo(2026, 1_234_567), "RC-2026-1234567");
+});
+test("isReceiptNo", () => {
+  for (const ok of ["RC-2026-000045", "RC-2026-1234567"]) assert.equal(isReceiptNo(ok), true);
+  for (const bad of ["RC-2026-12345", "QT-2026-000045", "rc-2026-000045", ""]) assert.equal(isReceiptNo(bad), false);
 });

@@ -58,3 +58,12 @@ export const QUOTE_STATUS: Record<string, { label: string; tone: string }> = {
   superseded: { label: "มีฉบับใหม่แทนแล้ว", tone: "bg-slate-100 text-slate-700" },
   withdrawn: { label: "ยกเลิกแล้ว", tone: "bg-slate-100 text-slate-700" },
 };
+
+/** Receipt numbers: RC-YYYY- followed by the sequence, at least 6 digits, never cut. */
+export const formatReceiptNo = (year: number, seq: number) => `RC-${year}-${String(seq).padStart(6, "0")}`;
+export const isReceiptNo = (s: string) => /^RC-\d{4}-\d{6,}$/.test(s);
+
+export const RECEIPT_STATUS: Record<"paid" | "refunded", { label: string; tone: string }> = {
+  paid: { label: "ชำระแล้ว", tone: "bg-emerald-100 text-emerald-800" },
+  refunded: { label: "คืนเงินแล้ว", tone: "bg-slate-100 text-slate-700" },
+};
