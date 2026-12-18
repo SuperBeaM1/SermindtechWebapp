@@ -88,7 +88,11 @@ export async function row(table, match, cols = "*") {
 /** Deletes every user made in this run. Jobs, offers, payments and the rest go with them (on delete cascade). */
 export async function cleanup() {
   if (catalogIds.length) await must(db.from("service_catalog").delete().in("id", catalogIds.splice(0)));
-  if (created.length) await must(db.from("app_users").delete().in("id", created.splice(0)));
+  if (!created.length) return;
+  // Jobs first: deleting users and their jobs in one statement can set job_quotes.technician_id
+  // to null on a quote whose job is being deleted, which fails its job_id foreign key.
+  await must(db.from("jobs").delete().in("customer_id", created));
+  await must(db.from("app_users").delete().in("id", created.splice(0)));
 }
 
 /** Every quote version of a job, oldest first. */

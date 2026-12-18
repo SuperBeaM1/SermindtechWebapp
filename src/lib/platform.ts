@@ -112,14 +112,21 @@ export async function submitVerification(userId: string, uploadId: string, docTy
 
 /* ---------------- Payments & wallet ---------------- */
 
-export type Payment = { amount: number; fee: number; status: "held" | "released" | "refunded"; createdAt: string; releasedAt: string | null };
+export type Payment = {
+  amount: number;
+  fee: number;
+  status: "held" | "released" | "refunded";
+  createdAt: string;
+  releasedAt: string | null;
+  receiptNo: string | null;
+};
 
 export async function getPayment(jobId: string): Promise<Payment | null> {
   if (!isId(jobId)) return null;
   const r = check(
-    await supabase.from("payments").select("amount, fee, status, created_at, released_at").eq("job_id", jobId).maybeSingle(),
+    await supabase.from("payments").select("amount, fee, status, created_at, released_at, receipt_no").eq("job_id", jobId).maybeSingle(),
   );
-  return r ? { amount: r.amount, fee: r.fee, status: r.status as Payment["status"], createdAt: r.created_at, releasedAt: r.released_at } : null;
+  return r ? { amount: r.amount, fee: r.fee, status: r.status as Payment["status"], createdAt: r.created_at, releasedAt: r.released_at, receiptNo: r.receipt_no } : null;
 }
 
 /** Simulated escrow: the customer pays the accepted offer price into the platform. */
