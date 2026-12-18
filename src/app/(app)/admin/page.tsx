@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
@@ -83,9 +84,10 @@ async function Requests({ meId }: { meId: string }) {
   const { t } = await getI18n("app");
   const list = await adminListRequests();
   if (!list.length) return <EmptyState title={t("ไม่มีคำขอซ่อมรอดำเนินการ")} text={t("คำขอใหม่จากลูกค้าจะขึ้นที่นี่")} />;
-  const [chats, candidates] = await Promise.all([
+  const [chats, candidates, services] = await Promise.all([
     listMessagesForJobs(list.map((r) => r.id), "admin"),
     adminCandidatesFor(list),
+    listCatalog({ activeOnly: true }),
   ]);
   return (
     <ul className="space-y-6">
@@ -153,6 +155,14 @@ async function Requests({ meId }: { meId: string }) {
           {r.pendingQuote && (
             <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
               {t("รอลูกค้ายืนยัน:")} {r.pendingQuote.technicianName} · {baht(r.pendingQuote.total, t)}
+              {r.pendingQuoteNo && (
+                <>
+                  {" · "}
+                  <Link href={`/jobs/${r.id}/quotes/${r.pendingQuoteNo}`} className="font-medium underline underline-offset-2">
+                    {t("ดูใบเสนอราคา")} {r.pendingQuoteNo}
+                  </Link>
+                </>
+              )}
             </p>
           )}
           <div className="mt-4">
@@ -168,7 +178,13 @@ async function Requests({ meId }: { meId: string }) {
               allowNote={r.contactPref === "call"}
             />
           </div>
-          <AdminRequestActions jobId={r.id} travel={r.travel} candidates={candidates[i]} catalog={r.catalog} />
+          <AdminRequestActions
+            jobId={r.id}
+            travel={r.travel}
+            candidates={candidates[i]}
+            catalog={r.catalog}
+            services={services.filter((c) => c.category === r.category)}
+          />
         </li>
       ))}
     </ul>

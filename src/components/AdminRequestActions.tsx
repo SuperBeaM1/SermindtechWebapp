@@ -17,15 +17,22 @@ export function AdminRequestActions({
   travel,
   candidates,
   catalog,
+  services,
 }: {
   jobId: string;
   travel: boolean;
   candidates: Candidate[];
   /** Standard-price service the customer picked, if any. */
-  catalog: { name: string; price: number } | null;
+  catalog: { id: string | null; name: string; price: number } | null;
+  /** Active standard-price services of this job's category, so the admin can correct the customer's pick. */
+  services: { id: string; name: string; price: number }[];
 }) {
   const { t } = useT();
   const [source, setSource] = useState<"catalog" | "manual">(catalog ? "catalog" : "manual");
+  // The customer's pick, kept even if that service was turned off since, plus the other active services.
+  const options = catalog && !services.some((x) => x.id === catalog.id) ? [{ id: catalog.id ?? "", name: catalog.name, price: catalog.price }, ...services] : services;
+  const [serviceId, setServiceId] = useState(catalog?.id ?? "");
+  const service = options.find((x) => x.id === serviceId) ?? (catalog ? { id: catalog.id ?? "", name: catalog.name, price: catalog.price } : null);
   const [parts, setParts] = useState<{ name: string; qty: string; unitPrice: string }[]>([]);
   const [techId, setTechId] = useState(candidates[0]?.id ?? "");
   const tech = candidates.find((c) => c.id === techId);
@@ -38,8 +45,8 @@ export function AdminRequestActions({
     const c = candidates.find((x) => x.id === id);
     setKm(c?.km?.toString() ?? "");
   };
-  const useCatalog = source === "catalog" && catalog !== null;
-  const q = quoteBreakdown({ servicePrice: useCatalog ? catalog.price : Number(price), travelKm: km === "" ? null : Number(km), travelApplies: travel });
+  const useCatalog = source === "catalog" && service !== null;
+  const q = quoteBreakdown({ servicePrice: useCatalog ? service.price : Number(price), travelKm: km === "" ? null : Number(km), travelApplies: travel });
   const partRows: PartRow[] = useCatalog ? [] : parts.map((p) => ({ name: p.name, qty: Number(p.qty), unitPrice: Number(p.unitPrice) }));
   const partsError = partsErrors(partRows);
   const totals = q.ok ? quoteTotals({ servicePrice: q.servicePrice, travelFee: q.travelFee, parts: partRows }) : null;
@@ -75,17 +82,26 @@ export function AdminRequestActions({
                     className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 ${source === k ? "border-primary bg-card" : "border-border"}`}
                   >
                     <input type="radio" name={`source-${jobId}`} checked={source === k} onChange={() => setSource(k)} className="accent-primary" />
-                    {k === "catalog" ? t("ราคากลาง: {name} {price} บาท", { name: t(catalog.name), price: catalog.price.toLocaleString("th-TH") }) : t("กรอกเอง (งานยาก / ใช้อะไหล่)")}
+                    {k === "catalog" ? t("ราคากลาง") : t("กรอกเอง (งานยาก / ใช้อะไหล่)")}
                   </label>
                 ))}
               </div>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               {useCatalog ? (
-                <p className="text-sm">
-                  <span className="mb-1 block text-muted-foreground">{t("ค่าบริการ (บาท)")}</span>
-                  <span className="font-semibold tabular-nums text-foreground">{catalog.price.toLocaleString("th-TH")}</span>
-                </p>
+                <label className="block text-sm">
+                  <span className="mb-1 block text-muted-foreground">
+                    {t("บริการ")}
+                    {serviceId !== (catalog?.id ?? "") && <span className="text-amber-700"> · {t("เปลี่ยนจากที่ลูกค้าเลือก")}</span>}
+                  </span>
+                  <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className={input}>
+                    {options.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {t(x.name)} · {x.price.toLocaleString("th-TH")} {t("บาท")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               ) : (
               <label className="block text-sm">
                 <span className="mb-1 block text-muted-foreground">{t("ค่าบริการ (บาท)")}</span>
@@ -156,7 +172,7 @@ export function AdminRequestActions({
             </p>
             <ActionButton
               url={`/api/admin/requests/${jobId}/quote`}
-              body={{ technicianId: techId, servicePrice: Number(price), travelKm: km === "" ? null : Number(km), source: useCatalog ? "catalog" : "manual", parts: partRows }}
+              body={{ technicianId: techId, servicePrice: Number(price), travelKm: km === "" ? null : Number(km), source: useCatalog ? "catalog" : "manual", parts: partRows, ...(useCatalog && serviceId ? { catalogServiceId: serviceId } : {}) }}
               label={t("ส่งราคาให้ลูกค้า")}
               size="sm"
               disabled={!totals || !!partsError}

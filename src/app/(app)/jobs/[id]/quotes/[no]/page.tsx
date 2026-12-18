@@ -34,9 +34,12 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
       </div>
       <main className="mx-auto max-w-2xl px-4 py-8 sm:px-8 print:max-w-none print:p-0">
         <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-          <Link href={`/jobs/${q.jobId}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            href={q.adminView ? "/admin?tab=requests" : `/jobs/${q.jobId}`}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="size-4" aria-hidden />
-            {t("กลับไปหน้างาน")}
+            {t(q.adminView ? "กลับไปคำขอซ่อม" : "กลับไปหน้างาน")}
           </Link>
           <PrintButton />
         </div>

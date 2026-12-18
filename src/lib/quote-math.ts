@@ -35,6 +35,9 @@ export function quoteTotals(i: { servicePrice: number; travelFee: number; parts:
 
 export const formatQuoteNo = (year: number, seq: number) => `QT-${year}-${String(seq).padStart(6, "0")}`;
 
+/** QT-YYYY- followed by at least 6 digits (the sequence keeps growing past 999,999). */
+export const isQuoteNo = (s: string) => /^QT-\d{4}-\d{6,}$/.test(s);
+
 export const CATALOG_NAME_MIN = 2;
 export const CATALOG_NAME_MAX = 80;
 

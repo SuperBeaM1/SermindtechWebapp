@@ -739,6 +739,10 @@ const enApp: Messages = {
   "ไม่พบบริการนี้": "Service not found",
   "ไม่แน่ใจ / อาการอื่น": "Not sure / something else",
   "บริการนี้ปิดแล้ว กรุณาเลือกใหม่": "This service is no longer offered. Please choose again.",
+  "กลับไปคำขอซ่อม": "Back to repair requests",
+  "ดูใบเสนอราคา": "View quote",
+  "บริการ": "Service",
+  "เปลี่ยนจากที่ลูกค้าเลือก": "changed from the customer's choice",
 };
 
 export default enApp;

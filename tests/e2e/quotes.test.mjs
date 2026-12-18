@@ -118,3 +118,19 @@ test("quoted technician sees the quote history link", async () => {
   const page = String((await api(`/jobs/${jobId}`, { user: tech, method: "GET" })).body);
   assert.ok(page.includes(`/jobs/${jobId}/quotes/${v1.quote_no}`), "quoted technician must get a link to the quote");
 });
+
+test("malformed quote url does not crash", async () => {
+  const jobId = await newJob();
+  const r = await api(`/jobs/${jobId}/quotes/%E0%A4%A`, { user: customer, method: "GET" });
+  assert.notEqual(r.status, 500);
+});
+
+test("admin gets working links: back to requests, and from the request list to the quote", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2 });
+  const [v1] = await quotes(jobId);
+  const doc = String((await api(`/jobs/${jobId}/quotes/${v1.quote_no}`, { user: admin, method: "GET" })).body);
+  assert.ok(doc.includes('href="/admin?tab=requests"'), "admin back link goes to the request list");
+  const list = String((await api("/admin?tab=requests", { user: admin, method: "GET" })).body);
+  assert.ok(list.includes(`/jobs/${jobId}/quotes/${v1.quote_no}`), "request list links the pending quote");
+});

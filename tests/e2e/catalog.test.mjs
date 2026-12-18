@@ -104,3 +104,33 @@ test("catalog quote on a request without a service is refused", async () => {
   const q = await api(`/api/admin/requests/${body.id}/quote`, { user: admin, json: { technicianId: tech.id, source: "catalog", travelKm: 2 } });
   assert.equal(q.status, 400);
 });
+
+test("admin changes the catalog service when quoting", async () => {
+  const tech = await makeUser("technician");
+  const picked = await addService(admin, { price: 450 });
+  const name = uniqueName("เปลี่ยนจอ");
+  const better = await addService(admin, { name, price: 700 });
+  const { body } = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: picked }) });
+  const q = await api(`/api/admin/requests/${body.id}/quote`, {
+    user: admin,
+    json: { technicianId: tech.id, source: "catalog", catalogServiceId: better, travelKm: 2 },
+  });
+  assert.equal(q.status, 200, JSON.stringify(q.body));
+  const job = await row("jobs", { id: body.id }, "catalog_service_id, catalog_name, catalog_price");
+  assert.deepEqual([job.catalog_service_id, job.catalog_name, job.catalog_price], [better, name, 700]);
+  assert.equal((await row("job_offers", { job_id: body.id, status: "pending" }, "service_price")).service_price, 700);
+});
+
+test("admin cannot switch to an inactive or other-category service", async () => {
+  const tech = await makeUser("technician");
+  const picked = await addService(admin, { price: 450 });
+  const off = await addService(admin);
+  await api(`/api/admin/catalog/${off}`, { user: admin, method: "PATCH", json: { active: false } });
+  const web = await addService(admin, { category: "เขียนเว็บ / แอป" });
+  const { body } = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: picked }) });
+  for (const id of [off, web]) {
+    const q = await api(`/api/admin/requests/${body.id}/quote`, { user: admin, json: { technicianId: tech.id, source: "catalog", catalogServiceId: id, travelKm: 2 } });
+    assert.equal(q.status, 400);
+  }
+  assert.equal((await row("jobs", { id: body.id }, "catalog_price")).catalog_price, 450);
+});

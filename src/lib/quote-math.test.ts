@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogItemErrors, formatQuoteNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
+import { catalogItemErrors, formatQuoteNo, isQuoteNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
 
 test("partsTotal sums qty x unit price", () =>
   assert.equal(partsTotal([{ name: "RAM 8GB", qty: 2, unitPrice: 650 }, { name: "SSD", qty: 1, unitPrice: 1200 }]), 2500));
@@ -43,3 +43,9 @@ for (const b of [
   { category: "คอมพิวเตอร์ / IT", name: "ลง Windows", price: 450.5 },
 ])
   test(`catalogItemErrors refuses ${JSON.stringify(b).slice(0, 50)}`, () => assert.notEqual(catalogItemErrors(b), null));
+
+test("quote number keeps every digit past 999,999", () => assert.equal(formatQuoteNo(2026, 1_234_567), "QT-2026-1234567"));
+test("isQuoteNo", () => {
+  for (const ok of ["QT-2026-000123", "QT-2026-1234567"]) assert.equal(isQuoteNo(ok), true);
+  for (const bad of ["QT-2026-12345", "QT-26-000123", "qt-2026-000123", "QT-2026-000123x", ""]) assert.equal(isQuoteNo(bad), false);
+});

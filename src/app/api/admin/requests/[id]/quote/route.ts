@@ -15,6 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     travelKm: km !== null && Number.isFinite(km) ? km : null,
     parts: body.parts === undefined ? [] : body.parts,
     source: body.source === "catalog" ? "catalog" : "manual",
+    catalogServiceId: typeof body.catalogServiceId === "string" ? body.catalogServiceId : undefined,
     adminId: g.user.id,
   });
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });

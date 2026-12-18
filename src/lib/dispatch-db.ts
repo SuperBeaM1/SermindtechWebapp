@@ -5,7 +5,8 @@ import { REMOTE_CATEGORIES, type Handover } from "./jobs";
 import { getRatings, isId, type Rating } from "./jobs-db";
 import { notify, tellAdmins } from "./platform";
 import { technicianPhotoUrl } from "./tech-extras";
-import { partsErrors, quoteTotals, type PartRow } from "./quote-math";
+import { getCatalogItem } from "./catalog-db";
+import { isQuoteNo, partsErrors, quoteTotals, type PartRow } from "./quote-math";
 
 // Admin-dispatch data: the admin's request queue, candidate technicians, decline, quote, and the customer's view of a quote.
 const PHOTO_BUCKET = "job-photos";
@@ -40,8 +41,10 @@ export type DispatchRequest = {
   status: "open" | "quoted";
   createdAt: string;
   customer: { id: string; name: string; phone: string };
+  /** Number of the quote waiting for the customer, for the admin's link to the document. */
+  pendingQuoteNo: string | null;
   /** Standard-price service the customer picked, as it was when they sent the request. */
-  catalog: { name: string; price: number } | null;
+  catalog: { id: string | null; name: string; price: number } | null;
   contactPref: ContactPref | null;
   callTime: string;
   rejectReason: string | null;
@@ -85,9 +88,9 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
     await supabase
       .from("jobs")
       .select(
-        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason, catalog_name, catalog_price,
+        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason, catalog_service_id, catalog_name, catalog_price,
          customer:app_users!jobs_customer_id_fkey(id, first_name, last_name, phone),
-         job_photos(storage_path), job_offers(${OFFER_SELECT})`,
+         job_photos(storage_path), job_offers(${OFFER_SELECT}), job_quotes(quote_no, status)`,
       )
       .in("status", ["open", "quoted"])
       .order("created_at", { ascending: true })
@@ -113,7 +116,7 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
       status: r.status as "open" | "quoted",
       createdAt: r.created_at,
       customer: { id: c.id, name: name(c), phone: c.phone },
-      catalog: r.catalog_price !== null && r.catalog_name ? { name: r.catalog_name, price: r.catalog_price } : null,
+      catalog: r.catalog_price !== null && r.catalog_name ? { id: r.catalog_service_id, name: r.catalog_name, price: r.catalog_price } : null,
       contactPref: (r.contact_pref as ContactPref | null) ?? null,
       callTime: r.call_time ?? "",
       rejectReason: r.quote_reject_reason ?? null,
@@ -122,6 +125,7 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
         return u ? [u] : [];
       }),
       pendingQuote: pending ? toQuote(pending) : null,
+      pendingQuoteNo: ((r.job_quotes ?? []) as { quote_no: string; status: string }[]).find((q) => q.status === "pending")?.quote_no ?? null,
       travel: travelApplies(handover, r.category, REMOTE_CATEGORIES),
     };
   });
@@ -215,6 +219,8 @@ export async function sendQuote(i: {
   travelKm: number | null;
   parts: unknown;
   source: "catalog" | "manual";
+  /** Catalog quote only: a different active service of the same category, replacing the customer's pick. */
+  catalogServiceId?: string;
   adminId: string;
 }): Promise<QuoteResult> {
   if (!isId(i.jobId) || !isId(i.technicianId)) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
@@ -227,6 +233,20 @@ export async function sendQuote(i: {
   );
   if (!job) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
   // A catalog quote always uses the price the customer saw, never one sent by the browser.
+  if (i.source === "catalog" && i.catalogServiceId && i.catalogServiceId !== job.catalog_service_id) {
+    const svc = await getCatalogItem(i.catalogServiceId);
+    if (!svc || !svc.active || svc.category !== job.category) return { ok: false, error: "บริการนี้ปิดแล้ว กรุณาเลือกใหม่", status: 400 };
+    // The admin corrects the service; the job keeps the new snapshot, so the quote and its document match.
+    check(
+      await supabase
+        .from("jobs")
+        .update({ catalog_service_id: svc.id, catalog_name: svc.name, catalog_price: svc.price })
+        .eq("id", i.jobId)
+        .in("status", ["open", "quoted"])
+        .select("id"),
+    );
+    Object.assign(job, { catalog_service_id: svc.id, catalog_price: svc.price });
+  }
   if (i.source === "catalog" && job.catalog_price === null) return { ok: false, error: "งานนี้ไม่ได้เลือกบริการราคากลาง", status: 400 };
   const partsError = partsErrors(i.parts);
   if (partsError) return { ok: false, error: partsError, status: 400 };
@@ -347,11 +367,13 @@ export type QuoteDoc = {
   partsTotal: number;
   total: number;
   rejectReason: string | null;
+  /** True when the viewer may see it only as an admin (not the job's customer or technician). */
+  adminView: boolean;
 };
 
 /** One quote version, or null unless the viewer is the job's customer, its quoted or assigned technician, or an admin. */
 export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: string; admin: boolean }): Promise<QuoteDoc | null> {
-  if (!isId(jobId) || !/^QT-\d{4}-\d{6}$/.test(quoteNo)) return null;
+  if (!isId(jobId) || !isQuoteNo(quoteNo)) return null;
   const q = check(
     await supabase
       .from("job_quotes")
@@ -374,8 +396,8 @@ export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: 
     catalog_name: string | null;
     customer: { first_name: string; last_name: string } | null;
   };
-  const allowed = viewer.admin || viewer.id === job.customer_id || viewer.id === q.technician_id || viewer.id === job.assigned_technician_id;
-  if (!allowed) return null;
+  const party = viewer.id === job.customer_id || viewer.id === q.technician_id || viewer.id === job.assigned_technician_id;
+  if (!party && !viewer.admin) return null;
   return {
     quoteNo: q.quote_no,
     version: q.version,
@@ -393,5 +415,6 @@ export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: 
     partsTotal: q.parts_total,
     total: q.total,
     rejectReason: q.reject_reason,
+    adminView: !party,
   };
 }
