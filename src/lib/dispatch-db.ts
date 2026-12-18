@@ -38,6 +38,8 @@ export type DispatchRequest = {
   status: "open" | "quoted";
   createdAt: string;
   customer: { id: string; name: string; phone: string };
+  /** Standard-price service the customer picked, as it was when they sent the request. */
+  catalog: { name: string; price: number } | null;
   contactPref: ContactPref | null;
   callTime: string;
   rejectReason: string | null;
@@ -77,7 +79,7 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
     await supabase
       .from("jobs")
       .select(
-        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason,
+        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason, catalog_name, catalog_price,
          customer:app_users!jobs_customer_id_fkey(id, first_name, last_name, phone),
          job_photos(storage_path), job_offers(${OFFER_SELECT})`,
       )
@@ -105,6 +107,7 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
       status: r.status as "open" | "quoted",
       createdAt: r.created_at,
       customer: { id: c.id, name: name(c), phone: c.phone },
+      catalog: r.catalog_price !== null && r.catalog_name ? { name: r.catalog_name, price: r.catalog_price } : null,
       contactPref: (r.contact_pref as ContactPref | null) ?? null,
       callTime: r.call_time ?? "",
       rejectReason: r.quote_reject_reason ?? null,

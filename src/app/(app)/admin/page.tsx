@@ -168,7 +168,7 @@ async function Requests({ meId }: { meId: string }) {
               allowNote={r.contactPref === "call"}
             />
           </div>
-          <AdminRequestActions jobId={r.id} travel={r.travel} candidates={candidates[i]} />
+          <AdminRequestActions jobId={r.id} travel={r.travel} candidates={candidates[i]} catalog={r.catalog} />
         </li>
       ))}
     </ul>
