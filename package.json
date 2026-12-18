@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/dispatch.test.ts scripts/test-guard.test.mjs",
+    "test": "node --test src/lib/dispatch.test.ts src/lib/quote-math.test.ts scripts/test-guard.test.mjs",
     "test:e2e": "node --env-file-if-exists=.env.test.local scripts/e2e.mjs",
     "db:bundle": "node scripts/bundle-migrations.mjs"
   },

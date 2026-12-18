@@ -1,0 +1,35 @@
+// Quote money rules shared by client and server. Integer baht everywhere.
+import { feeOf } from "./platform-shared.ts";
+
+export type PartRow = { name: string; qty: number; unitPrice: number };
+
+export const PARTS_MAX_ROWS = 20;
+export const PART_NAME_MAX = 100;
+export const PART_QTY_MAX = 99;
+export const PART_PRICE_MAX = 1_000_000;
+
+/** Null when `parts` is a valid list of part rows, else a Thai error message. */
+export function partsErrors(parts: unknown): string | null {
+  if (!Array.isArray(parts)) return "รายการอะไหล่ไม่ถูกต้อง";
+  if (parts.length > PARTS_MAX_ROWS) return `อะไหล่ได้สูงสุด ${PARTS_MAX_ROWS} รายการ`;
+  for (const p of parts) {
+    if (!p || typeof p !== "object") return "รายการอะไหล่ไม่ถูกต้อง";
+    const { name, qty, unitPrice } = p as Record<string, unknown>;
+    const n = typeof name === "string" ? name.trim() : "";
+    if (n.length < 1 || n.length > PART_NAME_MAX) return `ชื่ออะไหล่ 1–${PART_NAME_MAX} ตัวอักษร`;
+    if (!Number.isInteger(qty) || (qty as number) < 1 || (qty as number) > PART_QTY_MAX) return `จำนวนอะไหล่ 1–${PART_QTY_MAX} ชิ้น`;
+    if (!Number.isInteger(unitPrice) || (unitPrice as number) < 0 || (unitPrice as number) > PART_PRICE_MAX)
+      return "ราคาอะไหล่ต้องเป็นจำนวนเต็ม 0–1,000,000 บาท";
+  }
+  return null;
+}
+
+export const partsTotal = (parts: PartRow[]) => parts.reduce((s, p) => s + p.qty * p.unitPrice, 0);
+
+/** Total the customer pays, and the platform fee, which never includes parts. */
+export function quoteTotals(i: { servicePrice: number; travelFee: number; parts: PartRow[] }) {
+  const pt = partsTotal(i.parts);
+  return { partsTotal: pt, total: i.servicePrice + i.travelFee + pt, fee: feeOf(i.servicePrice + i.travelFee) };
+}
+
+export const formatQuoteNo = (year: number, seq: number) => `QT-${year}-${String(seq).padStart(6, "0")}`;
