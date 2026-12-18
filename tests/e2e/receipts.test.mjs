@@ -95,3 +95,14 @@ test("receipt without a quote shows one service line", async () => {
   const { html } = await page(jobId, customer);
   assert.ok(html.includes("ค่าบริการ") && html.includes("1,700") && !html.includes("SSD 512GB"));
 });
+
+test("receipt shows the slip while the admin's approval is still being saved", async () => {
+  const jobId = await paidJob();
+  // decideSlip pays first and marks the slip verified right after: the slip is still pending_review in between.
+  const { error } = await db.from("payment_slips").insert({
+    job_id: jobId, customer_id: customer.id, amount: 1700, trans_ref: `E2E${Date.now()}`, status: "pending_review", storage_path: "e2e/none.jpg",
+  });
+  assert.equal(error, null);
+  const { html } = await page(jobId, customer);
+  assert.ok(html.includes("โอนเงิน (ตรวจสลิปแล้ว)") && !html.includes("ชำระแบบจำลอง"), "real transfer must not read as simulated");
+});

@@ -55,7 +55,8 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
       .from("payment_slips")
       .select("trans_ref, paid_at")
       .eq("job_id", jobId)
-      .eq("status", "verified")
+      // pending_review too: an admin approval pays first, then marks the slip verified.
+      .in("status", ["verified", "pending_review"])
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
