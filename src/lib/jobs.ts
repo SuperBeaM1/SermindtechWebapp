@@ -52,6 +52,7 @@ export type JobInput = {
   handover: Handover;
   contactPref: ContactPref;
   callTime: string;
+  catalogServiceId: string; // "" = not sure / other symptom
 };
 
 export type JobErrors = Partial<Record<keyof JobInput | "photos", string>>;

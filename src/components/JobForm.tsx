@@ -7,6 +7,7 @@ import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 import { useT } from "@/i18n/client";
 import {
   JOB_CATEGORIES,
+  baht,
   HANDOVERS,
   JOB_MODES,
   MAX_JOB_PHOTOS,
@@ -35,8 +36,11 @@ export function JobForm({
   initialMode,
   modeArt,
   phone,
+  catalog = [],
 }: {
   initialMode: JobMode;
+  /** Active standard-price services; the customer may pick one for the chosen category. */
+  catalog?: { id: string; category: string; name: string; price: number }[];
   modeArt?: Partial<Record<JobMode, React.ReactNode>>;
   /** Account phone, shown read-only for call-back requests. */
   phone?: string;
@@ -58,6 +62,7 @@ export function JobForm({
     handover: "onsite",
     contactPref: "chat",
     callTime: "",
+    catalogServiceId: "",
   });
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [errors, setErrors] = useState<JobErrors & { form?: string }>({});
@@ -102,6 +107,7 @@ export function JobForm({
   }
 
   const remote = REMOTE_CATEGORIES.includes(j.category);
+  const services = catalog.filter((c) => c.category === j.category);
   const needsPin = travelApplies(remote ? "onsite" : j.handover, j.category, REMOTE_CATEGORIES);
 
   async function submit() {
@@ -171,7 +177,15 @@ export function JobForm({
       )}
 
       <Field id="category" label={t("ประเภทงาน")} error={errors.category}>
-        <select id="category" value={j.category} onChange={(e) => set("category", e.target.value)} {...ctl(errors.category)}>
+        <select
+          id="category"
+          value={j.category}
+          onChange={(e) => {
+            set("category", e.target.value);
+            set("catalogServiceId", "");
+          }}
+          {...ctl(errors.category)}
+        >
           <option value="">{t("เลือกประเภทงาน")}</option>
           {(DISPATCH_MODE ? OPEN_CATEGORIES : JOB_CATEGORIES).map((c) => (
             <option key={c} value={c}>
@@ -180,6 +194,43 @@ export function JobForm({
           ))}
         </select>
       </Field>
+
+      {DISPATCH_MODE && services.length > 0 && (
+        <fieldset aria-describedby="service-hint">
+          <legend className="mb-1 text-sm font-medium text-foreground">{t("บริการที่ต้องการ")}</legend>
+          <p id="service-hint" className="mb-2 text-xs text-muted-foreground">
+            {t("ราคากลาง ยังไม่รวมค่าเดินทาง แอดมินยืนยันราคาอีกครั้งก่อนคุณจ่ายเงิน")}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[...services, { id: "", name: "ไม่แน่ใจ / อาการอื่น", price: 0 }].map((s) => (
+              <label
+                key={s.id || "other"}
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                  j.catalogServiceId === s.id ? "border-primary bg-violet-50 ring-2 ring-violet-100" : "border-border bg-card hover:bg-muted"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="catalogServiceId"
+                    value={s.id}
+                    checked={j.catalogServiceId === s.id}
+                    onChange={() => set("catalogServiceId", s.id)}
+                    className="accent-primary"
+                  />
+                  <span className="text-foreground">{t(s.name)}</span>
+                </span>
+                {s.id && <span className="shrink-0 font-semibold tabular-nums text-primary">{baht(s.price, t)}</span>}
+              </label>
+            ))}
+          </div>
+          {errors.catalogServiceId && (
+            <p role="alert" className="mt-1 text-sm text-destructive">
+              {t(errors.catalogServiceId)}
+            </p>
+          )}
+        </fieldset>
+      )}
 
       {!remote && (
         <fieldset>

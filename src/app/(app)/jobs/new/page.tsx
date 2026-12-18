@@ -5,6 +5,7 @@ import { JobForm } from "@/components/JobForm";
 import { getCurrentUser } from "@/lib/auth";
 import { getI18n } from "@/i18n/server";
 import { DISPATCH_MODE } from "@/lib/dispatch";
+import { listCatalog } from "@/lib/catalog-db";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -31,6 +32,7 @@ export default async function NewJobPage({ searchParams }: { searchParams: Promi
           <JobForm
             initialMode={DISPATCH_MODE || mode === "express" ? "express" : "project"}
             phone={user.phone}
+            catalog={DISPATCH_MODE ? await listCatalog({ activeOnly: true }) : []}
             modeArt={{
               express: <TopicArt slug="express" wide className="!rounded-none !ring-0" />,
               project: <TopicArt slug="project" wide className="!rounded-none !ring-0" />,

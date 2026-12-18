@@ -103,7 +103,8 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
 
 const PHOTO_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 
-export async function createJob(customerId: string, j: JobInput, photos: File[]) {
+/** `catalog` is the standard-price row the customer picked, copied so later price edits do not change this job. */
+export async function createJob(customerId: string, j: JobInput, photos: File[], catalog: { id: string; name: string; price: number } | null = null) {
   const row = check(
     await supabase
       .from("jobs")
@@ -121,6 +122,7 @@ export async function createJob(customerId: string, j: JobInput, photos: File[])
         budget_max: DISPATCH_MODE ? 0 : Number(j.budgetMax),
         ...(DISPATCH_MODE ? { contact_pref: j.contactPref, call_time: j.callTime.trim() } : {}),
         needed_by: j.mode === "project" && j.neededBy ? j.neededBy : null,
+        ...(catalog ? { catalog_service_id: catalog.id, catalog_name: catalog.name, catalog_price: catalog.price } : {}),
         // Only sent when chosen, so job posting keeps working until the handover migration has been run.
         ...(j.handover !== "onsite" ? { handover: j.handover } : {}),
       })

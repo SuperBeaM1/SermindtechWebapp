@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
-import { IT, api, cleanup, db, makeUser, row, trackCatalog } from "./helpers.mjs";
+import { IT, api, cleanup, db, makeUser, quotes, requestForm, row, trackCatalog } from "./helpers.mjs";
 
 let customer, admin;
 before(async () => {
@@ -50,4 +50,57 @@ test("non-admin cannot edit catalog", async () => {
   const id = await addService(admin);
   assert.equal((await api(`/api/admin/catalog/${id}`, { user: customer, method: "PATCH", json: { price: 999 } })).status, 403);
   assert.equal((await api(`/api/admin/catalog/${id}`, { method: "PATCH", json: { price: 999 } })).status, 403);
+});
+
+test("request with a service stores its snapshot", async () => {
+  const name = uniqueName("ลง Windows");
+  const svc = await addService(admin, { name, price: 450 });
+  const r = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: svc }) });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const job = await row("jobs", { id: r.body.id }, "catalog_service_id, catalog_name, catalog_price");
+  assert.deepEqual([job.catalog_service_id, job.catalog_name, job.catalog_price], [svc, name, 450]);
+});
+
+test("catalog change keeps job price", async () => {
+  const svc = await addService(admin, { price: 450 });
+  const { body } = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: svc }) });
+  await api(`/api/admin/catalog/${svc}`, { user: admin, method: "PATCH", json: { price: 900 } });
+  assert.equal((await row("jobs", { id: body.id }, "catalog_price")).catalog_price, 450);
+});
+
+test("inactive service refused", async () => {
+  const svc = await addService(admin);
+  await api(`/api/admin/catalog/${svc}`, { user: admin, method: "PATCH", json: { active: false } });
+  const r = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: svc }) });
+  assert.equal(r.status, 400);
+  assert.ok(r.body.errors.catalogServiceId);
+});
+
+test("service from another category refused", async () => {
+  const svc = await addService(admin, { category: "เขียนเว็บ / แอป" });
+  const r = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: svc }) });
+  assert.equal(r.status, 400);
+  assert.ok(r.body.errors.catalogServiceId);
+});
+
+test("admin catalog quote uses the snapshot", async () => {
+  const tech = await makeUser("technician");
+  const svc = await addService(admin, { price: 450 });
+  const { body } = await api("/api/jobs", { user: customer, form: requestForm({ catalogServiceId: svc }) });
+  const q = await api(`/api/admin/requests/${body.id}/quote`, {
+    user: admin,
+    json: { technicianId: tech.id, source: "catalog", servicePrice: 1, travelKm: 2 },
+  });
+  assert.equal(q.status, 200, JSON.stringify(q.body));
+  const offer = await row("job_offers", { job_id: body.id, status: "pending" }, "service_price, price");
+  assert.deepEqual([offer.service_price, offer.price], [450, 450]);
+  const [v1] = await quotes(body.id);
+  assert.deepEqual([v1.source, v1.catalog_service_id], ["catalog", svc]);
+});
+
+test("catalog quote on a request without a service is refused", async () => {
+  const tech = await makeUser("technician");
+  const { body } = await api("/api/jobs", { user: customer, form: requestForm() });
+  const q = await api(`/api/admin/requests/${body.id}/quote`, { user: admin, json: { technicianId: tech.id, source: "catalog", travelKm: 2 } });
+  assert.equal(q.status, 400);
 });
