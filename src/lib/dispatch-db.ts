@@ -23,6 +23,8 @@ export type QuoteView = {
   servicePrice: number;
   travelKm: number | null;
   travelFee: number;
+  parts: PartRow[];
+  partsTotal: number;
   total: number;
 };
 
@@ -56,6 +58,8 @@ type OfferRow = {
   service_price: number | null;
   travel_km: number | null;
   travel_fee: number | null;
+  parts: PartRow[] | null;
+  parts_total: number | null;
   status: string;
   technician: { first_name: string; last_name: string } | null;
 };
@@ -67,11 +71,13 @@ const toQuote = (o: OfferRow): QuoteView => ({
   servicePrice: o.service_price ?? o.price,
   travelKm: o.travel_km === null ? null : Number(o.travel_km),
   travelFee: o.travel_fee ?? 0,
+  parts: o.parts ?? [],
+  partsTotal: o.parts_total ?? 0,
   total: o.price,
 });
 
 const OFFER_SELECT =
-  "id, technician_id, price, service_price, travel_km, travel_fee, status, quoted_by, technician:app_users!job_offers_technician_id_fkey(first_name, last_name)";
+  "id, technician_id, price, service_price, travel_km, travel_fee, parts, parts_total, status, quoted_by, technician:app_users!job_offers_technician_id_fkey(first_name, last_name)";
 
 /** Requests waiting for an admin (open) or for the customer's answer to a quote (quoted), oldest first. */
 export async function adminListRequests(): Promise<DispatchRequest[]> {
@@ -311,4 +317,81 @@ export async function rejectQuote(jobId: string, customerId: string, reason: str
   await tellAdmins("ลูกค้าขอให้ปรับราคา", title, "/admin?tab=requests");
   for (const t of techs as string[]) await notify(t, "ลูกค้าขอให้แอดมินปรับราคา", title, `/jobs/${jobId}`);
   return true;
+}
+
+export type QuoteSummary = { quoteNo: string; version: number; status: string; total: number; createdAt: string };
+
+/** Every quote version of a job, newest first. */
+export async function listQuotes(jobId: string): Promise<QuoteSummary[]> {
+  if (!isId(jobId)) return [];
+  const rows = check(
+    await supabase.from("job_quotes").select("quote_no, version, status, total, created_at").eq("job_id", jobId).order("version", { ascending: false }),
+  );
+  return (rows ?? []).map((r) => ({ quoteNo: r.quote_no, version: r.version, status: r.status, total: r.total, createdAt: r.created_at }));
+}
+
+export type QuoteDoc = {
+  quoteNo: string;
+  version: number;
+  status: string;
+  createdAt: string;
+  jobId: string;
+  jobTitle: string;
+  customerName: string;
+  technicianName: string;
+  serviceName: string | null;
+  servicePrice: number;
+  travelKm: number | null;
+  travelFee: number;
+  parts: PartRow[];
+  partsTotal: number;
+  total: number;
+  rejectReason: string | null;
+};
+
+/** One quote version, or null unless the viewer is the job's customer, its quoted or assigned technician, or an admin. */
+export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: string; admin: boolean }): Promise<QuoteDoc | null> {
+  if (!isId(jobId) || !/^QT-\d{4}-\d{6}$/.test(quoteNo)) return null;
+  const q = check(
+    await supabase
+      .from("job_quotes")
+      .select(
+        `quote_no, version, status, created_at, source, technician_id, service_price, travel_km, travel_fee, parts, parts_total, total, reject_reason,
+         technician:app_users!job_quotes_technician_id_fkey(first_name, last_name),
+         job:jobs!inner(id, title, customer_id, assigned_technician_id, catalog_name, catalog_price,
+           customer:app_users!jobs_customer_id_fkey(first_name, last_name))`,
+      )
+      .eq("job_id", jobId)
+      .eq("quote_no", quoteNo)
+      .maybeSingle(),
+  );
+  if (!q) return null;
+  const job = q.job as unknown as {
+    id: string;
+    title: string;
+    customer_id: string;
+    assigned_technician_id: string | null;
+    catalog_name: string | null;
+    customer: { first_name: string; last_name: string } | null;
+  };
+  const allowed = viewer.admin || viewer.id === job.customer_id || viewer.id === q.technician_id || viewer.id === job.assigned_technician_id;
+  if (!allowed) return null;
+  return {
+    quoteNo: q.quote_no,
+    version: q.version,
+    status: q.status,
+    createdAt: q.created_at,
+    jobId: job.id,
+    jobTitle: job.title,
+    customerName: name(job.customer),
+    technicianName: name(q.technician as unknown as { first_name: string; last_name: string } | null),
+    serviceName: q.source === "catalog" ? job.catalog_name : null,
+    servicePrice: q.service_price,
+    travelKm: q.travel_km === null ? null : Number(q.travel_km),
+    travelFee: q.travel_fee,
+    parts: (q.parts ?? []) as PartRow[],
+    partsTotal: q.parts_total,
+    total: q.total,
+    rejectReason: q.reject_reason,
+  };
 }

@@ -21,7 +21,8 @@ import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
 import { QuoteRejectForm } from "@/components/QuoteRejectForm";
 import { DISPATCH_MODE, adminThreadOpen } from "@/lib/dispatch";
-import { getPendingQuote, getTechCard } from "@/lib/dispatch-db";
+import { getPendingQuote, getTechCard, listQuotes } from "@/lib/dispatch-db";
+import { QUOTE_STATUS } from "@/lib/quote-math";
 import { HANDOVERS, JOB_MODES, JOB_STATUS, MAX_HANDOVER_PHOTOS, baht, timeAgo } from "@/lib/jobs";
 
 // Session-dependent page: render per request.
@@ -57,6 +58,7 @@ export default async function JobPage({
         listMessages(id),
         DISPATCH_MODE ? listMessages(id, "admin") : [],
         DISPATCH_MODE ? getPendingQuote(id) : null,
+        DISPATCH_MODE ? listQuotes(id) : [],
       ])
     : null;
   early?.catch(() => {}); // the page may redirect or 404 before awaiting it: no unhandled rejection
@@ -72,7 +74,7 @@ export default async function JobPage({
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const paid = showPrivate && job.status !== "open";
   const handoverOn = job.handover !== "onsite";
-  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages, loadedAdminMessages, loadedQuote] = (await early)!;
+  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages, loadedAdminMessages, loadedQuote, loadedQuotes] = (await early)!;
   const myOffer = isTech ? loadedOffer : null;
   const offers = isOwner ? loadedOffers : [];
   const review = job.status === "completed" && showPrivate ? loadedReview : null;
@@ -85,6 +87,8 @@ export default async function JobPage({
   const adminChat = DISPATCH_MODE && isOwner;
   const adminMessages = adminChat ? loadedAdminMessages : [];
   const quote = isOwner && job.status === "quoted" ? loadedQuote : null;
+  // Customer, and the technician on the job, see every quote version.
+  const quoteHistory = DISPATCH_MODE && (isOwner || isAssignedTech) ? loadedQuotes : [];
   const techCard = DISPATCH_MODE && isOwner ? await getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null;
 
   const accepted = offers.find((o) => o.status === "accepted");
@@ -336,6 +340,14 @@ export default async function JobPage({
                           <dd className="tabular-nums text-foreground">{quote.travelFee ? baht(quote.travelFee, t) : t("ฟรี")}</dd>
                         </div>
                       )}
+                      {quote.parts.map((p, i) => (
+                        <div key={i} className="flex justify-between gap-3">
+                          <dt className="text-muted-foreground">
+                            {t("อะไหล่")}: {p.name} × {p.qty}
+                          </dt>
+                          <dd className="tabular-nums text-foreground">{baht(p.qty * p.unitPrice, t)}</dd>
+                        </div>
+                      ))}
                       <div className="flex justify-between border-t border-border pt-1.5 font-semibold">
                         <dt className="text-foreground">{t("รวม")}</dt>
                         <dd className="tabular-nums text-primary">{baht(quote.total, t)}</dd>
@@ -352,6 +364,27 @@ export default async function JobPage({
                     </div>
                   </>
                 )}
+              </section>
+            )}
+
+            {quoteHistory.length > 0 && (
+              <section className={card} aria-labelledby="quotes-title">
+                <h2 id="quotes-title" className="text-lg font-semibold text-foreground">
+                  {t("ประวัติใบเสนอราคา")}
+                </h2>
+                <ul className="mt-3 divide-y divide-border text-sm">
+                  {quoteHistory.map((q) => (
+                    <li key={q.quoteNo}>
+                      <Link href={`/jobs/${job.id}/quotes/${q.quoteNo}`} className="flex min-h-11 items-center justify-between gap-3 py-2 hover:text-primary">
+                        <span>
+                          <span className="font-mono">{q.quoteNo}</span>
+                          <span className="text-muted-foreground"> · {t("ฉบับที่ {n}", { n: q.version })} · {t(QUOTE_STATUS[q.status]?.label ?? q.status)}</span>
+                        </span>
+                        <span className="shrink-0 tabular-nums font-semibold">{baht(q.total, t)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 

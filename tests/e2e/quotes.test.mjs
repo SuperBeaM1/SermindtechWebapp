@@ -78,3 +78,24 @@ test("declined request withdraws its pending quote", async () => {
   const [v1] = await quotes(jobId);
   assert.equal(v1.status, "withdrawn");
 });
+
+test("quote page: owner, quoted technician and admin see it, other customer sees nothing", async () => {
+  const other = await makeUser("customer");
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2, parts: [SSD] });
+  const [v1] = await quotes(jobId);
+  const path = `/jobs/${jobId}/quotes/${v1.quote_no}`;
+  for (const u of [customer, tech, admin]) {
+    const r = await api(path, { user: u, method: "GET" });
+    assert.equal(r.status, 200, `${u.role} ${r.status}`);
+    assert.ok(String(r.body).includes(v1.quote_no));
+    assert.ok(String(r.body).includes("SSD 512GB"));
+  }
+  // Pages stream, so notFound() keeps status 200 (see src/proxy.ts). What matters: no quote data reaches others.
+  const denied = await api(path, { user: other, method: "GET" });
+  // The quote number is in the URL the visitor typed, which Next echoes in the page data, so check document content.
+  assert.ok(!String(denied.body).includes("ยอดรวมที่ต้องชำระ"), "other customer must not see the quote");
+  assert.ok(!String(denied.body).includes("SSD 512GB"), "other customer must not see the parts");
+  const missing = await api(`/jobs/${jobId}/quotes/QT-1999-000001`, { user: customer, method: "GET" });
+  assert.ok(!String(missing.body).includes("ยอดรวมที่ต้องชำระ"), "unknown quote number shows no quote");
+});
