@@ -13,8 +13,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     technicianId: typeof body.technicianId === "string" ? body.technicianId : "",
     servicePrice: Number(body.servicePrice),
     travelKm: km !== null && Number.isFinite(km) ? km : null,
+    parts: body.parts === undefined ? [] : body.parts,
+    source: body.source === "catalog" ? "catalog" : "manual",
     adminId: g.user.id,
   });
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, quoteNo: r.quoteNo });
 }

@@ -1,0 +1,80 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { api, cleanup, makeUser, quotes, requestForm, row } from "./helpers.mjs";
+
+let customer, tech, admin;
+before(async () => {
+  customer = await makeUser("customer");
+  tech = await makeUser("technician");
+  admin = await makeUser("customer", { phone: process.env.E2E_ADMIN_PHONE, first: "แอดมิน" });
+});
+after(cleanup);
+
+const SSD = { name: "SSD 512GB", qty: 1, unitPrice: 1200 };
+const newJob = async () => (await api("/api/jobs", { user: customer, form: requestForm() })).body.id;
+const quote = (jobId, body) =>
+  api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, source: "manual", ...body } });
+
+test("manual quote with parts: totals and fee exclude parts", async () => {
+  const jobId = await newJob();
+  const q = await quote(jobId, { servicePrice: 500, travelKm: 10, parts: [SSD] });
+  assert.equal(q.status, 200, JSON.stringify(q.body));
+  const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id, price, parts_total");
+  assert.deepEqual([offer.price, offer.parts_total], [1728, 1200]);
+  assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
+  assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 200);
+  const pay = await row("payments", { job_id: jobId }, "amount, fee");
+  assert.deepEqual([pay.amount, pay.fee], [1728, 53]);
+  const [v1] = await quotes(jobId);
+  assert.deepEqual([v1.status, v1.total, v1.fee, v1.parts_total], ["accepted", 1728, 53, 1200]);
+});
+
+test("re-quote keeps history", async () => {
+  const jobId = await newJob();
+  assert.equal((await quote(jobId, { servicePrice: 500, travelKm: 2 })).status, 200);
+  assert.equal((await quote(jobId, { servicePrice: 400, travelKm: 2 })).status, 200);
+  const [v1, v2] = await quotes(jobId);
+  assert.deepEqual([v1.version, v1.status, v2.version, v2.status], [1, "superseded", 2, "pending"]);
+  for (const v of [v1, v2]) assert.match(v.quote_no, /^QT-\d{4}-\d{6}$/);
+  assert.notEqual(v1.quote_no, v2.quote_no);
+});
+
+test("reject keeps the reason", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2 });
+  const r = await api(`/api/jobs/${jobId}/quote`, { user: customer, method: "DELETE", json: { reason: "แพงไป" } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [v1] = await quotes(jobId);
+  assert.deepEqual([v1.status, v1.reject_reason], ["rejected", "แพงไป"]);
+});
+
+test("old offer cannot be accepted after re-quote", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2 });
+  const old = await row("job_offers", { job_id: jobId, status: "pending" }, "id");
+  await quote(jobId, { servicePrice: 450, travelKm: 2 });
+  assert.equal((await api(`/api/offers/${old.id}/accept`, { user: customer })).status, 409);
+});
+
+test("server ignores client totals", async () => {
+  const jobId = await newJob();
+  assert.equal((await quote(jobId, { servicePrice: 500, travelKm: 2, parts: [SSD], total: 1, fee: 0, partsTotal: 0 })).status, 200);
+  const [v1] = await quotes(jobId);
+  assert.deepEqual([v1.total, v1.fee, v1.parts_total], [1700, 50, 1200]);
+});
+
+test("bad parts refused", async () => {
+  const jobId = await newJob();
+  const r = await quote(jobId, { servicePrice: 500, travelKm: 2, parts: [{ name: "x", qty: 0, unitPrice: 1 }] });
+  assert.equal(r.status, 400);
+  assert.equal((await quotes(jobId)).length, 0);
+});
+
+test("declined request withdraws its pending quote", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2 });
+  const d = await api(`/api/admin/requests/${jobId}/decline`, { user: admin, json: { reason: "นอกพื้นที่ให้บริการของเรา" } });
+  assert.equal(d.status, 200, JSON.stringify(d.body));
+  const [v1] = await quotes(jobId);
+  assert.equal(v1.status, "withdrawn");
+});

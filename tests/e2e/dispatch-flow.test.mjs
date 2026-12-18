@@ -29,8 +29,8 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
 
   // Only an admin may quote.
   const quote = { technicianId: tech.id, servicePrice: 500, travelKm: 10 };
-  assert.notEqual((await api(`/api/admin/requests/${jobId}/quote`, { user: customer, json: quote })).status, 200);
-  const q = await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: quote });
+  assert.notEqual((await api(`/api/admin/requests/${jobId}/quote`, { user: customer, json: { ...quote, source: "manual" } })).status, 200);
+  const q = await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { ...quote, source: "manual" } });
   assert.equal(q.status, 200, JSON.stringify(q.body));
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "quoted");
 
@@ -63,7 +63,7 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
 test("customer rejects a quote and the request goes back to the admin", async () => {
   const { body } = await api("/api/jobs", { user: customer, form: requestForm() });
   const jobId = body.id;
-  assert.equal((await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, servicePrice: 300, travelKm: 2 } })).status, 200);
+  assert.equal((await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, servicePrice: 300, travelKm: 2, source: "manual" } })).status, 200);
   const r = await api(`/api/jobs/${jobId}/quote`, { user: customer, method: "DELETE", json: { reason: "แพงไป" } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "open");

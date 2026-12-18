@@ -5,6 +5,7 @@ import { REMOTE_CATEGORIES, type Handover } from "./jobs";
 import { getRatings, isId, type Rating } from "./jobs-db";
 import { notify, tellAdmins } from "./platform";
 import { technicianPhotoUrl } from "./tech-extras";
+import { partsErrors, quoteTotals, type PartRow } from "./quote-math";
 
 // Admin-dispatch data: the admin's request queue, candidate technicians, decline, quote, and the customer's view of a quote.
 const PHOTO_BUCKET = "job-photos";
@@ -196,22 +197,33 @@ export async function declineRequest(jobId: string, reason: string): Promise<boo
   return true;
 }
 
-export type QuoteResult = { ok: true } | { ok: false; error: string; status: number };
+export type QuoteResult = { ok: true; quoteNo?: string } | { ok: false; error: string; status: number };
 
 export async function sendQuote(i: {
   jobId: string;
   technicianId: string;
   servicePrice: number;
   travelKm: number | null;
+  parts: unknown;
+  source: "catalog" | "manual";
   adminId: string;
 }): Promise<QuoteResult> {
   if (!isId(i.jobId) || !isId(i.technicianId)) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
   const job = check(
-    await supabase.from("jobs").select("customer_id, title, category, handover, lat, lng, status").eq("id", i.jobId).maybeSingle(),
+    await supabase
+      .from("jobs")
+      .select("customer_id, title, category, handover, lat, lng, status, catalog_service_id, catalog_price")
+      .eq("id", i.jobId)
+      .maybeSingle(),
   );
   if (!job) return { ok: false, error: "ไม่พบงานนี้", status: 404 };
+  // A catalog quote always uses the price the customer saw, never one sent by the browser.
+  if (i.source === "catalog" && job.catalog_price === null) return { ok: false, error: "งานนี้ไม่ได้เลือกบริการราคากลาง", status: 400 };
+  const partsError = partsErrors(i.parts);
+  if (partsError) return { ok: false, error: partsError, status: 400 };
+  const parts = (i.parts as PartRow[]).map((p) => ({ name: p.name.trim(), qty: p.qty, unitPrice: p.unitPrice }));
   const q = quoteBreakdown({
-    servicePrice: i.servicePrice,
+    servicePrice: i.source === "catalog" ? (job.catalog_price as number) : i.servicePrice,
     travelKm: i.travelKm,
     travelApplies: travelApplies(job.handover ?? "onsite", job.category, REMOTE_CATEGORIES),
   });
@@ -223,21 +235,27 @@ export async function sendQuote(i: {
   const before = check(
     await supabase.from("job_offers").select("technician_id").eq("job_id", i.jobId).eq("status", "pending").neq("technician_id", i.technicianId),
   );
+  const totals = quoteTotals({ servicePrice: q.servicePrice, travelFee: q.travelFee, parts });
   const { data, error } = await supabase.rpc("admin_quote", {
     p_job_id: i.jobId,
     p_technician_id: i.technicianId,
     p_service_price: q.servicePrice,
     p_travel_km: q.travelKm,
     p_travel_fee: q.travelFee,
+    p_parts: parts,
+    p_parts_total: totals.partsTotal,
+    p_fee: totals.fee,
+    p_source: i.source,
+    p_catalog_service_id: i.source === "catalog" ? job.catalog_service_id : null,
     p_admin_id: i.adminId,
   });
   if (error) throw new Error(`Supabase: ${error.message}`);
-  if (data !== true) return { ok: false, error: "สถานะงานเปลี่ยนไปแล้ว กรุณารีเฟรช", status: 409 };
+  if (typeof data !== "string") return { ok: false, error: "สถานะงานเปลี่ยนไปแล้ว กรุณารีเฟรช", status: 409 };
 
-  await notify(job.customer_id, "แอดมินส่งราคาและช่างให้แล้ว", `${job.title} · ${q.total.toLocaleString("th-TH")} บาท`, `/jobs/${i.jobId}`);
+  await notify(job.customer_id, "แอดมินส่งราคาและช่างให้แล้ว", `${job.title} · ${totals.total.toLocaleString("th-TH")} บาท`, `/jobs/${i.jobId}`);
   await notify(i.technicianId, "แอดมินมอบงานให้คุณ รอลูกค้ายืนยันราคา", job.title, `/jobs/${i.jobId}`);
   for (const o of before ?? []) await notify(o.technician_id, "งานที่แอดมินมอบให้ถูกยกเลิก", job.title, `/jobs/${i.jobId}`);
-  return { ok: true };
+  return { ok: true, quoteNo: data };
 }
 
 /** The pending admin quote on a job, with the technician's card data. */

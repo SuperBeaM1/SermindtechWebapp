@@ -85,3 +85,10 @@ export async function row(table, match, cols = "*") {
 export async function cleanup() {
   if (created.length) await must(db.from("app_users").delete().in("id", created.splice(0)));
 }
+
+/** Every quote version of a job, oldest first. */
+export async function quotes(jobId) {
+  const { data, error } = await db.from("job_quotes").select("*").eq("job_id", jobId).order("version");
+  if (error) throw new Error(error.message);
+  return data;
+}
