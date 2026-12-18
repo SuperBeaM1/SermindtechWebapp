@@ -26,6 +26,7 @@ export function ActionButton({
   variant = "primary",
   size = "md",
   icon,
+  disabled = false,
 }: {
   url: string;
   method?: "POST" | "PATCH" | "DELETE" | "PUT";
@@ -35,6 +36,7 @@ export function ActionButton({
   variant?: keyof typeof VARIANTS;
   size?: "sm" | "md";
   icon?: React.ReactNode;
+  disabled?: boolean;
 }) {
   const { tm } = useT();
   const [refreshing, refresh] = useRefresh();
@@ -45,7 +47,7 @@ export function ActionButton({
     <span className="inline-flex flex-col">
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || disabled}
         onClick={async () => {
           if (confirmText && !confirm(confirmText)) return;
           setBusy(true);

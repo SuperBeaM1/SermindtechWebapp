@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatQuoteNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
+import { catalogItemErrors, formatQuoteNo, partsErrors, partsTotal, quoteTotals } from "./quote-math.ts";
 
 test("partsTotal sums qty x unit price", () =>
   assert.equal(partsTotal([{ name: "RAM 8GB", qty: 2, unitPrice: 650 }, { name: "SSD", qty: 1, unitPrice: 1200 }]), 2500));
@@ -32,3 +32,14 @@ const bad: unknown[] = [
 for (const b of bad) test(`partsErrors refuses ${JSON.stringify(b).slice(0, 40)}`, () => assert.notEqual(partsErrors(b), null));
 
 test("quote number", () => assert.equal(formatQuoteNo(2026, 123), "QT-2026-000123"));
+
+test("catalogItemErrors accepts a valid item", () => assert.equal(catalogItemErrors({ category: "คอมพิวเตอร์ / IT", name: "ลง Windows", price: 450 }), null));
+for (const b of [
+  { category: "ประปา", name: "ลง Windows", price: 450 },
+  { category: "คอมพิวเตอร์ / IT", name: "x", price: 450 },
+  { category: "คอมพิวเตอร์ / IT", name: "x".repeat(81), price: 450 },
+  { category: "คอมพิวเตอร์ / IT", name: "ลง Windows", price: 99 },
+  { category: "คอมพิวเตอร์ / IT", name: "ลง Windows", price: 100_001 },
+  { category: "คอมพิวเตอร์ / IT", name: "ลง Windows", price: 450.5 },
+])
+  test(`catalogItemErrors refuses ${JSON.stringify(b).slice(0, 50)}`, () => assert.notEqual(catalogItemErrors(b), null));

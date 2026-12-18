@@ -1,5 +1,6 @@
 // Quote money rules shared by client and server. Integer baht everywhere.
 import { feeOf } from "./platform-shared.ts";
+import { OPEN_CATEGORIES, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN } from "./dispatch.ts";
 
 export type PartRow = { name: string; qty: number; unitPrice: number };
 
@@ -33,3 +34,15 @@ export function quoteTotals(i: { servicePrice: number; travelFee: number; parts:
 }
 
 export const formatQuoteNo = (year: number, seq: number) => `QT-${year}-${String(seq).padStart(6, "0")}`;
+
+export const CATALOG_NAME_MIN = 2;
+export const CATALOG_NAME_MAX = 80;
+
+/** Null when a standard-price item is valid, else a Thai error message. */
+export function catalogItemErrors(i: { category: string; name: string; price: number }): string | null {
+  if (!OPEN_CATEGORIES.includes(i.category)) return "เลือกหมวดที่เปิดรับ";
+  const n = i.name.trim().length;
+  if (n < CATALOG_NAME_MIN || n > CATALOG_NAME_MAX) return `ชื่อบริการ ${CATALOG_NAME_MIN}–${CATALOG_NAME_MAX} ตัวอักษร`;
+  if (!Number.isInteger(i.price) || i.price < SERVICE_PRICE_MIN || i.price > SERVICE_PRICE_MAX) return "ราคาต้องเป็นจำนวนเต็ม 100–100,000 บาท";
+  return null;
+}

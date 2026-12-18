@@ -7,7 +7,9 @@ import { listMessagesForJobs } from "@/lib/jobs-db";
 import { AdminRequestActions } from "@/components/AdminRequestActions";
 import { ChatPanel } from "@/components/ChatPanel";
 import { adminCandidatesFor, adminListRequests } from "@/lib/dispatch-db";
-import { DISPATCH_MODE } from "@/lib/dispatch";
+import { DISPATCH_MODE, OPEN_CATEGORIES } from "@/lib/dispatch";
+import { listCatalog } from "@/lib/catalog-db";
+import { AdminCatalog } from "@/components/AdminCatalog";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
@@ -29,7 +31,7 @@ export async function generateMetadata() {
 }
 
 const TABS = [
-  ...(DISPATCH_MODE ? [{ key: "requests", label: "คำขอซ่อม" } as const] : []),
+  ...(DISPATCH_MODE ? [{ key: "requests", label: "คำขอซ่อม" } as const, { key: "catalog", label: "ราคากลาง" } as const] : []),
   { key: "verify", label: "ยืนยันตัวตน" },
   { key: "slips", label: "สลิปชำระเงิน" },
   { key: "withdraw", label: "ถอนเงิน" },
@@ -63,6 +65,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         >
         <div className="mt-6">
           {tab === "requests" && <Requests meId={user.id} />}
+          {tab === "catalog" && <Catalog />}
           {tab === "verify" && <Verifications />}
           {tab === "slips" && <Slips />}
           {tab === "withdraw" && <Withdrawals />}
@@ -170,6 +173,11 @@ async function Requests({ meId }: { meId: string }) {
       ))}
     </ul>
   );
+}
+
+async function Catalog() {
+  const items = await listCatalog();
+  return <AdminCatalog items={items} categories={OPEN_CATEGORIES} />;
 }
 
 async function Verifications() {

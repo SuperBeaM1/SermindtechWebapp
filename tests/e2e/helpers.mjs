@@ -11,6 +11,10 @@ export const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env
 
 const SECRET = process.env.SESSION_SECRET;
 const created = [];
+const catalogIds = [];
+
+/** Remember a catalog row made by a test so cleanup removes it. */
+export const trackCatalog = (id) => catalogIds.push(id);
 export const IT = "คอมพิวเตอร์ / IT";
 export const PIN = { lat: 6.5413, lng: 101.2803 };
 
@@ -83,6 +87,7 @@ export async function row(table, match, cols = "*") {
 
 /** Deletes every user made in this run. Jobs, offers, payments and the rest go with them (on delete cascade). */
 export async function cleanup() {
+  if (catalogIds.length) await must(db.from("service_catalog").delete().in("id", catalogIds.splice(0)));
   if (created.length) await must(db.from("app_users").delete().in("id", created.splice(0)));
 }
 
