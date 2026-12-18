@@ -87,8 +87,8 @@ export default async function JobPage({
   const adminChat = DISPATCH_MODE && isOwner;
   const adminMessages = adminChat ? loadedAdminMessages : [];
   const quote = isOwner && job.status === "quoted" ? loadedQuote : null;
-  // Customer, and the technician on the job, see every quote version.
-  const quoteHistory = DISPATCH_MODE && (isOwner || isAssignedTech) ? loadedQuotes : [];
+  // Customer, and a technician quoted or assigned on the job, see every quote version.
+  const quoteHistory = DISPATCH_MODE && (isOwner || isAssignedTech || myOffer?.status === "pending") ? loadedQuotes : [];
   const techCard = DISPATCH_MODE && isOwner ? await getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null;
 
   const accepted = offers.find((o) => o.status === "accepted");
@@ -611,7 +611,7 @@ export default async function JobPage({
                             : payment.status === "released"
                               ? t("โอนเข้ากระเป๋าแล้ว {amount}", { amount: baht(payment.amount - payment.fee, t) })
                               : t("คืนเงินให้ลูกค้าแล้ว")}
-                        {!payment && job.status === "assigned" && ` · ${t("คุณจะได้รับ {amount} หลังหักค่าบริการ", { amount: baht(myOffer.price - feeOf(myOffer.price), t) })}`}
+                        {!payment && job.status === "assigned" && ` · ${t("คุณจะได้รับ {amount} หลังหักค่าบริการ", { amount: baht(myOffer.price - feeOf(myOffer.price - (myOffer.parts_total ?? 0)), t) })}`}
                       </p>
                     )}
                     {job.status === "completed" && (

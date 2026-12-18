@@ -292,7 +292,7 @@ export async function getMyOffer(jobId: string, technicianId: string) {
   return check(
     await supabase
       .from("job_offers")
-      .select("price, message, status")
+      .select("price, parts_total, message, status")
       .eq("job_id", jobId)
       .eq("technician_id", technicianId)
       .maybeSingle(),

@@ -99,3 +99,22 @@ test("quote page: owner, quoted technician and admin see it, other customer sees
   const missing = await api(`/jobs/${jobId}/quotes/QT-1999-000001`, { user: customer, method: "GET" });
   assert.ok(!String(missing.body).includes("ยอดรวมที่ต้องชำระ"), "unknown quote number shows no quote");
 });
+
+test("technician sees the payout without a fee on parts", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2, parts: [SSD] });
+  const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id");
+  assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
+  const page = String((await api(`/jobs/${jobId}`, { user: tech, method: "GET" })).body);
+  // 500 + 1,200 parts = 1,700; fee 10% of 500 = 50; technician gets 1,650 (not 1,530).
+  assert.ok(page.includes("1,650"), "payout must exclude the fee on parts");
+  assert.ok(!page.includes("1,530"));
+});
+
+test("quoted technician sees the quote history link", async () => {
+  const jobId = await newJob();
+  await quote(jobId, { servicePrice: 500, travelKm: 2 });
+  const [v1] = await quotes(jobId);
+  const page = String((await api(`/jobs/${jobId}`, { user: tech, method: "GET" })).body);
+  assert.ok(page.includes(`/jobs/${jobId}/quotes/${v1.quote_no}`), "quoted technician must get a link to the quote");
+});
