@@ -743,6 +743,18 @@ const enApp: Messages = {
   "ดูใบเสนอราคา": "View quote",
   "บริการ": "Service",
   "เปลี่ยนจากที่ลูกค้าเลือก": "changed from the customer's choice",
+  "ใบเสร็จรับเงิน": "Receipt",
+  "กลับไปรายการงาน": "Back to jobs",
+  "ช่องทางชำระ": "Payment method",
+  "โอนเงิน (ตรวจสลิปแล้ว)": "Bank transfer (slip verified)",
+  "ชำระแบบจำลอง (ทดสอบระบบ)": "Simulated payment (system test)",
+  "เลขอ้างอิง": "Reference",
+  "อ้างอิงใบเสนอราคา": "Quote reference",
+  "ยอดที่ชำระ": "Amount paid",
+  "ระบบพักเงินไว้จนลูกค้ายืนยันว่างานเสร็จ": "The platform holds the money until the customer confirms the job is done.",
+  "ดูใบเสร็จ": "View receipt",
+  "ชำระเงินสำเร็จ": "Payment successful",
+  "คืนเงินแล้ว": "Refunded",
 };
 
 export default enApp;

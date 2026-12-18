@@ -28,6 +28,8 @@ export type ReceiptDoc = {
   quoteNo: string | null;
   status: "paid" | "refunded";
   refundedAt: string | null;
+  /** True when an admin opens a receipt that is not their own. */
+  adminView: boolean;
 };
 
 /** The receipt of a paid job, for its customer or an admin; null for anyone else. */
@@ -77,5 +79,6 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
     quoteNo: q?.quote_no ?? null,
     status: p.status === "refunded" ? "refunded" : "paid",
     refundedAt: p.refunded_at,
+    adminView: viewer.id !== p.customer_id,
   };
 }

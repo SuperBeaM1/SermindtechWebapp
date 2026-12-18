@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { api, cleanup, makeUser, quotes, requestForm, row } from "./helpers.mjs";
+import { api, cleanup, db, makeUser, quotes, requestForm, row } from "./helpers.mjs";
 
 let customer, tech, admin;
 before(async () => {
@@ -51,4 +51,47 @@ test("refund stamps refunded_at", async () => {
   const p = await row("payments", { job_id: jobId }, "status, refunded_at");
   assert.equal(p.status, "refunded");
   assert.ok(p.refunded_at);
+});
+
+const page = async (jobId, user) => {
+  const no = (await row("payments", { job_id: jobId }, "receipt_no")).receipt_no;
+  return { no, html: String((await api(`/jobs/${jobId}/receipts/${no}`, { user, method: "GET" })).body) };
+};
+
+test("customer sees the receipt", async () => {
+  const jobId = await paidJob();
+  const { no, html } = await page(jobId, customer);
+  const [v1] = await quotes(jobId);
+  for (const s of [no, "ชำระแล้ว", "1,700", v1.quote_no, "SSD 512GB"]) assert.ok(html.includes(s), `receipt shows ${s}`);
+});
+
+test("only customer and admin can see the receipt", async () => {
+  const jobId = await paidJob();
+  const other = await makeUser("customer");
+  for (const u of [other, tech]) {
+    const { html } = await page(jobId, u);
+    assert.ok(!html.includes("SSD 512GB") && !html.includes("1,700"), "no receipt content for others");
+  }
+  assert.ok((await page(jobId, admin)).html.includes("SSD 512GB"));
+});
+
+test("refunded receipt says so", async () => {
+  const jobId = await paidJob();
+  await api(`/api/jobs/${jobId}/dispute`, { user: customer, json: { reason: "ช่างไม่มาตามนัดและติดต่อไม่ได้เลย" } });
+  await api(`/api/admin/disputes/${jobId}`, { user: admin, json: { decision: "refund", note: "คืนเงิน" } });
+  assert.ok((await page(jobId, customer)).html.includes("คืนเงินแล้ว"));
+});
+
+test("customer is told payment succeeded", async () => {
+  const jobId = await paidJob();
+  const { no } = await page(jobId, customer);
+  const n = await row("notifications", { user_id: customer.id, href: `/jobs/${jobId}/receipts/${no}` }, "title");
+  assert.equal(n.title, "ชำระเงินสำเร็จ");
+});
+
+test("receipt without a quote shows one service line", async () => {
+  const jobId = await paidJob();
+  await db.from("payments").update({ quote_id: null }).eq("job_id", jobId);
+  const { html } = await page(jobId, customer);
+  assert.ok(html.includes("ค่าบริการ") && html.includes("1,700") && !html.includes("SSD 512GB"));
 });

@@ -459,6 +459,14 @@ async function Jobs() {
               <p className="text-sm text-muted-foreground">
                 {t(j.category)} · {j.customer} · {timeAgo(j.createdAt, t)}
                 {j.payment && ` · ${t("ชำระ {amount}", { amount: baht(j.payment.amount, t) })} (${j.payment.status === "held" ? t("พักไว้") : j.payment.status === "released" ? t("จ่ายช่างแล้ว") : t("คืนเงิน")})`}
+                {j.payment?.receiptNo && (
+                  <>
+                    {" · "}
+                    <Link href={`/jobs/${j.id}/receipts/${j.payment.receiptNo}`} className="font-medium underline underline-offset-2">
+                      {j.payment.receiptNo}
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
             <StatusBadge label={t(st.label)} tone={st.tone} />

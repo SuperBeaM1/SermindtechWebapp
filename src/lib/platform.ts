@@ -146,6 +146,8 @@ export async function payForJob(jobId: string, customerId: string) {
   if (paid.error) throw new Error(`Supabase: ${paid.error.message}`);
   if (paid.data === null) throw new PlatformError("งานนี้ชำระเงินแล้ว หรือสถานะงานเปลี่ยนไปแล้ว");
   await notify(job.assigned_technician_id, "ลูกค้าชำระเงินเข้าระบบแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
+  const receiptNo = (await getPayment(jobId))?.receiptNo;
+  if (receiptNo) await notify(customerId, "ชำระเงินสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
 }
 
 export type WalletSummary = {
@@ -337,13 +339,13 @@ export async function adminListJobs() {
   const rows = check(
     await supabase
       .from("jobs")
-      .select("id, title, category, status, mode, created_at, app_users!jobs_customer_id_fkey(first_name, last_name), payments(amount, status)")
+      .select("id, title, category, status, mode, created_at, app_users!jobs_customer_id_fkey(first_name, last_name), payments(amount, status, receipt_no)")
       .order("created_at", { ascending: false })
       .limit(50),
   );
   return (rows ?? []).map((j) => {
     const c = j.app_users as unknown as { first_name: string; last_name: string } | null;
-    const p = (Array.isArray(j.payments) ? j.payments[0] : j.payments) as { amount: number; status: string } | null | undefined;
+    const p = (Array.isArray(j.payments) ? j.payments[0] : j.payments) as { amount: number; status: string; receipt_no: string | null } | null | undefined;
     return {
       id: j.id,
       title: j.title,
@@ -351,7 +353,7 @@ export async function adminListJobs() {
       status: j.status as "open" | "assigned" | "completed" | "cancelled",
       createdAt: j.created_at,
       customer: c ? `${c.first_name} ${c.last_name}` : "",
-      payment: p ? { amount: p.amount, status: p.status } : null,
+      payment: p ? { amount: p.amount, status: p.status, receiptNo: p.receipt_no } : null,
     };
   });
 }

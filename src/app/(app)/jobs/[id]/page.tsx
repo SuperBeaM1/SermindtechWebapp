@@ -527,6 +527,14 @@ export default async function JobPage({
                 {payment && (
                   <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
                     {t("ชำระแล้ว")} {baht(payment.amount, t)} · {payLabel(payment)}
+                    {payment.receiptNo && (
+                      <>
+                        {" · "}
+                        <Link href={`/jobs/${job.id}/receipts/${payment.receiptNo}`} className="font-medium text-primary underline underline-offset-2">
+                          {t("ดูใบเสร็จ")}
+                        </Link>
+                      </>
+                    )}
                   </p>
                 )}
                 {job.status === "completed" &&
