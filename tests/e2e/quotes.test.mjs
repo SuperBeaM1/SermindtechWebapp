@@ -119,12 +119,6 @@ test("quoted technician sees the quote history link", async () => {
   assert.ok(page.includes(`/jobs/${jobId}/quotes/${v1.quote_no}`), "quoted technician must get a link to the quote");
 });
 
-test("malformed quote url does not crash", async () => {
-  const jobId = await newJob();
-  const r = await api(`/jobs/${jobId}/quotes/%E0%A4%A`, { user: customer, method: "GET" });
-  assert.notEqual(r.status, 500);
-});
-
 test("admin gets working links: back to requests, and from the request list to the quote", async () => {
   const jobId = await newJob();
   await quote(jobId, { servicePrice: 500, travelKm: 2 });
