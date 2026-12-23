@@ -772,6 +772,11 @@ const enApp: Messages = {
   "ดูสถานะและส่งเอกสารยืนยันตัวตน": "Check status and send your ID",
   "ใบสมัครช่างยังไม่ผ่านการพิจารณา": "Your technician application is not approved yet",
   "ดูใบสมัคร": "View application",
+  "ผู้สมัครช่าง": "Applicants",
+  "ไม่มีผู้สมัครรอพิจารณา": "No applications waiting",
+  "ใบสมัครช่างใหม่จะขึ้นที่นี่": "New technician applications appear here",
+  "ดูหมุด": "View pin",
+  "ไม่มี": "None",
 };
 
 export default enApp;

@@ -2,6 +2,7 @@ import "server-only";
 import { supabase } from "./db";
 import { pushLineNotification } from "./line";
 import { PLATFORM_FEE_RATE, type BankCode, type DocType } from "./platform-shared";
+import { ageFrom } from "./technician";
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -112,7 +113,7 @@ export async function submitVerification(userId: string, uploadId: string, docTy
   const res = await supabase.from("verification_requests").insert({ user_id: userId, upload_id: uploadId, doc_type: docType });
   if (res.error?.code === "23505") throw new PlatformError("มีคำขอที่รอตรวจสอบอยู่แล้ว");
   check(res);
-  await tellAdmins("ช่างส่งเอกสารยืนยันตัวตนรอตรวจ", "เปิดแท็บยืนยันตัวตนเพื่อตรวจเอกสาร", "/admin?tab=verify");
+  await tellAdmins("มีใบสมัครช่างใหม่", "เปิดแท็บผู้สมัครช่างเพื่อพิจารณา", "/admin?tab=verify");
 }
 
 /* ---------------- Payments & wallet ---------------- */
@@ -273,13 +274,48 @@ export async function adminPendingVerifications() {
       .limit(50),
   );
   const list = rows ?? [];
-  const paths = list.map((r) => (r.uploads as unknown as { storage_path: string } | null)?.storage_path).filter(Boolean) as string[];
-  const signed = paths.length ? ((await supabase.storage.from("certificates").createSignedUrls(paths, 600)).data ?? []) : [];
+  const userIds = [...new Set(list.map((r) => r.user_id as string))];
+  const [profiles, certs] = userIds.length
+    ? await Promise.all([
+        supabase
+          .from("technician_profiles")
+          .select("user_id, birth_date, education_level, education_status, institution, major, skills, experience_years, service_area, bio, photo_path, base_lat, base_lng")
+          .in("user_id", userIds)
+          .then(check),
+        supabase.from("certificates").select("user_id, name, created_at, uploads(storage_path)").in("user_id", userIds).order("created_at").then(check),
+      ])
+    : [[], []];
+  const profileBy = new Map((profiles ?? []).map((p) => [p.user_id as string, p]));
+  const certPath = (c: { uploads: unknown }) => (c.uploads as { storage_path: string } | null)?.storage_path;
+  const paths = [
+    ...list.map((r) => (r.uploads as unknown as { storage_path: string } | null)?.storage_path),
+    ...(profiles ?? []).map((p) => p.photo_path as string | null),
+    ...(certs ?? []).map(certPath),
+  ].filter(Boolean) as string[];
+  const signed = paths.length ? ((await supabase.storage.from("certificates").createSignedUrls([...new Set(paths)], 600)).data ?? []) : [];
   const urlByPath = new Map(signed.map((s) => [s.path, s.signedUrl]));
+  const url = (p: string | null | undefined) => (p ? (urlByPath.get(p) ?? null) : null);
   return list.map((r) => {
     const up = r.uploads as unknown as { name: string; storage_path: string } | null;
     const u = r.app_users as unknown as { first_name: string; last_name: string; phone: string } | null;
+    const p = profileBy.get(r.user_id as string);
     return {
+      profile: p
+        ? {
+            age: p.birth_date ? ageFrom(p.birth_date as string) : null,
+            educationLevel: p.education_level as string,
+            educationStatus: p.education_status as string,
+            institution: p.institution as string,
+            major: p.major as string,
+            skills: (p.skills as string[]) ?? [],
+            experienceYears: p.experience_years as number,
+            serviceArea: p.service_area as string,
+            bio: (p.bio as string | null) ?? "",
+          }
+        : null,
+      photoUrl: url(p?.photo_path as string | null),
+      pin: p && p.base_lat != null && p.base_lng != null ? { lat: p.base_lat as number, lng: p.base_lng as number } : null,
+      certificates: (certs ?? []).filter((c) => c.user_id === r.user_id).map((c) => ({ name: c.name as string, url: url(certPath(c)) })),
       id: r.id,
       userId: r.user_id,
       docType: r.doc_type as DocType,

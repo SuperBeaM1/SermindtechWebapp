@@ -96,3 +96,18 @@ test("apply shows approved", async () => {
 test("customer cannot open apply", async () => {
   assert.doesNotMatch(await page(await makeUser("customer"), "/apply"), /ยังไม่ส่งใบสมัคร/);
 });
+
+test("admin sees the whole application", async () => {
+  const admin = await makeUser("customer", { phone: process.env.E2E_ADMIN_PHONE, first: "แอดมิน" });
+  const user = await applicant();
+  await db.from("certificates").insert({ user_id: user.id, name: "ใบเซอร์ทดสอบซ่อมคอม" });
+  assert.equal((await apply(user)).status, 200);
+  const bare = await applicant();
+  assert.equal((await apply(bare)).status, 200);
+  const html = await page(admin, "/admin?tab=verify");
+  assert.match(html, /ผู้สมัครช่าง/);
+  assert.match(html, /ใบเซอร์ทดสอบซ่อมคอม/);
+  assert.match(html, /ยะลา/);
+  assert.match(html, /google\.com\/maps\?q=/);
+  assert.match(html, />ไม่มี</);
+});

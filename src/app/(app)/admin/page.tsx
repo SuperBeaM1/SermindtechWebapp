@@ -33,7 +33,7 @@ export async function generateMetadata() {
 
 const TABS = [
   ...(DISPATCH_MODE ? [{ key: "requests", label: "คำขอซ่อม" } as const, { key: "catalog", label: "ราคากลาง" } as const] : []),
-  { key: "verify", label: "ยืนยันตัวตน" },
+  { key: "verify", label: "ผู้สมัครช่าง" },
   { key: "slips", label: "สลิปชำระเงิน" },
   { key: "withdraw", label: "ถอนเงิน" },
   { key: "disputes", label: "ข้อพิพาท" },
@@ -199,26 +199,91 @@ async function Catalog() {
 async function Verifications() {
   const { t } = await getI18n("app");
   const list = await adminPendingVerifications();
-  if (!list.length) return <EmptyState title={t("ไม่มีคำขอรอตรวจ")} text={t("คำขอยืนยันตัวตนใหม่จะขึ้นที่นี่")} />;
+  if (!list.length) return <EmptyState title={t("ไม่มีผู้สมัครรอพิจารณา")} text={t("ใบสมัครช่างใหม่จะขึ้นที่นี่")} />;
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {list.map((v) => (
         <li key={v.id} className={card}>
-          <p className="font-semibold text-foreground">{v.name}</p>
-          <p className="text-sm text-muted-foreground">
-            {fmtPhone(v.phone)} · {t(DOC_TYPES[v.docType])} · {timeAgo(v.createdAt, t)}
-          </p>
+          <div className="flex items-start gap-3">
+            {v.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={v.photoUrl} alt="" className="size-14 shrink-0 rounded-full object-cover ring-1 ring-border" />
+            ) : (
+              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-muted text-xs text-muted-foreground">{t("ไม่มีรูป")}</span>
+            )}
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground">{v.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {fmtPhone(v.phone)} · {timeAgo(v.createdAt, t)}
+              </p>
+            </div>
+          </div>
+          {v.profile && (
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">{t("อายุ")}</dt>
+              <dd>{v.profile.age ?? "-"}</dd>
+              <dt className="text-muted-foreground">{t("การศึกษา")}</dt>
+              <dd>
+                {v.profile.educationLevel} {v.profile.major} · {v.profile.institution} ({t(v.profile.educationStatus)})
+              </dd>
+              <dt className="text-muted-foreground">{t("ทักษะ")}</dt>
+              <dd>{v.profile.skills.map((s) => t(s)).join(", ")}</dd>
+              <dt className="text-muted-foreground">{t("ประสบการณ์")}</dt>
+              <dd>{t("{n} ปี", { n: v.profile.experienceYears })}</dd>
+              <dt className="text-muted-foreground">{t("พื้นที่ให้บริการ")}</dt>
+              <dd>
+                {v.profile.serviceArea}
+                {v.pin && (
+                  <>
+                    {" · "}
+                    <a
+                      href={`https://www.google.com/maps?q=${v.pin.lat},${v.pin.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      {t("ดูหมุด")}
+                    </a>
+                  </>
+                )}
+              </dd>
+              {v.profile.bio && (
+                <>
+                  <dt className="text-muted-foreground">{t("แนะนำตัว")}</dt>
+                  <dd className="whitespace-pre-line">{v.profile.bio}</dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">{t("ใบรับรอง")}</dt>
+              <dd>
+                {v.certificates.length
+                  ? v.certificates.map((c, i) => (
+                      <span key={i}>
+                        {i > 0 && ", "}
+                        {c.url ? (
+                          <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            {c.name}
+                          </a>
+                        ) : (
+                          c.name
+                        )}
+                      </span>
+                    ))
+                  : t("ไม่มี")}
+              </dd>
+            </dl>
+          )}
+          <p className="mt-3 text-sm font-medium text-foreground">{t(DOC_TYPES[v.docType])}</p>
           {v.fileUrl ? (
             <a
               href={v.fileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+              className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
             >
               {t("เปิดไฟล์")}{" "}{v.fileName} <ExternalLink className="size-3.5" aria-hidden />
             </a>
           ) : (
-            <p className="mt-2 text-sm text-destructive">{t("ไม่พบไฟล์")}</p>
+            <p className="mt-1 text-sm text-destructive">{t("ไม่พบไฟล์")}</p>
           )}
           <AdminVerifyActions id={v.id} />
         </li>
