@@ -100,6 +100,11 @@ export class PlatformError extends Error {}
 
 export async function submitVerification(userId: string, uploadId: string, docType: DocType) {
   if (!isId(uploadId)) throw new PlatformError("ไฟล์ไม่ถูกต้อง อัปโหลดใหม่อีกครั้ง");
+  const prof = check(
+    await supabase.from("technician_profiles").select("photo_path, base_lat, base_lng").eq("user_id", userId).maybeSingle(),
+  );
+  if (!prof?.photo_path || prof.base_lat == null || prof.base_lng == null)
+    throw new PlatformError("ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อนส่งใบสมัคร");
   const claimed = check(
     await supabase.from("uploads").update({ owner_id: userId }).eq("id", uploadId).is("owner_id", null).select("id"),
   );

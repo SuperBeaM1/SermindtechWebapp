@@ -755,6 +755,7 @@ const enApp: Messages = {
   "ดูใบเสร็จ": "View receipt",
   "ชำระเงินสำเร็จ": "Payment successful",
   "คืนเงินแล้ว": "Refunded",
+  "ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อนส่งใบสมัคร": "Add a profile photo and pin your location before sending the application",
 };
 
 export default enApp;
