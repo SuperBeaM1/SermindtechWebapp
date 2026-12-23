@@ -755,7 +755,6 @@ const enApp: Messages = {
   "ดูใบเสร็จ": "View receipt",
   "ชำระเงินสำเร็จ": "Payment successful",
   "คืนเงินแล้ว": "Refunded",
-  "ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อนส่งใบสมัคร": "Add a profile photo and pin your location before sending the application",
   "ใบสมัครช่าง": "Technician application",
   "ยังไม่ส่งใบสมัคร": "Not sent yet",
   "รอพิจารณา": "Under review",
@@ -777,6 +776,9 @@ const enApp: Messages = {
   "ใบสมัครช่างใหม่จะขึ้นที่นี่": "New technician applications appear here",
   "ดูหมุด": "View pin",
   "ไม่มี": "None",
+  "ใส่รูปโปรไฟล์ก่อนส่งใบสมัคร": "Add a profile photo before sending the application",
+  "ปักหมุดที่ตั้งก่อนส่งใบสมัคร": "Pin your location before sending the application",
+  "ใบสมัครช่างรอพิจารณาอยู่ ลบไม่ได้ เปลี่ยนเป็นข้อมูลใหม่แทนได้": "Your technician application is under review, so this can't be removed. You can replace it instead.",
 };
 
 export default enApp;

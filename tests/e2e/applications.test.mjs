@@ -37,11 +37,14 @@ test("application needs a photo", async () => {
   const res = await apply(await applicant({ photo: false }));
   assert.equal(res.status, 409);
   assert.match(res.body.error, /รูปโปรไฟล์/);
+  assert.doesNotMatch(res.body.error, /ปักหมุด/);
 });
 
 test("application needs a pin", async () => {
   const res = await apply(await applicant({ pin: false }));
   assert.equal(res.status, 409);
+  assert.match(res.body.error, /ปักหมุด/);
+  assert.doesNotMatch(res.body.error, /รูปโปรไฟล์/);
 });
 
 test("complete applicant can apply", async () => {
@@ -65,6 +68,9 @@ test("join page opens with technician chosen", async () => {
   assert.match(html, /สมัครเป็นช่าง/);
   assert.match(html, /<input[^>]*checked=""[^>]*value="technician"|<input[^>]*value="technician"[^>]*checked=""/);
 });
+
+let adminUser;
+const theAdmin = async () => (adminUser ??= await makeUser("customer", { phone: process.env.E2E_ADMIN_PHONE, first: "แอดมิน" }));
 
 const page = async (user, path) => (await fetch(`${process.env.E2E_BASE}${path}`, { headers: { cookie: cookie(user) } })).text();
 
@@ -98,7 +104,7 @@ test("customer cannot open apply", async () => {
 });
 
 test("admin sees the whole application", async () => {
-  const admin = await makeUser("customer", { phone: process.env.E2E_ADMIN_PHONE, first: "แอดมิน" });
+  const admin = await theAdmin();
   const user = await applicant();
   await db.from("certificates").insert({ user_id: user.id, name: "ใบเซอร์ทดสอบซ่อมคอม" });
   assert.equal((await apply(user)).status, 200);
@@ -110,4 +116,26 @@ test("admin sees the whole application", async () => {
   assert.match(html, /ยะลา/);
   assert.match(html, /google\.com\/maps\?q=/);
   assert.match(html, />ไม่มี</);
+});
+
+test("pending applicant cannot remove photo or pin", async () => {
+  const user = await applicant();
+  assert.equal((await apply(user)).status, 200);
+  assert.equal((await api("/api/profile/photo", { user, method: "DELETE" })).status, 409);
+  assert.equal((await api("/api/profile/location", { user, method: "DELETE" })).status, 409);
+  const prof = (await db.from("technician_profiles").select("photo_path, base_lat").eq("user_id", user.id).single()).data;
+  assert.ok(prof.photo_path);
+  assert.notEqual(prof.base_lat, null);
+});
+
+test("admin card translates education level and links last an hour", async () => {
+  const admin = await theAdmin();
+  const user = await applicant();
+  assert.equal((await apply(user)).status, 200);
+  const res = await fetch(`${process.env.E2E_BASE}/admin?tab=verify`, { headers: { cookie: `${cookie(admin)}; smt_lang=en` } });
+  const html = await res.text();
+  assert.match(html, /<dd>Higher vocational diploma/);
+  const token = html.match(/token=([\w-]+\.([\w-]+)\.[\w-]+)/)[2];
+  const { iat, exp } = JSON.parse(Buffer.from(token, "base64url").toString());
+  assert.ok(exp - iat >= 3600, `link lasts ${exp - iat}s`);
 });

@@ -33,8 +33,18 @@ export async function saveBaseLocation(userId: string, lat: number, lng: number)
   check(await supabase.from("technician_profiles").update({ base_lat: roundPin(lat), base_lng: roundPin(lng) }).eq("user_id", userId));
 }
 
-export async function clearBaseLocation(userId: string) {
+/** Pending applications keep their photo and pin so admins review what was sent. */
+async function applicationPending(userId: string) {
+  const rows = check(await supabase.from("verification_requests").select("id").eq("user_id", userId).eq("status", "pending").limit(1));
+  return (rows ?? []).length > 0;
+}
+export const PENDING_KEEP = "ใบสมัครช่างรอพิจารณาอยู่ ลบไม่ได้ เปลี่ยนเป็นข้อมูลใหม่แทนได้";
+
+/** Returns an error to show, or null when cleared. */
+export async function clearBaseLocation(userId: string): Promise<string | null> {
+  if (await applicationPending(userId)) return PENDING_KEEP;
   check(await supabase.from("technician_profiles").update({ base_lat: null, base_lng: null }).eq("user_id", userId));
+  return null;
 }
 
 /** Returns an error the technician can act on, or null when saved. */
@@ -56,10 +66,13 @@ export async function saveTechPhoto(userId: string, file: File): Promise<string 
   return null;
 }
 
-export async function removeTechPhoto(userId: string) {
+/** Returns an error to show, or null when removed. */
+export async function removeTechPhoto(userId: string): Promise<string | null> {
+  if (await applicationPending(userId)) return PENDING_KEEP;
   const old = check(await supabase.from("technician_profiles").select("photo_path").eq("user_id", userId).maybeSingle());
   check(await supabase.from("technician_profiles").update({ photo_path: null }).eq("user_id", userId));
   if (old?.photo_path) await supabase.storage.from(BUCKET).remove([old.photo_path]);
+  return null;
 }
 
 /** Short-lived link. Only call it for a technician the viewer may see (themselves, admins, or the job's quoted/assigned technician). */

@@ -22,6 +22,7 @@ export async function POST(req: Request) {
 export async function DELETE() {
   const user = await technician();
   if (!user) return NextResponse.json({ error: "เฉพาะบัญชีช่าง" }, { status: 403 });
-  await clearBaseLocation(user.id);
+  const problem = await clearBaseLocation(user.id);
+  if (problem) return NextResponse.json({ error: problem }, { status: 409 });
   return NextResponse.json({ ok: true });
 }

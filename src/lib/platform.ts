@@ -104,8 +104,8 @@ export async function submitVerification(userId: string, uploadId: string, docTy
   const prof = check(
     await supabase.from("technician_profiles").select("photo_path, base_lat, base_lng").eq("user_id", userId).maybeSingle(),
   );
-  if (!prof?.photo_path || prof.base_lat == null || prof.base_lng == null)
-    throw new PlatformError("ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อนส่งใบสมัคร");
+  if (!prof?.photo_path) throw new PlatformError("ใส่รูปโปรไฟล์ก่อนส่งใบสมัคร");
+  if (prof.base_lat == null || prof.base_lng == null) throw new PlatformError("ปักหมุดที่ตั้งก่อนส่งใบสมัคร");
   const claimed = check(
     await supabase.from("uploads").update({ owner_id: userId }).eq("id", uploadId).is("owner_id", null).select("id"),
   );
@@ -292,7 +292,7 @@ export async function adminPendingVerifications() {
     ...(profiles ?? []).map((p) => p.photo_path as string | null),
     ...(certs ?? []).map(certPath),
   ].filter(Boolean) as string[];
-  const signed = paths.length ? ((await supabase.storage.from("certificates").createSignedUrls([...new Set(paths)], 600)).data ?? []) : [];
+  const signed = paths.length ? ((await supabase.storage.from("certificates").createSignedUrls([...new Set(paths)], 3600)).data ?? []) : [];
   const urlByPath = new Map(signed.map((s) => [s.path, s.signedUrl]));
   const url = (p: string | null | undefined) => (p ? (urlByPath.get(p) ?? null) : null);
   return list.map((r) => {

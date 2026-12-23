@@ -224,7 +224,7 @@ async function Verifications() {
               <dd>{v.profile.age ?? "-"}</dd>
               <dt className="text-muted-foreground">{t("การศึกษา")}</dt>
               <dd>
-                {v.profile.educationLevel} {v.profile.major} · {v.profile.institution} ({t(v.profile.educationStatus)})
+                {v.profile.educationLevel && t(v.profile.educationLevel)} {v.profile.major} · {v.profile.institution} ({t(v.profile.educationStatus)})
               </dd>
               <dt className="text-muted-foreground">{t("ทักษะ")}</dt>
               <dd>{v.profile.skills.map((s) => t(s)).join(", ")}</dd>
