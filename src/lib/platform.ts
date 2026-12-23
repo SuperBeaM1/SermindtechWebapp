@@ -309,7 +309,7 @@ export async function reviewVerification(id: string, approve: boolean, note: str
     userId,
     approve ? "ยืนยันตัวตนสำเร็จ" : "ยืนยันตัวตนไม่ผ่าน",
     approve ? "โปรไฟล์ของคุณได้ป้าย ยืนยันตัวตนแล้ว" : note || "กรุณาส่งเอกสารใหม่ที่ชัดเจน",
-    "/verify",
+    "/apply",
   );
   return true;
 }

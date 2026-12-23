@@ -27,7 +27,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
         ]),
     { href: "/technicians/me", label: "พอร์ตโฟลิโอ" },
     { href: "/wallet", label: "กระเป๋าเงิน" },
-    { href: "/verify", label: "ยืนยันตัวตน" },
+    { href: "/apply", label: "ใบสมัครช่าง" },
     { href: "/account", label: "บัญชี" },
   ],
 };

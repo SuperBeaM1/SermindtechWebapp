@@ -756,6 +756,22 @@ const enApp: Messages = {
   "ชำระเงินสำเร็จ": "Payment successful",
   "คืนเงินแล้ว": "Refunded",
   "ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อนส่งใบสมัคร": "Add a profile photo and pin your location before sending the application",
+  "ใบสมัครช่าง": "Technician application",
+  "ยังไม่ส่งใบสมัคร": "Not sent yet",
+  "รอพิจารณา": "Under review",
+  "ผ่านแล้ว": "Approved",
+  "ทำให้ครบ 3 ขั้น แล้วทีมงานจะพิจารณาและแจ้งผลทางการแจ้งเตือน": "Complete the 3 steps. Our team will review and tell you the result in your notifications.",
+  "สถานะใบสมัคร": "Application status",
+  "คุณเป็นช่างของ SermindTech แล้ว แอดมินจะมอบงานให้ตามทักษะและพื้นที่": "You are now a SermindTech technician. The admin will assign jobs that match your skills and area.",
+  "ทีมงานกำลังพิจารณาใบสมัครของคุณ": "Our team is reviewing your application",
+  "ขั้นตอนการสมัคร": "Application steps",
+  "ข้อมูลโปรไฟล์": "Profile details",
+  "รูปโปรไฟล์และที่ตั้ง": "Profile photo and location",
+  "เอกสารยืนยันตัวตน": "ID document",
+  "ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อน": "Add a profile photo and pin your location first",
+  "ดูสถานะและส่งเอกสารยืนยันตัวตน": "Check status and send your ID",
+  "ใบสมัครช่างยังไม่ผ่านการพิจารณา": "Your technician application is not approved yet",
+  "ดูใบสมัคร": "View application",
 };
 
 export default enApp;

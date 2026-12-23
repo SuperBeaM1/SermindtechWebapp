@@ -43,7 +43,7 @@ const menus = {
       : { icon: Radar, art: "t-offer", title: "เรดาร์รับงาน", text: "ดูงานที่ตรงกับทักษะและเสนอราคา", href: "/board" },
     { icon: Wallet, art: "t-paid", title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
     { icon: FolderKanban, art: "vetted", title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
-    { icon: IdCard, art: "t-verify", title: "ยืนยันตัวตน", text: "อัปโหลดบัตรนักศึกษา/วิศวกร", href: "/verify" },
+    { icon: IdCard, art: "t-verify", title: "ใบสมัครช่าง", text: "ดูสถานะและส่งเอกสารยืนยันตัวตน", href: "/apply" },
   ],
 };
 
@@ -209,6 +209,17 @@ export default async function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+        {isTech && !user.verifiedAt && (
+          <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-5">
+            <p className="font-semibold text-violet-950">{t("ใบสมัครช่างยังไม่ผ่านการพิจารณา")}</p>
+            <Link
+              href="/apply"
+              className="btn-brand inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {t("ดูใบสมัคร")} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </section>
+        )}
         {missing.length > 0 && <SetupReminder missing={missing} />}
         <h2 className="text-lg font-semibold text-foreground">{isTech ? t("เริ่มรับงาน") : t("ต้องการช่างแบบไหน?")}</h2>
         <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

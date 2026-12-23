@@ -1,6 +1,6 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { api, cleanup, db, makeUser, PIN } from "./helpers.mjs";
+import { api, cleanup, cookie, db, makeUser, PIN } from "./helpers.mjs";
 
 after(cleanup);
 
@@ -64,4 +64,35 @@ test("join page opens with technician chosen", async () => {
   const html = await (await fetch(`${process.env.E2E_BASE}/join`)).text();
   assert.match(html, /สมัครเป็นช่าง/);
   assert.match(html, /<input[^>]*checked=""[^>]*value="technician"|<input[^>]*value="technician"[^>]*checked=""/);
+});
+
+const page = async (user, path) => (await fetch(`${process.env.E2E_BASE}${path}`, { headers: { cookie: cookie(user) } })).text();
+
+test("apply shows missing photo step", async () => {
+  const html = await page(await applicant({ photo: false }), "/apply");
+  assert.match(html, /ยังไม่ส่งใบสมัคร/);
+  assert.match(html, /ใส่รูปโปรไฟล์และปักหมุดที่ตั้งก่อน/);
+});
+
+test("apply shows pending", async () => {
+  const user = await applicant();
+  assert.equal((await apply(user)).status, 200);
+  assert.match(await page(user, "/apply"), /รอพิจารณา/);
+});
+
+test("apply shows rejection note", async () => {
+  const user = await applicant();
+  assert.equal((await apply(user)).status, 200);
+  await db.from("verification_requests").update({ status: "rejected", note: "รูปไม่ชัดเลย" }).eq("user_id", user.id);
+  const html = await page(user, "/apply");
+  assert.match(html, /ไม่ผ่าน/);
+  assert.match(html, /รูปไม่ชัดเลย/);
+});
+
+test("apply shows approved", async () => {
+  assert.match(await page(await makeUser("technician"), "/apply"), /ผ่านแล้ว/);
+});
+
+test("customer cannot open apply", async () => {
+  assert.doesNotMatch(await page(await makeUser("customer"), "/apply"), /ยังไม่ส่งใบสมัคร/);
 });
