@@ -33,11 +33,11 @@ export function passwordError(pw: string) {
 const STEP_TITLES = ["ข้อมูลพื้นฐาน", "การศึกษา", "ทักษะและใบรับรอง"];
 
 /** Sign-up: details (+ technician profile), then a code sent to the email creates the account. */
-export function AuthFlow() {
+export function AuthFlow({ initialRole = "customer" }: { initialRole?: Role } = {}) {
   const { t, tm } = useT();
   const router = useRouter();
   const [step, setStep] = useState<"form" | "otp">("form");
-  const [role, setRole] = useState<Role>("customer");
+  const [role, setRole] = useState<Role>(initialRole);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -161,7 +161,7 @@ export function AuthFlow() {
         setLoading(false);
         return;
       }
-      router.replace("/dashboard");
+      router.replace(role === "technician" ? "/apply" : "/dashboard");
       router.refresh();
     } catch {
       setOtpError("เชื่อมต่อไม่ได้ กรุณาลองใหม่");

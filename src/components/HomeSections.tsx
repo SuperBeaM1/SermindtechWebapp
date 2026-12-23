@@ -414,7 +414,7 @@ export function TechJoin({ t }: { t: T }) {
         </p>
       </div>
       <Link
-        href="/register"
+        href="/join"
         className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {t("สมัครเป็นช่าง")}

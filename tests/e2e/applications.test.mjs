@@ -59,3 +59,9 @@ test("rejected applicant can apply again", async () => {
   const { data } = await db.from("verification_requests").select("status").eq("user_id", user.id);
   assert.equal(data.length, 2);
 });
+
+test("join page opens with technician chosen", async () => {
+  const html = await (await fetch(`${process.env.E2E_BASE}/join`)).text();
+  assert.match(html, /สมัครเป็นช่าง/);
+  assert.match(html, /<input[^>]*checked=""[^>]*value="technician"|<input[^>]*value="technician"[^>]*checked=""/);
+});
