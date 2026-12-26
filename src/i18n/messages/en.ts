@@ -15,28 +15,16 @@ const en: Messages = {
   "ดูรายละเอียด": "See details",
   "ข้อตกลงการใช้งาน": "Terms of use",
   "นโยบายความเป็นส่วนตัว": "Privacy policy",
-  "เชื่อมคุณกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษา และวิศวกรจบใหม่ที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ ปลอดภัยด้วยระบบพักเงินกลาง และจ่ายเมื่องานเสร็จจริงเท่านั้น":
-    "We connect you with skilled, verified young technicians: vocational students, university students and new engineers. Fast to book, caring service, protected by escrow, and you pay only when the job is really done.",
   "โหมดเรียกด่วน": "Urgent call",
   "เจอช่างใกล้คุณที่สุดแบบเรียลไทม์ พร้อมเข้างานตรงเวลานัด": "Find the nearest technician in real time, on site at the agreed time.",
   "โหมดประกาศงาน": "Post a job",
   "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง": "Post longer projects and choose the right technician from the applicants yourself.",
-  "ระบบพักเงินกลาง": "Escrow payments",
-  "เงินของคุณถูกพักไว้อย่างปลอดภัย โอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จเท่านั้น": "Your money is held safely and released to the technician only after you confirm the job is done.",
-  "ช่างรุ่นใหม่ผ่านการคัดกรอง": "Screened young technicians",
-  "ยืนยันตัวตนด้วยบัตรนักศึกษาหรือบัตรวิศวกร พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง": "Identity checked with a student or engineer card, with real work and reviews to see before you hire.",
   "SermindTech แพลตฟอร์มศูนย์รวมช่าง บริการด้วยใจ ครบจบที่เดียว": "SermindTech, the technician platform: service from the heart, all in one place.",
-  "SermindTech (เซอมายเทค) คือแพลตฟอร์มศูนย์รวมช่างที่เชื่อมผู้ว่าจ้างกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษาสายช่าง และวิศวกรจบใหม่ ให้การเรียกช่างเป็นเรื่องง่าย รวดเร็ว และไว้ใจได้":
-    "SermindTech is a technician platform that connects customers with skilled young technicians: vocational students, university students and new engineers. We make hiring a technician easy, fast and trustworthy.",
   "พันธกิจของเรา": "Our mission",
   "ทำให้ทุกบ้านและทุกธุรกิจเข้าถึงช่างที่ไว้ใจได้ในราคาที่เป็นธรรม ด้วยระบบที่โปร่งใสตั้งแต่เริ่มจนจบงาน":
     "Give every home and business access to trustworthy technicians at fair prices, with a transparent process from start to finish.",
-  "โอกาสสำหรับช่างรุ่นใหม่": "Opportunity for young technicians",
-  "เปิดโอกาสให้ช่างรุ่นใหม่มีรายได้ระหว่างเรียนและหลังจบ สะสมผลงานเป็นพอร์ตโฟลิโอ และเติบโตในสายอาชีพได้อย่างมั่นคง":
-    "Help young technicians earn while studying and after graduating, build a portfolio, and grow a stable career.",
   "สิ่งที่เราให้ความสำคัญ": "What we care about",
   "ปลอดภัยและโปร่งใส": "Safe and transparent",
-  "ระบบพักเงินกลางดูแลเงินของคุณ ช่างได้รับเงินเมื่อคุณยืนยันว่างานเสร็จแล้วเท่านั้น": "Escrow protects your money. The technician is paid only after you confirm the job is done.",
   "คุณภาพที่ตรวจสอบได้": "Quality you can check",
   "ช่างทุกคนยืนยันตัวตน มีโปรไฟล์ ผลงาน และรีวิวจากลูกค้าจริงให้ดูก่อนตัดสินใจ": "Every technician is identity-checked, with a profile, past work and real customer reviews.",
   "บริการด้วยใจ": "Service from the heart",
@@ -48,7 +36,6 @@ const en: Messages = {
   "บอกงานที่ต้องการ": "Describe the job",
   "เรียกช่างด่วน หรือประกาศงานพร้อมรายละเอียดและรูปภาพ": "Call a technician now, or post a job with details and photos.",
   "เลือกช่างที่ใช่": "Choose the right technician",
-  "เปรียบเทียบราคา โปรไฟล์ และรีวิว แล้วชำระเงินเข้าระบบพักเงินกลาง": "Compare prices, profiles and reviews, then pay into escrow.",
   "งานเสร็จ จ่ายเงินให้ช่าง": "Job done, technician paid",
   "ตรวจงานแล้วกดยืนยัน ระบบโอนเงินให้ช่างทันที พร้อมให้คะแนนรีวิว": "Check the work and confirm. The technician is paid right away, and you leave a review.",
   "ติดต่อเรา": "Contact us",
@@ -58,9 +45,7 @@ const en: Messages = {
   "บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย": "Service from the heart, all in one place: from finding a technician and booking to paying safely.",
   "เรียกช่างด่วน": "Urgent technician call",
   "หาช่างใกล้คุณแบบเรียลไทม์": "Find technicians near you in real time",
-  "ปลอดภัยด้วยระบบพักเงินกลาง": "Protected by escrow",
   "จ่ายช่างเมื่องานเสร็จเท่านั้น": "Pay the technician only when the job is done",
-  "ช่างรุ่นใหม่มีรายได้": "Income for young technicians",
   "สะสมผลงานเป็นพอร์ตโฟลิโอ": "Build a portfolio of your work",
 
   // Sign in / sign up / forgot password
@@ -210,7 +195,6 @@ const en: Messages = {
   "รหัสไม่ถูกต้อง เหลืออีก {n} ครั้ง": "Wrong code. {n} attempts left.",
   "มีคำขอจากเครือข่ายนี้มากเกินไป กรุณาลองใหม่ในอีก {n} นาที": "Too many requests from this network. Try again in {n} minutes.",
   "ระบบส่งอีเมลยังไม่พร้อม ยังกู้รหัสผ่านเองไม่ได้ กรุณาติดต่อผู้ดูแลระบบ": "Email is not available yet, so passwords can't be reset here. Please contact support.",
-  "ระบบส่งอีเมลยังไม่พร้อม ยังสมัครสมาชิกไม่ได้ในตอนนี้ กรุณาลองใหม่ภายหลัง": "Email is not available yet, so sign-up is closed for now. Please try again later.",
   "ส่งอีเมลไม่สำเร็จ กรุณาตรวจสอบอีเมลแล้วลองใหม่ หรือติดต่อผู้ดูแลระบบ": "We couldn't send the email. Check the address and try again, or contact support.",
   "คำขอไม่ถูกต้อง": "Invalid request",
   "บัญชีนี้ปิดแล้ว ข้อมูลจะถูกลบภายใน 90 วันหลังปิดบัญชี หลังจากนั้นสมัครใหม่ด้วยเบอร์นี้ได้":
@@ -233,113 +217,52 @@ const en: Messages = {
   "เริ่มใช้งานอย่างไร": "How to get started",
   "เลือกบทบาทของคุณ เพื่อดูขั้นตอนตั้งแต่สมัครจนจบงาน": "Choose your role to see the steps from sign-up to a finished job.",
   "เลือกบทบาท": "Choose your role",
-  "สำหรับผู้ว่าจ้าง": "For customers",
   "สำหรับช่าง": "For technicians",
   "สมัครและลงงาน": "Sign up and post a job",
   "สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วลงงานแบบเรียกด่วนหรือประกาศงาน พร้อมรายละเอียดและรูปภาพ":
     "Sign up free with your mobile number and email, then post an urgent call or a job with details and photos.",
   "ช่างส่งราคามาให้ ดูโปรไฟล์ ผลงาน และรีวิว แล้วเลือกคนที่ถูกใจ": "Technicians send you prices. Check their profiles, past work and reviews, then pick the one you like.",
-  "ชำระเงินเข้าระบบพักเงินกลาง": "Pay into escrow",
-  "จ่ายตามราคาที่ตกลง เงินจะถูกพักไว้ ช่างยังไม่ได้รับเงินจนกว่างานจะเสร็จ": "Pay the agreed price. The money is held, and the technician isn't paid until the job is done.",
   "ตรวจงานและกดยืนยัน": "Check the work and confirm",
   "เมื่องานเรียบร้อย กดยืนยันเพื่อโอนเงินให้ช่าง แล้วให้คะแนนรีวิว": "When the job is done, confirm it so the technician is paid, then leave a review.",
   "สมัครและยืนยันตัวตน": "Sign up and verify your identity",
-  "กรอกประวัติ ทักษะ และใบรับรอง แล้วส่งบัตรนักศึกษา บัตรประชาชน หรือใบอนุญาตวิชาชีพให้ทีมงานตรวจสอบ":
-    "Fill in your background, skills and certificates, then send your student card, national ID or professional licence for the team to check.",
   "ดูงานและเสนอราคา": "Browse jobs and send an offer",
   "ดูงานใกล้คุณที่ตรงกับทักษะ แล้วเสนอราคาพร้อมข้อความแนะนำตัว": "See jobs near you that match your skills, and send a price with a short introduction.",
   "ทำงานเมื่อได้รับเลือก": "Work once you're chosen",
   "เมื่อลูกค้าเลือกคุณและชำระเงินเข้าระบบ เริ่มงานได้อย่างสบายใจ และคุยรายละเอียดกับลูกค้าผ่านแชทในหน้างาน":
     "When a customer picks you and pays into escrow, you can start with peace of mind and chat with them about the details on the job page.",
   "รับเงินเข้ากระเป๋า": "Get paid into your wallet",
-  "ลูกค้ายืนยันงานเสร็จ เงินเข้ากระเป๋าหลังหักค่าบริการ {n}% แล้วถอนเข้าบัญชีธนาคารของคุณได้":
-    "The customer confirms the job is done and the money goes into your wallet after the {n}% service fee. Then withdraw it to your bank account.",
   "รองรับงานช่างหลากหลายประเภท": "Many types of technician work",
   "ลงงานได้ใน {n} หมวดหลัก ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ": "Post jobs in {n} main categories, from small home repairs to large projects.",
-  "ระบบพักเงินกลางทำงานอย่างไร": "How escrow works",
-  "เงินจะไม่ถึงมือช่างทันที ลูกค้าจึงมั่นใจว่างานเสร็จก่อนจ่ายจริง และช่างมั่นใจว่ามีเงินรอจ่ายแล้ว":
-    "The money doesn't reach the technician right away, so customers know the job is done before the final payment, and technicians know the money is waiting.",
   "ช่วงทดลองให้บริการ (beta): ตอนนี้ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง": "Beta: the payment system is currently a simulation and no real money is charged.",
   "ลูกค้าชำระเงิน": "Customer pays",
-  "จ่ายตามราคาที่ตกลงกับช่างเข้าระบบของ SermindTech": "Pay the price agreed with the technician into SermindTech's system.",
-  "แพลตฟอร์มพักเงินไว้": "We hold the money",
-  "เงินถูกพักไว้อย่างปลอดภัย ช่างยังไม่ได้รับเงินจนกว่างานจะเสร็จ": "The money is held safely. The technician isn't paid until the job is done.",
-  "ช่างทำงาน ลูกค้าตรวจงาน": "Technician works, customer checks",
-  "เมื่องานเรียบร้อย ลูกค้ากดยืนยันว่างานเสร็จแล้ว": "When the work is done properly, the customer confirms it.",
   "โอนเงินให้ช่าง": "Technician is paid",
-  "เงินเข้ากระเป๋าของช่างหลังหักค่าบริการแพลตฟอร์ม {n}%": "The money goes into the technician's wallet after the {n}% platform service fee.",
-  "ถ้ามีปัญหาระหว่างทาง": "If something goes wrong",
-  "ก่อนชำระเงิน ลูกค้ายกเลิกงานได้ ทั้งก่อนเลือกช่างและหลังเลือกช่างแล้ว": "Before paying, customers can cancel a job, both before and after choosing a technician.",
-  "หลังชำระเงิน ลูกค้าหรือช่างแจ้งปัญหาได้ในหน้างาน แอดมินจะพิจารณาจากรายละเอียด ข้อความในแชท และหลักฐาน แล้วตัดสินคืนเงินให้ลูกค้าหรือจ่ายเงินให้ช่าง":
-    "After paying, the customer or technician can report a problem on the job page. An admin reviews the details, chat messages and evidence, then decides to refund the customer or pay the technician.",
   "คำถามที่พบบ่อย": "Frequently asked questions",
-  "ค่าบริการของแพลตฟอร์มเท่าไหร่?": "How much is the platform fee?",
-  "สมัครและลงงานฟรี แพลตฟอร์มหักค่าบริการ {n}% จากราคางานก่อนโอนให้ช่าง ลูกค้าจ่ายตามราคาที่ตกลงกับช่าง":
-    "Signing up and posting jobs is free. The platform keeps a {n}% service fee from the job price before paying the technician. Customers pay the price agreed with the technician.",
   "ตอนนี้ชำระเงินจริงได้แล้วหรือยัง?": "Can I pay with real money yet?",
   "ยังไม่ได้ ตอนนี้เป็นช่วงทดลองให้บริการ (beta) ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง และเราจะแจ้งล่วงหน้าก่อนเปิดใช้ระบบชำระเงินจริง":
     "Not yet. We are in a beta period and the payment system is a simulation, so no real money is charged. We will announce it in advance before real payments open.",
   "ช่างยืนยันตัวตนอย่างไร?": "How are technicians verified?",
-  "ช่างส่งบัตรนักศึกษา บัตรประชาชน หรือใบอนุญาตวิชาชีพ/บัตรวิศวกร ทีมงานตรวจสอบเอกสารตามที่ได้รับก่อนติดป้ายยืนยัน ป้ายนี้ไม่ใช่การรับประกันคุณภาพงาน จึงควรดูโปรไฟล์ ผลงาน และรีวิวประกอบด้วย":
-    "Technicians send a student card, national ID or professional licence / engineer card. The team checks the documents as received before adding the verified badge. The badge is not a guarantee of work quality, so also look at the profile, past work and reviews.",
   "ถ้างานไม่เรียบร้อยต้องทำอย่างไร?": "What if the work isn't right?",
   "คุยกับช่างผ่านแชทในหน้างานก่อน หากตกลงกันไม่ได้ ให้แจ้งปัญหาในหน้างาน แอดมินจะพิจารณาแล้วตัดสินคืนเงินให้ลูกค้าหรือจ่ายเงินให้ช่าง":
     "Talk to the technician in the job chat first. If you can't agree, report the problem on the job page. An admin reviews it and decides to refund you or pay the technician.",
   "ใครสมัครเป็นช่างได้บ้าง?": "Who can sign up as a technician?",
-  "นักเรียน นักศึกษาสายช่าง และวิศวกรจบใหม่ที่อายุ 18 ปีขึ้นไป กรอกประวัติและทักษะ แล้วส่งเอกสารยืนยันตัวตนให้ทีมงานตรวจสอบ":
-    "Students, university students in technical fields and new engineers aged 18 or over. Fill in your background and skills, then send an ID document for the team to check.",
   "ช่างถอนเงินได้อย่างไร?": "How do technicians withdraw money?",
   "ตั้งบัญชีธนาคารในชื่อของช่างเองที่หน้ากระเป๋าเงิน แล้วส่งคำขอถอนขั้นต่ำ 100 บาท ทีมงานจะตรวจสอบและโอนเข้าบัญชีที่ตั้งไว้":
     "Set up a bank account in your own name on the wallet page, then request a withdrawal of at least 100 baht. The team checks it and transfers the money to your account.",
   "พร้อมเริ่มแล้วหรือยัง?": "Ready to get started?",
-  "สมัครฟรีด้วยเบอร์มือถือและอีเมล ไม่ว่าคุณจะมองหาช่างหรือต้องการหารายได้จากงานช่าง":
-    "Sign up free with your mobile number and email, whether you're looking for a technician or want to earn from technician work.",
   "สมัครและลงงานฟรี": "Free to join and post jobs",
   "ทีมงานตรวจเอกสารช่าง": "Our team checks technician documents",
-  "เงินพักไว้จนคุณยืนยันงาน": "Money held until you confirm the job",
-  "แชทและส่งรูปในหน้างาน": "Chat and send photos in the job",
-  "เชื่อม LINE รับแจ้งเตือนได้ทันที":
-    "Link LINE to get alerts instantly",
-  "รับแจ้งงานใหม่ ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน":
-    "Get new jobs, offers, messages and payment updates on LINE, no need to keep the site open. Set it up once in 4 steps.",
-  "เข้าสู่ระบบแล้วเปิดหน้าบัญชี":
-    "Sign in and open Account",
-  "เปิดเมนู “บัญชี” หาหัวข้อ “แจ้งเตือนทาง LINE” แล้วกดปุ่ม “เชื่อม LINE”":
-    "Open the “Account” menu, find “LINE notifications” and tap “Link LINE”.",
-  "เปิดแชท LINE ของ SermindTech":
-    "Open the SermindTech LINE chat",
-  "กด “เปิด LINE เพื่อส่งรหัส” หรือเพิ่มเพื่อน {oa} ในแอป LINE เอง":
-    "Tap “Open LINE to send the code”, or add {oa} as a friend in the LINE app yourself.",
-  "ส่งรหัสเชื่อมต่อ":
-    "Send the link code",
-  "ระบบพิมพ์ข้อความ LINK ตามด้วยรหัสให้แล้ว แค่กดส่ง รหัสใช้ได้ 10 นาที":
-    "The message “LINK” plus your code is typed for you, just tap send. The code works for 10 minutes.",
-  "กลับมาตรวจสถานะ":
-    "Come back and check",
-  "กลับมาที่เว็บ กด “ส่งแล้ว ตรวจสถานะ” เมื่อเห็น “เชื่อมแล้ว” ก็พร้อมรับแจ้งเตือน":
-    "Return to the site and tap “Sent, check status”. When it shows “Linked”, you are ready to get alerts.",
-  "เพิ่มเพื่อน LINE {oa}":
-    "Add LINE friend {oa}",
-  "ไปหน้าบัญชี":
-    "Go to Account",
-  "ยกเลิกการเชื่อมได้ทุกเมื่อที่หน้าบัญชี":
-    "You can unlink any time on the Account page.",
   "ระบบแจ้งเตือนทาง LINE จะเปิดให้ใช้เร็วๆ นี้":
     "LINE notifications will be available soon",
   // Admin dispatch (2026-12-12)
   "ตอนนี้เปิดรับงานซ่อมคอมพิวเตอร์ / IT และงานเขียนเว็บ / แอป หมวดอื่นจะเปิดเพิ่มเร็วๆ นี้": "We currently take computer / IT repairs and web / app work. More categories open soon",
-  "นักเรียน นักศึกษาสายช่าง และบัณฑิตจบใหม่ อายุ 18 ปีขึ้นไป ยืนยันตัวตนแล้วรับงานจากแอดมิน รับเงินเข้ากระเป๋าหลังลูกค้ายืนยันงาน": "Vocational students, university students and new graduates aged 18+ verify their identity, take jobs from the admin, and get paid to their wallet once the customer confirms",
   "ปรึกษาอาการก่อนซ่อม": "Talk about the problem before repair",
   "ปรึกษาอาการฟรี": "Free consultation",
   "รับงานจากแอดมิน": "Get jobs from the admin",
-  "รับแจ้งราคาจากแอดมิน ข้อความ และการชำระเงินผ่าน LINE ไม่ต้องเปิดเว็บคอยดู ตั้งค่าครั้งเดียวใน 4 ขั้นตอน": "Get admin quotes, messages and payment updates on LINE without keeping the site open. Set it up once in 4 steps",
   "ราคาคิดอย่างไร มีค่าเดินทางไหม?": "How is the price set? Is there a travel fee?",
-  "ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างรุ่นใหม่ที่ผ่านการคัดกรองให้ พร้อมแจ้งราคาก่อนคุณจ่าย": "An online repair service center. Tell us the problem; our admin assigns a screened young technician and tells you the price before you pay",
   "สมัครฟรีด้วยเบอร์มือถือและอีเมล แล้วเล่าอาการพร้อมรูปถ่าย เลือกได้ว่าจะแชทในเว็บหรือให้แอดมินโทรกลับ": "Sign up free with your mobile and email, then describe the problem with photos. Chat on the site or have the admin call you back",
   "สมัครเป็นช่าง": "Join as a technician",
   "สมัครเป็นช่างกับเรา": "Work with us as a technician",
   "สมัครและแจ้งอาการ": "Sign up and describe the problem",
-  "หลังยืนยันราคา ระบบจะแสดง QR พร้อมเพย์ตามยอดรวม โอนเงินแล้วแนบสลิปในหน้างาน แอดมินตรวจสลิปแล้วพักเงินไว้ให้ ช่างเริ่มงานได้ทันทีที่ได้รับแจ้ง": "After you confirm the price, a PromptPay QR for the total appears. Transfer, attach the slip on the job page; the admin checks it and holds the money in escrow, and the technician starts as soon as they are notified",
   "เล่าอาการให้แอดมินฟังทางแชทหรือโทร ก่อนตัดสินใจซ่อม": "Talk the problem through with the admin by chat or phone before deciding to repair",
   "แจ้งซ่อม / ปรึกษาอาการ": "Request repair / ask about a problem",
   "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 6 กม. แรก": "You see the price and the technician's photo before paying. First 6 km of travel free",
@@ -349,6 +272,47 @@ const en: Messages = {
   "แอดมินจัดช่างให้": "The admin assigns a technician",
   "แอดมินโทรหาคุณก่อนมอบงานที่ตรงกับทักษะ ตั้งตำแหน่งและรูปโปรไฟล์ไว้ เพื่อให้แอดมินจัดงานใกล้คุณได้": "The admin calls you before assigning a job that fits your skills. Set your location and profile photo so the admin can give you nearby work",
   "งานที่เปิดให้บริการตอนนี้": "Services open now",
+  "ผู้ใช้บริการ": "Customer",
+  "ช่างผ่านการคัดกรอง": "Screened technicians",
+  "แจ้งราคาก่อนจ่ายทุกครั้ง ช่างได้รับเงินเมื่อคุณยืนยันว่างานเสร็จแล้วเท่านั้น": "You always see the price before you pay. The technician is paid only after you confirm the job is done.",
+  "เปรียบเทียบราคา โปรไฟล์ และรีวิว แล้วชำระเงินตามราคาที่ตกลง": "Compare prices, profiles and reviews, then pay the agreed price.",
+  "SermindTech (เซอมายเทค) คือศูนย์รวมช่างที่เชื่อมผู้ใช้บริการกับช่างคุณภาพที่ผ่านการคัดกรอง ให้การเรียกช่างเป็นเรื่องง่าย รวดเร็ว และไว้ใจได้": "SermindTech is a technician hub that connects customers with screened, quality technicians, making it easy, fast and safe to call a technician.",
+  "โอกาสสำหรับช่าง": "Opportunities for technicians",
+  "เปิดโอกาสให้ช่างมีรายได้เพิ่ม สะสมผลงานเป็นพอร์ตโฟลิโอ และเติบโตในสายอาชีพได้อย่างมั่นคง": "We help technicians earn extra income, build a portfolio and grow steadily in their careers.",
+  "ลงทะเบียนฟรี": "Register free",
+  "ระบบส่งอีเมลยังไม่พร้อม ยังลงทะเบียนไม่ได้ในตอนนี้ กรุณาลองใหม่ภายหลัง": "Email sending isn't ready yet, so registration is unavailable right now. Please try again later.",
+  "บริการด้วยใจ ครบจบที่เดียว เรียกช่างที่ผ่านการยืนยันตัวตน ปรึกษาอาการฟรี แจ้งราคาก่อนจ่าย": "Service from the heart, all in one place. Call identity-verified technicians, get a free consultation and see the price before you pay.",
+  "สำหรับผู้ใช้บริการ": "For customers",
+  "ทีมงานตรวจบัตรประชาชนและเอกสารของช่างทุกคน พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง": "Our team checks every technician's ID card and documents, with real work and reviews to see before you hire.",
+  "ฟรีค่าเดินทาง 6 กม. แรก": "Free travel for the first 6 km",
+  "ดูรูปและรีวิวช่างก่อนตัดสินใจ": "See technician photos and reviews before you decide",
+  "ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 6 กม. แรก": "An online technician service centre. Tell us the problem, and our admin assigns a screened technician, tells you the price before you pay, with free travel for the first 6 km.",
+  "เชื่อมคุณกับช่างคุณภาพที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ และจ่ายเมื่องานเสร็จจริงเท่านั้น": "We connect you with identity-verified, quality technicians: quick to call, caring service, and you pay only when the job is really done.",
+  "ลงทะเบียน": "Register",
+  "แจ้งราคาก่อนจ่ายทุกครั้ง": "Price shown before every payment",
+  "ช่างมีรายได้เพิ่ม": "Extra income for technicians",
+  "ลงทะเบียนและแจ้งอาการ": "Register and describe the problem",
+  "ลงทะเบียนฟรีด้วยเบอร์มือถือและอีเมล แล้วเล่าอาการพร้อมรูปถ่าย เลือกได้ว่าจะแชทในเว็บหรือให้แอดมินโทรกลับ": "Register free with your mobile number and email, then describe the problem with photos. Choose to chat on the site or have the admin call you back.",
+  "ชำระเงินตามราคาที่ตกลง": "Pay the agreed price",
+  "จ่ายผ่าน QR พร้อมเพย์ ช่างได้รับเงินหลังคุณยืนยันว่างานเสร็จ": "Pay by PromptPay QR. The technician is paid after you confirm the job is done.",
+  "กรอกประวัติ ทักษะ และใบรับรอง แล้วส่งบัตรประชาชน วุฒิการศึกษา หรือใบอนุญาตวิชาชีพให้ทีมงานตรวจสอบ": "Fill in your background, skills and certificates, then send your ID card, education certificate or professional licence for the team to check.",
+  "ลูกค้ายืนยันงานเสร็จ ส่วนแบ่งของคุณเข้ากระเป๋า แล้วถอนเข้าบัญชีธนาคารของคุณได้": "When the customer confirms the job is done, your share goes into your wallet and you can withdraw it to your bank account.",
+  "ผู้มีทักษะงานช่าง อายุ 18 ปีขึ้นไป ยืนยันตัวตนแล้วรับงานจากแอดมิน รับเงินเข้ากระเป๋าหลังลูกค้ายืนยันงาน": "Skilled technicians aged 18 or over verify their identity, take jobs from the admin and get paid into their wallet after the customer confirms the job.",
+  "หลังยืนยันราคา ระบบจะแสดง QR พร้อมเพย์ตามยอดรวม โอนเงินแล้วแนบสลิปในหน้างาน แอดมินตรวจสลิปแล้วแจ้งให้ช่างเริ่มงาน": "After you confirm the price, a PromptPay QR for the total appears. Transfer and attach the slip on the job page; the admin checks it and tells the technician to start.",
+  "ช่างส่งบัตรประชาชน วุฒิการศึกษา หรือใบอนุญาตวิชาชีพ ทีมงานตรวจสอบเอกสารตามที่ได้รับก่อนติดป้ายยืนยัน ป้ายนี้ไม่ใช่การรับประกันคุณภาพงาน จึงควรดูโปรไฟล์ ผลงาน และรีวิวประกอบด้วย": "Technicians send an ID card, education certificate or professional licence, and the team checks the documents received before adding the verified badge. The badge is not a guarantee of work quality, so also check the profile, past work and reviews.",
+  "ผู้มีทักษะงานช่างที่อายุ 18 ปีขึ้นไป กรอกประวัติและทักษะ แล้วส่งเอกสารยืนยันตัวตนให้ทีมงานตรวจสอบ": "Skilled technicians aged 18 or over fill in their background and skills, then send identity documents for the team to check.",
+  "ปรึกษาอาการฟรี แอดมินแจ้งราคาให้คุณดูก่อนจ่ายทุกครั้ง": "Free consultation. The admin always shows you the price before you pay.",
+  "จ่ายเมื่องานเสร็จ": "Pay when the job is done",
+  "ส่งบัตรประชาชน วุฒิการศึกษา หรือใบอนุญาตวิชาชีพ ทีมงานตรวจสอบเอกสารตามที่ได้รับ": "Send your ID card, education certificate or professional licence; the team checks the documents received.",
+  "แอดมินจัดงานที่ตรงกับทักษะและใกล้คุณ": "The admin assigns jobs that match your skills, near you",
+  "เงินเข้าหลังลูกค้ายืนยันว่างานเสร็จ": "Paid after the customer confirms the job is done",
+  "สะสมรีวิวและผลงาน": "Build reviews and a portfolio",
+  "ทุกงานที่เสร็จช่วยให้ได้งานต่อ": "Every finished job helps you get the next one",
+  "เข้าสู่ระบบเพื่อดูงานที่ได้รับ คุยกับลูกค้า และติดตามรายได้ของคุณ": "Sign in to see your assigned jobs, chat with customers and track your earnings.",
+  "เข้าสู่ระบบสำหรับช่าง": "Technician sign-in",
+  "เป็นผู้ใช้บริการ?": "Are you a customer?",
+  "เป็นช่าง?": "Are you a technician?",
+  "เข้าสู่ระบบสำหรับผู้ใช้บริการ": "Customer sign-in",
 };
 
 export default en;

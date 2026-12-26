@@ -267,7 +267,7 @@ export function AuthFlow({ initialRole = "customer" }: { initialRole?: Role } = 
         <UserPlus className="size-6" />
       </span>
       <h1 id="auth-title" className="mt-5 text-2xl font-bold text-foreground sm:text-3xl">
-        {t("สมัครสมาชิก")}
+        {t("ลงทะเบียน")}
       </h1>
       <p className="mt-2 text-muted-foreground">{t("กรอกข้อมูล แล้วยืนยันอีเมลด้วยรหัส 6 หลักที่เราส่งให้")}</p>
 
@@ -321,7 +321,7 @@ export function AuthFlow({ initialRole = "customer" }: { initialRole?: Role } = 
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
-                  { value: "customer", label: "ผู้ว่าจ้าง", sub: "หาช่าง / จ้างงาน", icon: Home },
+                  { value: "customer", label: "ผู้ใช้บริการ", sub: "หาช่าง / จ้างงาน", icon: Home },
                   { value: "technician", label: "ช่าง", sub: "รับงาน / หารายได้", icon: Hammer },
                 ] as const
               ).map(({ value, label, sub, icon: Icon }) => (

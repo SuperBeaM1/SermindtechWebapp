@@ -17,7 +17,7 @@ export async function generateMetadata() {
 }
 
 const values = [
-  { icon: ShieldCheck, title: "ปลอดภัยและโปร่งใส", text: "ระบบพักเงินกลางดูแลเงินของคุณ ช่างได้รับเงินเมื่อคุณยืนยันว่างานเสร็จแล้วเท่านั้น" },
+  { icon: ShieldCheck, title: "ปลอดภัยและโปร่งใส", text: "แจ้งราคาก่อนจ่ายทุกครั้ง ช่างได้รับเงินเมื่อคุณยืนยันว่างานเสร็จแล้วเท่านั้น" },
   { icon: BadgeCheck, title: "คุณภาพที่ตรวจสอบได้", text: "ช่างทุกคนยืนยันตัวตน มีโปรไฟล์ ผลงาน และรีวิวจากลูกค้าจริงให้ดูก่อนตัดสินใจ" },
   { icon: HeartHandshake, title: "บริการด้วยใจ", text: "เราใส่ใจทุกงาน ตั้งแต่ซ่อมเล็กในบ้านจนถึงงานโครงการ เพื่อให้ทั้งลูกค้าและช่างได้รับประสบการณ์ที่ดี" },
   { icon: Globe2, title: "เปิดกว้างสำหรับทุกคน", text: "ใช้งานได้ทั้งภาษาไทย อังกฤษ ลาว และพม่า เพื่อให้ทุกคนเข้าถึงงานและบริการได้ง่ายขึ้น" },
@@ -25,7 +25,7 @@ const values = [
 
 const steps = [
   { title: "บอกงานที่ต้องการ", text: "เรียกช่างด่วน หรือประกาศงานพร้อมรายละเอียดและรูปภาพ" },
-  { title: "เลือกช่างที่ใช่", text: "เปรียบเทียบราคา โปรไฟล์ และรีวิว แล้วชำระเงินเข้าระบบพักเงินกลาง" },
+  { title: "เลือกช่างที่ใช่", text: "เปรียบเทียบราคา โปรไฟล์ และรีวิว แล้วชำระเงินตามราคาที่ตกลง" },
   { title: "งานเสร็จ จ่ายเงินให้ช่าง", text: "ตรวจงานแล้วกดยืนยัน ระบบโอนเงินให้ช่างทันที พร้อมให้คะแนนรีวิว" },
 ];
 
@@ -42,7 +42,7 @@ export default async function AboutPage() {
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {t(
-            "SermindTech (เซอมายเทค) คือแพลตฟอร์มศูนย์รวมช่างที่เชื่อมผู้ว่าจ้างกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษาสายช่าง และวิศวกรจบใหม่ ให้การเรียกช่างเป็นเรื่องง่าย รวดเร็ว และไว้ใจได้",
+            "SermindTech (เซอมายเทค) คือศูนย์รวมช่างที่เชื่อมผู้ใช้บริการกับช่างคุณภาพที่ผ่านการคัดกรอง ให้การเรียกช่างเป็นเรื่องง่าย รวดเร็ว และไว้ใจได้",
           )}
         </p>
 
@@ -56,9 +56,9 @@ export default async function AboutPage() {
             </p>
           </div>
           <div>
-            <h2 className="text-xl font-bold">{t("โอกาสสำหรับช่างรุ่นใหม่")}</h2>
+            <h2 className="text-xl font-bold">{t("โอกาสสำหรับช่าง")}</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              {t("เปิดโอกาสให้ช่างรุ่นใหม่มีรายได้ระหว่างเรียนและหลังจบ สะสมผลงานเป็นพอร์ตโฟลิโอ และเติบโตในสายอาชีพได้อย่างมั่นคง")}
+              {t("เปิดโอกาสให้ช่างมีรายได้เพิ่ม สะสมผลงานเป็นพอร์ตโฟลิโอ และเติบโตในสายอาชีพได้อย่างมั่นคง")}
             </p>
           </div>
         </section>
@@ -115,7 +115,7 @@ export default async function AboutPage() {
               href="/register"
               className="btn-brand inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              {t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
+              {t("ลงทะเบียนฟรี")} <ArrowRight className="size-5" aria-hidden />
             </Link>
           </div>
         </section>

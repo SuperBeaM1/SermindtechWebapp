@@ -63,9 +63,7 @@ const enLegal: Messages = {
   "การเปลี่ยนแปลงนโยบาย": "Changes to this policy",
   "หากมีการเปลี่ยนแปลงสาระสำคัญ เราจะแจ้งในเว็บไซต์ก่อนมีผลบังคับใช้ อ่าน": "If there is a material change, we will announce it on the website before it takes effect. Read",
   "ประกอบด้วย": "together",
-  "ข้อตกลงนี้ใช้กับการใช้งานเว็บไซต์และบริการ SermindTech (“แพลตฟอร์ม”) เมื่อคุณสมัครสมาชิกหรือใช้งาน ถือว่าคุณได้อ่าน เข้าใจ และยอมรับข้อตกลงนี้และ": "These terms apply to your use of the SermindTech website and services (“the platform”). By signing up or using the platform, you confirm that you have read, understood and accepted these terms and",
   "บริการของแพลตฟอร์ม": "Platform services",
-  "แพลตฟอร์มเป็นตัวกลางให้ผู้ว่าจ้าง (“ลูกค้า”) ประกาศงาน และให้นักเรียน นักศึกษา หรือผู้จบใหม่สายช่าง (“ช่าง”) เสนอราคารับงาน สัญญาจ้างทำงานเกิดขึ้นระหว่างลูกค้ากับช่างโดยตรง แพลตฟอร์มไม่ใช่นายจ้าง ผู้รับเหมา หรือคู่สัญญาในงานนั้น": "The platform is an intermediary that lets customers post jobs and lets students, technical-field university students and new graduates (“technicians”) offer prices for jobs. The work contract is made directly between the customer and the technician. The platform is not an employer, contractor or party to the work.",
   "บัญชีผู้ใช้": "User accounts",
   "ใช้เบอร์มือถือของคุณเองสมัครได้ 1 บัญชีต่อ 1 เบอร์ และต้องกรอกข้อมูลตามจริง": "Sign up with your own mobile number, one account per number, and give true information.",
   "ช่างต้องมีอายุอย่างน้อย 18 ปี ผู้ใช้ที่อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนใช้งาน": "Technicians must be at least 18 years old. Users under 20 need a parent's or guardian's consent before use.",
@@ -113,6 +111,8 @@ const enLegal: Messages = {
   "ติดต่อ": "Contact",
   "เอกสารทางกฎหมาย": "Legal documents",
   "ผู้ว่าจ้างชำระเงินด้วยการโอนผ่านพร้อมเพย์หรือบัญชีธนาคารของแพลตฟอร์มและแนบสลิป เมื่อแพลตฟอร์มตรวจสอบสลิปแล้วเงินจะถูกพักไว้ การคืนเงินให้ผู้ว่าจ้างตามคำตัดสินข้อพิพาทดำเนินการโดยทีมงานด้วยการโอนกลับ": "Customers pay by transfer via PromptPay or the platform's bank account and attach the slip. Once the platform verifies the slip, the money is held. Refunds to customers under a dispute ruling are made by the team transferring the money back",
+  "ข้อตกลงนี้ใช้กับการใช้งานเว็บไซต์และบริการ SermindTech (“แพลตฟอร์ม”) เมื่อคุณลงทะเบียนหรือใช้งาน ถือว่าคุณได้อ่าน เข้าใจ และยอมรับข้อตกลงนี้และ": "These terms apply to the SermindTech website and services (the “Platform”). By registering or using it, you confirm that you have read, understood and accepted these terms and the",
+  "แพลตฟอร์มเป็นตัวกลางให้ผู้ใช้บริการ (“ลูกค้า”) แจ้งงาน และให้ผู้ให้บริการงานช่าง (“ช่าง”) รับงาน สัญญาจ้างทำงานเกิดขึ้นระหว่างลูกค้ากับช่างโดยตรง แพลตฟอร์มไม่ใช่นายจ้าง ผู้รับเหมา หรือคู่สัญญาในงานนั้น": "The Platform is an intermediary where customers (“Customers”) request jobs and technical service providers (“Technicians”) take them. The work contract is made directly between the Customer and the Technician. The Platform is not an employer, contractor or party to that job.",
 };
 
 export default enLegal;

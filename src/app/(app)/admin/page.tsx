@@ -476,7 +476,7 @@ async function Users({ q, meId }: { q: string; meId: string }) {
                     <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-primary">{t("แอดมิน")}</span>
                   ) : (
                     <span className="text-sm font-normal text-muted-foreground">
-                      · {u.role === "technician" ? t("ช่าง") : t("ผู้ว่าจ้าง")}
+                      · {u.role === "technician" ? t("ช่าง") : t("ผู้ใช้บริการ")}
                     </span>
                   )}
                 </p>

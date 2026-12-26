@@ -135,7 +135,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             </p>
           )}
           <p className="mt-6 text-xs text-muted-foreground">
-            {t("ชำระผ่านระบบพักเงินกลางของ SermindTech ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ")}
+            {t("ชำระผ่าน SermindTech ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ")}
           </p>
         </article>
       </main>

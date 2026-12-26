@@ -13,7 +13,7 @@ const notoLao = Noto_Sans_Lao({ variable: "--font-noto-lao", subsets: ["lao"], w
 const notoMyanmar = Noto_Sans_Myanmar({ variable: "--font-noto-myanmar", subsets: ["myanmar"], weight: ["400", "600", "700"], preload: false });
 
 const TITLE = "SermindTech | ศูนย์รวมช่าง เซอมายเทค บริการด้วยใจ ครบจบที่เดียว";
-const DESCRIPTION = "บริการด้วยใจ ครบจบที่เดียว เรียกช่างรุ่นใหม่ที่ผ่านการยืนยันตัวตน ปลอดภัยด้วยระบบพักเงินกลาง จ่ายเมื่องานเสร็จ";
+const DESCRIPTION = "บริการด้วยใจ ครบจบที่เดียว เรียกช่างที่ผ่านการยืนยันตัวตน ปรึกษาอาการฟรี แจ้งราคาก่อนจ่าย";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

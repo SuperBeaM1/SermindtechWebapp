@@ -55,15 +55,16 @@ body {
   background-size: 160% 100%;
   background-position: 0% 0;
   color: #fff;
-  box-shadow: 0 8px 18px -10px rgb(109 40 217 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.18);
-  transition: background-position 0.4s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 3px 0 #5b21b6, 0 10px 18px -8px rgb(109 40 217 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition: background-position 0.4s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.2s ease;
 }
 .btn-brand:hover:not(:disabled) {
   background-position: 100% 0;
-  box-shadow: 0 12px 22px -10px rgb(139 43 226 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  box-shadow: 0 3px 0 #5b21b6, 0 14px 24px -8px rgb(139 43 226 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 .btn-brand:active:not(:disabled) {
-  box-shadow: 0 4px 10px -6px rgb(109 40 217 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #5b21b6, 0 4px 10px -6px rgb(109 40 217 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 /* Secondary button: white fill with a four-colour logo border. */
@@ -73,7 +74,12 @@ body {
     linear-gradient(#fff, #fff) padding-box,
     linear-gradient(105deg, #06c4e4, #6366f1 35%, #c026d3 70%, #f97316) border-box;
   color: var(--primary);
-  transition: background 0.2s ease, color 0.2s ease;
+  box-shadow: 0 3px 0 #ddd6fe, 0 8px 16px -10px rgb(109 40 217 / 0.45);
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.btn-outline:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #ddd6fe, 0 4px 8px -6px rgb(109 40 217 / 0.45);
 }
 .btn-outline:hover {
   background:
@@ -152,6 +158,47 @@ body {
 .chip-violet { --chip-bg: #f5f3ff; --chip-fg: #6d28d9; --chip-ring: #ddd6fe; }
 .chip-magenta { --chip-bg: #fdf4ff; --chip-fg: #a21caf; --chip-ring: #f5d0fe; }
 .chip-orange { --chip-bg: #fff7ed; --chip-fg: #c2410c; --chip-ring: #fed7aa; }
+
+/* Dark theme for technician screens (technician sign-in). Re-points the colour variables, so every
+   utility built on them (bg-background, text-foreground, border-border ...) turns dark too. */
+.theme-tech {
+  --background: #0b1026;
+  --foreground: #eef0ff;
+  --card: #141a36;
+  --muted: #1b2246;
+  --muted-foreground: #a9aed3;
+  --border: #2c3463;
+  --primary: #b9a3ff;
+  --primary-hover: #d4c7ff;
+  --destructive: #fca5a5;
+  color-scheme: dark;
+}
+.theme-tech .surface {
+  background: #121833;
+  box-shadow:
+    0 0 0 1px rgb(185 163 255 / 0.16),
+    0 16px 36px -18px rgb(0 0 0 / 0.7);
+}
+.theme-tech .aurora-panel {
+  background-color: #0e1430;
+  background-image:
+    radial-gradient(60% 50% at 10% 0%, rgb(6 196 228 / 0.2), transparent 72%),
+    radial-gradient(55% 50% at 60% 0%, rgb(124 58 237 / 0.22), transparent 72%),
+    radial-gradient(55% 50% at 100% 12%, rgb(217 70 239 / 0.16), transparent 72%),
+    radial-gradient(55% 50% at 90% 100%, rgb(249 115 22 / 0.12), transparent 72%);
+}
+.theme-tech .chip { --chip-bg: rgb(255 255 255 / 0.06); --chip-ring: rgb(255 255 255 / 0.14); }
+.theme-tech .chip-cyan { --chip-fg: #67e8f9; }
+.theme-tech .chip-indigo { --chip-fg: #a5b4fc; }
+.theme-tech .chip-violet { --chip-fg: #c4b5fd; }
+.theme-tech .chip-magenta { --chip-fg: #f0abfc; }
+.theme-tech .chip-orange { --chip-fg: #fdba74; }
+.theme-tech .btn-outline {
+  background:
+    linear-gradient(#121833, #121833) padding-box,
+    linear-gradient(105deg, #06c4e4, #6366f1 35%, #c026d3 70%, #f97316) border-box;
+  box-shadow: 0 3px 0 #2c3463;
+}
 }
 
 /* Category picture tiles on the home page. */

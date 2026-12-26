@@ -160,7 +160,6 @@ const enApp: Messages = {
   "ข้อเสนอใหม่ การได้รับเลือก แชท และการชำระเงินจะแจ้งที่นี่": "New offers, being chosen, chats and payments are announced here",
   "(ยังไม่อ่าน)": "(unread)",
   "· ข้อมูลนี้แสดงในพอร์ตโฟลิโอที่ลูกค้าเห็น": "· this information appears in the portfolio customers see",
-  "ช่างนักศึกษา / ช่างจบใหม่": "Student / new-graduate technician",
   "งานสำเร็จ": "Jobs done",
   "รีวิว": "Reviews",
   "นี่คือหน้าที่ลูกค้าเห็นเมื่อกดดูโปรไฟล์คุณจากข้อเสนอ เบอร์โทรของคุณจะไม่แสดงที่นี่": "This is what customers see when they open your profile from an offer. Your phone number isn't shown here.",
@@ -695,7 +694,6 @@ const enApp: Messages = {
   "จำนวน": "Qty",
   "จำนวนอะไหล่ 1–99 ชิ้น": "Part quantity must be 1–99",
   "ฉบับที่ {n}": "Version {n}",
-  "ชำระผ่านระบบพักเงินกลางของ SermindTech ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ": "Paid through SermindTech escrow. The technician is paid when the customer confirms the job is done.",
   "ชื่อบริการ": "Service name",
   "ชื่อบริการ 2–80 ตัวอักษร": "Service name must be 2–80 characters",
   "ชื่ออะไหล่": "Part name",
@@ -751,7 +749,6 @@ const enApp: Messages = {
   "เลขอ้างอิง": "Reference",
   "อ้างอิงใบเสนอราคา": "Quote reference",
   "ยอดที่ชำระ": "Amount paid",
-  "ระบบพักเงินไว้จนลูกค้ายืนยันว่างานเสร็จ": "The platform holds the money until the customer confirms the job is done.",
   "ดูใบเสร็จ": "View receipt",
   "ชำระเงินสำเร็จ": "Payment successful",
   "คืนเงินแล้ว": "Refunded",
@@ -779,6 +776,8 @@ const enApp: Messages = {
   "ใส่รูปโปรไฟล์ก่อนส่งใบสมัคร": "Add a profile photo before sending the application",
   "ปักหมุดที่ตั้งก่อนส่งใบสมัคร": "Pin your location before sending the application",
   "ใบสมัครช่างรอพิจารณาอยู่ ลบไม่ได้ เปลี่ยนเป็นข้อมูลใหม่แทนได้": "Your technician application is under review, so this can't be removed. You can replace it instead.",
+  "ชำระผ่าน SermindTech ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ": "Paid through SermindTech. The technician is paid once the customer confirms the job is done.",
+  "ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ": "The technician is paid once the customer confirms the job is done.",
 };
 
 export default enApp;

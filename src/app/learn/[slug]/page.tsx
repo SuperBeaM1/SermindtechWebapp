@@ -7,20 +7,18 @@ import { ClosingCta } from "@/components/HomeSections";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { chipTone, toneName } from "@/components/tones";
 import { paymentMode } from "@/lib/payment-config";
-import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
 import { getI18n } from "@/i18n/server";
 
 // The language comes from a cookie: render per request.
 export const instant = false;
 
-const FEE = Math.round(PLATFORM_FEE_RATE * 100);
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const topic = topicBySlug((await params).slug);
   if (!topic) return {};
   const { t } = await getI18n("learn");
-  return { title: `${t(topic.title)} | SermindTech`, description: t(topic.lead, { n: FEE }) };
+  return { title: `${t(topic.title)} | SermindTech`, description: t(topic.lead) };
 }
 
 export default async function LearnPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,7 +36,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
   const label =
     topic.group === "feature"
       ? t("ฟีเจอร์เด่น")
-      : `${t(topic.group === "customer" ? "สำหรับผู้ว่าจ้าง" : "สำหรับช่าง")} · ${t("ขั้นตอนที่ {n} จาก 4", { n: topic.n })}`;
+      : `${t(topic.group === "customer" ? "สำหรับผู้ใช้บริการ" : "สำหรับช่าง")} · ${t("ขั้นตอนที่ {n} จาก 4", { n: topic.n })}`;
 
   return (
     <div className="aurora-bg flex min-h-dvh flex-col text-foreground">
@@ -55,10 +53,10 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
               <Icon className="size-4" aria-hidden /> {label}
             </p>
             <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-5xl">{t(topic.title)}</h1>
-            <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">{t(topic.lead, { n: FEE })}</p>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">{t(topic.lead)}</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link href="/register" className={`btn-brand inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold ${focus}`}>
-                {t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
+                {t("ลงทะเบียนฟรี")} <ArrowRight className="size-5" aria-hidden />
               </Link>
               <Link href="/login" className={`btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold ${focus}`}>
                 {t("ฉันมีบัญชีแล้ว")}
@@ -77,7 +75,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
                   <Check className="size-5" aria-hidden />
                   <span className="sr-only">{i + 1}</span>
                 </span>
-                <p className="mt-4 leading-relaxed">{t(p, { n: FEE })}</p>
+                <p className="mt-4 leading-relaxed">{t(p)}</p>
               </li>
             ))}
           </ol>

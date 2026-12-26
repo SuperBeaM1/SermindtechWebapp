@@ -9,7 +9,7 @@ export const instant = false;
 
 export async function generateMetadata() {
   const { t } = await getI18n();
-  return { title: `${t("สมัครสมาชิก")} | SermindTech` };
+  return { title: `${t("ลงทะเบียน")} | SermindTech` };
 }
 
 export default async function RegisterPage() {

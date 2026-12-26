@@ -3,23 +3,19 @@ import {
   ArrowRight,
   BadgeCheck,
   Gift,
-  LockKeyhole,
-  MessageCircle,
+  MapPin,
   ShieldCheck,
+  Star,
   Zap,
   ClipboardList,
-  GraduationCap,
 } from "lucide-react";
 import { paymentMode } from "@/lib/payment-config";
-import { LINE_LIVE, LINE_OA_ID } from "@/lib/line";
 import {
   ClosingCta,
-  EscrowSection,
   TechJoin,
   FaqSection,
   HowItWorks,
   JobCategories,
-  LineGuide,
 } from "@/components/HomeSections";
 import { SLOGAN } from "@/components/Logo";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
@@ -52,16 +48,10 @@ const features = [
       : "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง",
   },
   {
-    slug: "escrow",
-    icon: ShieldCheck,
-    title: "ระบบพักเงินกลาง",
-    text: "เงินของคุณถูกพักไว้อย่างปลอดภัย โอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จเท่านั้น",
-  },
-  {
     slug: "vetted",
-    icon: GraduationCap,
-    title: "ช่างรุ่นใหม่ผ่านการคัดกรอง",
-    text: "ยืนยันตัวตนด้วยบัตรนักศึกษาหรือบัตรวิศวกร พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง",
+    icon: ShieldCheck,
+    title: "ช่างผ่านการคัดกรอง",
+    text: "ทีมงานตรวจบัตรประชาชนและเอกสารของช่างทุกคน พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง",
   },
 ];
 
@@ -73,8 +63,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const trust = [
   { icon: Gift, text: DISPATCH_MODE ? "ปรึกษาอาการฟรี" : "สมัครและลงงานฟรี" },
   { icon: BadgeCheck, text: "ทีมงานตรวจเอกสารช่าง" },
-  { icon: LockKeyhole, text: "เงินพักไว้จนคุณยืนยันงาน" },
-  { icon: MessageCircle, text: "แชทและส่งรูปในหน้างาน" },
+  { icon: MapPin, text: "ฟรีค่าเดินทาง 6 กม. แรก" },
+  { icon: Star, text: "ดูรูปและรีวิวช่างก่อนตัดสินใจ" },
 ];
 
 // SignedInRedirect sends signed-in visitors to /dashboard.
@@ -99,8 +89,8 @@ export default async function Home() {
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
               {DISPATCH_MODE
-                ? t("ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างรุ่นใหม่ที่ผ่านการคัดกรองให้ พร้อมแจ้งราคาก่อนคุณจ่าย")
-                : t("เชื่อมคุณกับช่างรุ่นใหม่คุณภาพ ทั้งนักเรียน นักศึกษา และวิศวกรจบใหม่ที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ ปลอดภัยด้วยระบบพักเงินกลาง และจ่ายเมื่องานเสร็จจริงเท่านั้น")}
+                ? t("ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 6 กม. แรก")
+                : t("เชื่อมคุณกับช่างคุณภาพที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ และจ่ายเมื่องานเสร็จจริงเท่านั้น")}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -133,7 +123,7 @@ export default async function Home() {
           ))}
         </ul>
 
-        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features.map(({ slug, icon: Icon, title, text }, i) => (
             <li key={title}>
               <Link
@@ -166,8 +156,6 @@ export default async function Home() {
 
         <HowItWorks t={t} />
         <JobCategories t={t} />
-        <EscrowSection t={t} live={paymentMode() === "live"} />
-        <LineGuide t={t} live={LINE_LIVE} oa={LINE_OA_ID} />
         {DISPATCH_MODE && <TechJoin t={t} />}
         <FaqSection t={t} live={paymentMode() === "live"} />
         <ClosingCta t={t} />

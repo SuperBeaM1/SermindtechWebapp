@@ -57,7 +57,7 @@ export default async function TechnicianPortfolioPage({ params }: { params: Prom
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-primary">{t("ช่างนักศึกษา / ช่างจบใหม่")}</p>
+              <p className="text-sm font-medium text-primary">{t("ช่างผ่านการคัดกรอง")}</p>
               <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
                 {tech.firstName} {tech.lastName}
               </h1>

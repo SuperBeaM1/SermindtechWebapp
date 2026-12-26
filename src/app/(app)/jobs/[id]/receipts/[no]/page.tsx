@@ -139,7 +139,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           </div>
 
           <p className="mt-6 text-xs text-muted-foreground">
-            {t("ระบบพักเงินไว้จนลูกค้ายืนยันว่างานเสร็จ")}
+            {t("ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ")}
           </p>
         </article>
       </main>

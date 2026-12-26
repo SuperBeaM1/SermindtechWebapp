@@ -11,7 +11,9 @@ import { Field, badCls, inputCls, okCls } from "./TechnicianFields";
 
 type Errors = Partial<Record<"phone" | "password" | "form", string>>;
 
-export function LoginForm() {
+/** variant "technician" is the technician sign-in: its own heading and links, same login API. */
+export function LoginForm({ variant = "customer" }: { variant?: "customer" | "technician" }) {
+  const tech = variant === "technician";
   const { t, tm } = useT();
   const router = useRouter();
   const [phone, setPhone] = useState("");
@@ -54,7 +56,7 @@ export function LoginForm() {
         <LogIn className="size-6" />
       </span>
       <h1 id="auth-title" className="mt-5 text-2xl font-bold text-foreground sm:text-3xl">
-        {t("เข้าสู่ระบบ")}
+        {tech ? t("เข้าสู่ระบบสำหรับช่าง") : t("เข้าสู่ระบบ")}
       </h1>
       <p className="mt-2 text-muted-foreground">{t("ใช้เบอร์มือถือและรหัสผ่านที่ตั้งไว้")}</p>
 
@@ -96,7 +98,7 @@ export function LoginForm() {
         </div>
 
         {errors.form && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive">
+          <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {tm(errors.form)}
           </p>
         )}
@@ -111,10 +113,16 @@ export function LoginForm() {
         </button>
       </form>
 
-      <p className="mt-8 rounded-xl bg-violet-50 px-4 py-3 text-center text-sm text-muted-foreground">
+      <p className="mt-8 rounded-xl bg-muted px-4 py-3 text-center text-sm text-muted-foreground">
         {t("ยังไม่มีบัญชี?")}{" "}
-        <Link href="/register" className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-          {t("สมัครสมาชิก")}
+        <Link href={tech ? "/join" : "/register"} className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          {tech ? t("สมัครเป็นช่าง") : t("ลงทะเบียน")}
+        </Link>
+      </p>
+      <p className="mt-4 text-center text-sm text-muted-foreground">
+        {tech ? t("เป็นผู้ใช้บริการ?") : t("เป็นช่าง?")}{" "}
+        <Link href={tech ? "/login" : "/login/technician"} className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          {tech ? t("เข้าสู่ระบบสำหรับผู้ใช้บริการ") : t("เข้าสู่ระบบสำหรับช่าง")}
         </Link>
       </p>
     </section>
