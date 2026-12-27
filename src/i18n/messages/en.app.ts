@@ -305,7 +305,6 @@ const enApp: Messages = {
   "เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง": "This browser doesn't support location",
   "ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง กรอกที่อยู่แทนได้": "Location access was denied. You can type the address instead.",
   "รูปแบบงาน": "Job type",
-  "ประเภทงาน": "Category",
   "เลือกประเภทงาน": "Choose a category",
   "หัวข้องาน": "Job title",
   "เช่น ไฟดับทั้งชั้น 2 เบรกเกอร์ตัด": "e.g. the whole 2nd floor lost power, breaker tripped",
@@ -606,6 +605,7 @@ const enApp: Messages = {
   "ฟรี {n} กม. แรก ระยะเป็นเส้นตรง ตรวจกับช่างแล้วแก้ได้": "First {n} km free. Straight-line distance: check with the technician and edit if needed",
   "ฟรีค่าเดินทาง {free} กม. แรกจากช่าง เกินจากนั้นกิโลละ {rate} บาท แอดมินจะแจ้งราคารวมก่อนคุณจ่าย": "Travel is free for the first {free} km from the technician, then {rate} baht per km. The admin tells you the total before you pay",
   "มีคำขอซ่อมใหม่": "New repair request",
+  "ลูกค้าขอปรึกษา (ยังไม่สมัคร)": "Guest wants a consult (not signed up)",
   "ยังไม่มีช่างที่ยืนยันตัวตนแล้วและรับงานประเภทนี้": "No verified technician takes this type of job yet",
   "ยืนยันราคา {total} และให้ {name} ทำงานนี้?": "Confirm {total} and have {name} do this job?",
   "ยืนยันราคาและไปชำระเงิน": "Confirm price and pay",
@@ -778,6 +778,12 @@ const enApp: Messages = {
   "ใบสมัครช่างรอพิจารณาอยู่ ลบไม่ได้ เปลี่ยนเป็นข้อมูลใหม่แทนได้": "Your technician application is under review, so this can't be removed. You can replace it instead.",
   "ชำระผ่าน SermindTech ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ": "Paid through SermindTech. The technician is paid once the customer confirms the job is done.",
   "ช่างได้รับเงินเมื่อลูกค้ายืนยันว่างานเสร็จ": "The technician is paid once the customer confirms the job is done.",
+  "ไม่มีลูกค้ารอปรึกษา": "No customers waiting for a call",
+  "ลูกค้าที่ฝากเบอร์ไว้โดยยังไม่สมัครจะขึ้นที่นี่": "Customers who leave a number without signing up appear here",
+  "ยังไม่ได้โทร": "Not called yet",
+  "โทรแล้ว": "Called",
+  "ปิดรายการ": "Close",
+  "ปิดรายการนี้? ลูกค้าคนนี้จะหายจากรายการ": "Close this item? This customer will leave the list.",
 };
 
 export default enApp;

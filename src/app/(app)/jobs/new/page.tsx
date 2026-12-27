@@ -18,7 +18,7 @@ export async function generateMetadata() {
 export default async function NewJobPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const { t } = await getI18n("app");
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(DISPATCH_MODE ? "/consult" : "/login");
   if (user.role !== "customer") redirect("/board");
   const { mode } = await searchParams;
 

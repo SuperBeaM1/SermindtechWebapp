@@ -7,6 +7,8 @@ import { AdminDisputeActions } from "@/components/AdminDisputeActions";
 import { listMessagesForJobs } from "@/lib/jobs-db";
 import { AdminRequestActions } from "@/components/AdminRequestActions";
 import { ChatPanel } from "@/components/ChatPanel";
+import { AutoRefresh, ResponseBadge } from "@/components/ResponseBadge";
+import { listOpenConsults } from "@/lib/consult-db";
 import { adminCandidatesFor, adminListRequests } from "@/lib/dispatch-db";
 import { DISPATCH_MODE, OPEN_CATEGORIES } from "@/lib/dispatch";
 import { listCatalog } from "@/lib/catalog-db";
@@ -32,7 +34,9 @@ export async function generateMetadata() {
 }
 
 const TABS = [
-  ...(DISPATCH_MODE ? [{ key: "requests", label: "คำขอซ่อม" } as const, { key: "catalog", label: "ราคากลาง" } as const] : []),
+  ...(DISPATCH_MODE
+    ? [{ key: "requests", label: "คำขอซ่อม" } as const, { key: "consults", label: "ขอปรึกษา (ยังไม่สมัคร)" } as const, { key: "catalog", label: "ราคากลาง" } as const]
+    : []),
   { key: "verify", label: "ผู้สมัครช่าง" },
   { key: "slips", label: "สลิปชำระเงิน" },
   { key: "withdraw", label: "ถอนเงิน" },
@@ -65,7 +69,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           tabs={TABS.map((tb) => ({ key: tb.key, label: t(tb.label), href: `/admin?tab=${tb.key}` }))}
         >
         <div className="mt-6">
+          {(tab === "requests" || tab === "consults") && <AutoRefresh />}
           {tab === "requests" && <Requests meId={user.id} />}
+          {tab === "consults" && <Consults />}
           {tab === "catalog" && <Catalog />}
           {tab === "verify" && <Verifications />}
           {tab === "slips" && <Slips />}
@@ -77,6 +83,45 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </TabbedSection>
       </main>
     </div>
+  );
+}
+
+/** Time of the first admin chat reply (internal notes do not count). */
+function firstReply(msgs: { senderId: string; createdAt: string; isNote?: boolean }[] | undefined, customerId: string) {
+  return msgs?.find((m) => m.senderId !== customerId && !m.isNote)?.createdAt;
+}
+
+async function Consults() {
+  const { t } = await getI18n("app");
+  const list = await listOpenConsults();
+  if (!list.length) return <EmptyState title={t("ไม่มีลูกค้ารอปรึกษา")} text={t("ลูกค้าที่ฝากเบอร์ไว้โดยยังไม่สมัครจะขึ้นที่นี่")} />;
+  return (
+    <ul className="space-y-4">
+      {list.map((c) => (
+        <li key={c.id} className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">{c.name}</h2>
+              <p className="text-sm text-muted-foreground">
+                {t(c.category)} · {timeAgo(c.createdAt, t)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ResponseBadge createdAt={c.createdAt} respondedAt={c.respondedAt} />
+              <StatusBadge label={c.status === "new" ? t("ยังไม่ได้โทร") : t("โทรแล้ว")} tone={c.status === "new" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"} />
+            </div>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{c.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <a href={`tel:${c.phone}`} className="btn-brand inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-white">
+              {t("โทร")} {fmtPhone(c.phone)}
+            </a>
+            {c.status === "new" && <ActionButton url={`/api/admin/consults/${c.id}`} method="PATCH" body={{ status: "contacted" }} label={t("โทรแล้ว")} variant="success" size="sm" />}
+            <ActionButton url={`/api/admin/consults/${c.id}`} method="PATCH" body={{ status: "closed" }} label={t("ปิดรายการ")} variant="outline" size="sm" confirmText={t("ปิดรายการนี้? ลูกค้าคนนี้จะหายจากรายการ")} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -100,7 +145,12 @@ async function Requests({ meId }: { meId: string }) {
                 {t(r.category)} · {r.area} · {timeAgo(r.createdAt, t)}
               </p>
             </div>
-            <StatusBadge label={r.status === "quoted" ? t("รอลูกค้ายืนยันราคา") : t(JOB_STATUS[r.status].label)} tone={JOB_STATUS[r.status].tone} />
+            <div className="flex flex-wrap items-center gap-2">
+              {firstReply(chats[i], r.customer.id) !== undefined || r.status === "open" ? (
+                <ResponseBadge createdAt={r.createdAt} respondedAt={firstReply(chats[i], r.customer.id) ?? null} />
+              ) : null}
+              <StatusBadge label={r.status === "quoted" ? t("รอลูกค้ายืนยันราคา") : t(JOB_STATUS[r.status].label)} tone={JOB_STATUS[r.status].tone} />
+            </div>
           </div>
           <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm text-foreground">{r.description}</p>
           {r.photos.length > 0 && (

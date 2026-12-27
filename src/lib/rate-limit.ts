@@ -9,6 +9,8 @@ export const LIMITS = {
   login: { max: 20, windowSec: 15 * 60 },
   // Slip uploads call a paid verification service.
   slip: { max: 15, windowSec: 15 * 60 },
+  // Guest consults need no account, so cap them per IP.
+  consult: { max: 5, windowSec: 15 * 60 },
 } as const;
 
 function clientIp(req: Request) {
