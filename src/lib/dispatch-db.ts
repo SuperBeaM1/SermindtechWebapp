@@ -298,7 +298,7 @@ export async function getPendingQuote(jobId: string) {
   return toQuote(row as unknown as OfferRow);
 }
 
-export type TechCard = { id: string; name: string; institution: string; verified: boolean; photoUrl: string | null; rating: Rating | null };
+export type TechCard = { id: string; name: string; verified: boolean; photoUrl: string | null; rating: Rating | null };
 
 /** Card shown to the customer for the technician quoted or assigned on their job. */
 export async function getTechCard(technicianId: string): Promise<TechCard | null> {
@@ -306,7 +306,7 @@ export async function getTechCard(technicianId: string): Promise<TechCard | null
   const r = check(
     await supabase
       .from("technician_profiles")
-      .select("user_id, institution, verified_at, photo_path, user:app_users!inner(first_name, last_name)")
+      .select("user_id, verified_at, photo_path, user:app_users!inner(first_name, last_name)")
       .eq("user_id", technicianId)
       .maybeSingle(),
   );
@@ -315,7 +315,6 @@ export async function getTechCard(technicianId: string): Promise<TechCard | null
   return {
     id: technicianId,
     name: name(r.user as unknown as { first_name: string; last_name: string }),
-    institution: r.institution,
     verified: !!r.verified_at,
     photoUrl: await technicianPhotoUrl(r.photo_path),
     rating: ratings.get(technicianId) ?? null,

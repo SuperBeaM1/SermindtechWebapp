@@ -35,7 +35,12 @@ export default async function WalletPage() {
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("กระเป๋าเงิน")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("กระเป๋าเงิน")}</h1>
+          <Link href="/wallet/income" className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
+            {t("รายงานรายได้รายเดือน")}
+          </Link>
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {paymentMode() === "live"
             ? t("ตอนนี้ศูนย์หักส่วนแบ่ง {n}% จากค่าแรงเท่านั้น · ทีมงานโอนเงินเข้าบัญชีที่คุณตั้งไว้", { n: ratePct })

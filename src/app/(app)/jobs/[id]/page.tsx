@@ -334,7 +334,6 @@ export default async function JobPage({
                           <VerifiedBadge />
                         </span>
                       )}
-                      <p className="mt-0.5 text-sm text-muted-foreground">{techCard.institution}</p>
                       {techCard.rating && <RatingSummary rating={techCard.rating} />}
                     </div>
                   </div>

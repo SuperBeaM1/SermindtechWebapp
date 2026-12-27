@@ -1,4 +1,5 @@
 import "server-only";
+import { type IncomeRow, yearBounds } from "./income";
 import { supabase } from "./db";
 import { pushLineNotification } from "./line";
 import { type BankCode, type DocType } from "./platform-shared";
@@ -641,4 +642,20 @@ export async function resolveDispute(jobId: string, refund: boolean, note: strin
       );
   }
   return true;
+}
+
+/** Money released to a technician in one calendar year (Bangkok time), for the income report. */
+export async function listReleasedPayments(technicianId: string, year: number): Promise<IncomeRow[]> {
+  const { from, to } = yearBounds(year);
+  const rows = check(
+    await supabase
+      .from("payments")
+      .select("job_id, kind, amount, fee, released_at")
+      .eq("technician_id", technicianId)
+      .eq("status", "released")
+      .gte("released_at", from)
+      .lt("released_at", to)
+      .limit(5000),
+  );
+  return (rows ?? []).map((r) => ({ jobId: r.job_id, kind: r.kind ?? "labor", amount: r.amount, fee: r.fee, releasedAt: r.released_at! }));
 }
