@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { paymentMode } from "@/lib/payment-config";
-import { PlatformError, payForJob } from "@/lib/platform";
+import { PlatformError, payNext } from "@/lib/platform";
 
 /** Simulated escrow payment. No real money moves, so it is disabled once real payments are on. */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +11,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   let receiptNo: string;
   try {
-    receiptNo = await payForJob(id, user.id);
+    ({ receiptNo } = await payNext(id, user.id));
   } catch (e) {
     if (e instanceof PlatformError) return NextResponse.json({ error: e.message }, { status: 409 });
     throw e;

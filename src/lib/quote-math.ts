@@ -1,5 +1,5 @@
 // Quote money rules shared by client and server. Integer baht everywhere.
-import { feeOf } from "./platform-shared.ts";
+import { CENTER_RATE, centerFee } from "./split.ts";
 import { OPEN_CATEGORIES, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN } from "./dispatch.ts";
 
 export type PartRow = { name: string; qty: number; unitPrice: number };
@@ -27,10 +27,10 @@ export function partsErrors(parts: unknown): string | null {
 
 export const partsTotal = (parts: PartRow[]) => parts.reduce((s, p) => s + p.qty * p.unitPrice, 0);
 
-/** Total the customer pays, and the platform fee, which never includes parts. */
-export function quoteTotals(i: { servicePrice: number; travelFee: number; parts: PartRow[] }) {
+/** Total the customer pays, and the center's fee, which comes from labor only (never travel or parts). */
+export function quoteTotals(i: { servicePrice: number; travelFee: number; parts: PartRow[] }, rate = CENTER_RATE) {
   const pt = partsTotal(i.parts);
-  return { partsTotal: pt, total: i.servicePrice + i.travelFee + pt, fee: feeOf(i.servicePrice + i.travelFee) };
+  return { partsTotal: pt, total: i.servicePrice + i.travelFee + pt, fee: centerFee(i.servicePrice, rate) };
 }
 
 export const formatQuoteNo = (year: number, seq: number) => `QT-${year}-${String(seq).padStart(6, "0")}`;

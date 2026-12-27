@@ -5,14 +5,14 @@ import { catalogItemErrors, formatQuoteNo, formatReceiptNo, isQuoteNo, isReceipt
 test("partsTotal sums qty x unit price", () =>
   assert.equal(partsTotal([{ name: "RAM 8GB", qty: 2, unitPrice: 650 }, { name: "SSD", qty: 1, unitPrice: 1200 }]), 2500));
 
-test("fee excludes parts", () =>
-  assert.deepEqual(quoteTotals({ servicePrice: 500, travelFee: 28, parts: [{ name: "SSD", qty: 1, unitPrice: 1200 }] }), {
+test("fee is labor only: no travel, no parts", () =>
+  assert.deepEqual(quoteTotals({ servicePrice: 500, travelFee: 28, parts: [{ name: "SSD", qty: 1, unitPrice: 1200 }] }, 0.2), {
     partsTotal: 1200,
     total: 1728,
-    fee: 53,
+    fee: 100,
   }));
 
-test("no parts", () => assert.deepEqual(quoteTotals({ servicePrice: 450, travelFee: 0, parts: [] }), { partsTotal: 0, total: 450, fee: 45 }));
+test("no parts, normal rate by default", () => assert.deepEqual(quoteTotals({ servicePrice: 450, travelFee: 0, parts: [] }), { partsTotal: 0, total: 450, fee: 135 }));
 
 test("partsErrors accepts valid rows", () => assert.equal(partsErrors([{ name: "SSD", qty: 1, unitPrice: 0 }]), null));
 

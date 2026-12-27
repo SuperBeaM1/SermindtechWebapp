@@ -1,7 +1,8 @@
 import "server-only";
 import { supabase } from "./db";
 import { pushLineNotification } from "./line";
-import { PLATFORM_FEE_RATE, type BankCode, type DocType } from "./platform-shared";
+import { type BankCode, type DocType } from "./platform-shared";
+import { splitDue } from "./split";
 import { ageFrom } from "./technician";
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
@@ -118,25 +119,68 @@ export async function submitVerification(userId: string, uploadId: string, docTy
 
 /* ---------------- Payments & wallet ---------------- */
 
+export type Transfer = "full" | "deposit" | "balance";
 export type Payment = {
+  id: string;
   amount: number;
   fee: number;
   status: "held" | "released" | "refunded";
+  transfer: Transfer;
+  kind: "labor" | "parts";
   createdAt: string;
   releasedAt: string | null;
   receiptNo: string | null;
 };
 
-export async function getPayment(jobId: string): Promise<Payment | null> {
-  if (!isId(jobId)) return null;
-  const r = check(
-    await supabase.from("payments").select("amount, fee, status, created_at, released_at, receipt_no").eq("job_id", jobId).maybeSingle(),
+/** Every payment row of a job, oldest first (old jobs: one 'full' row; new: deposit [+ parts] [+ balance]). */
+export async function getPayments(jobId: string): Promise<Payment[]> {
+  if (!isId(jobId)) return [];
+  const rows = check(
+    await supabase
+      .from("payments")
+      .select("id, amount, fee, status, transfer, kind, created_at, released_at, receipt_no")
+      .eq("job_id", jobId)
+      .order("created_at", { ascending: true }),
   );
-  return r ? { amount: r.amount, fee: r.fee, status: r.status as Payment["status"], createdAt: r.created_at, releasedAt: r.released_at, receiptNo: r.receipt_no } : null;
+  return (rows ?? []).map((r) => ({
+    id: r.id,
+    amount: r.amount,
+    fee: r.fee,
+    status: r.status as Payment["status"],
+    transfer: r.transfer as Transfer,
+    kind: r.kind as Payment["kind"],
+    createdAt: r.created_at,
+    releasedAt: r.released_at,
+    receiptNo: r.receipt_no,
+  }));
 }
 
-/** Simulated escrow: the customer pays the accepted offer price into the platform. */
-export async function payForJob(jobId: string, customerId: string) {
+/** What the customer owes next. */
+export function payStage(pays: Payment[]): "deposit" | "balance" | "paid" {
+  if (!pays.length) return "deposit";
+  return pays.some((p) => p.transfer === "full" || p.transfer === "balance") ? "paid" : "balance";
+}
+
+/** Amount of the next transfer for the accepted offer, or null when nothing is due. */
+export async function nextDue(jobId: string, technicianId: string) {
+  const stage = payStage(await getPayments(jobId));
+  if (stage === "paid") return null;
+  const offer = check(
+    await supabase
+      .from("job_offers")
+      .select("price, travel_fee, parts_total")
+      .eq("job_id", jobId)
+      .eq("technician_id", technicianId)
+      .eq("status", "accepted")
+      .maybeSingle(),
+  );
+  if (!offer) return null;
+  const s = splitDue({ price: offer.price, travelFee: offer.travel_fee ?? 0, partsTotal: offer.parts_total ?? 0 });
+  return { stage, amount: stage === "deposit" ? s.deposit : s.balance };
+}
+
+/** Records the customer's next transfer (deposit, then balance) into escrow. Returns the receipt number. */
+export async function payNext(jobId: string, customerId: string): Promise<{ receiptNo: string; transfer: "deposit" | "balance" }> {
   if (!isId(jobId)) throw new PlatformError("ไม่พบงานนี้");
   const job = check(
     await supabase
@@ -147,21 +191,27 @@ export async function payForJob(jobId: string, customerId: string) {
   );
   if (!job || job.customer_id !== customerId) throw new PlatformError("ไม่พบงานนี้");
   if (job.status !== "assigned" || !job.assigned_technician_id) throw new PlatformError("ชำระเงินได้หลังเลือกช่างแล้วเท่านั้น");
-  if (await getPayment(jobId)) throw new PlatformError("งานนี้ชำระเงินแล้ว");
-  const paid = await supabase.rpc("pay_for_job", { p_job_id: jobId, p_customer_id: customerId, p_fee_rate: PLATFORM_FEE_RATE });
+  const stage = payStage(await getPayments(jobId));
+  if (stage === "paid") throw new PlatformError("งานนี้ชำระเงินครบแล้ว");
+  const paid = await supabase.rpc(stage === "deposit" ? "pay_deposit" : "pay_balance", { p_job_id: jobId, p_customer_id: customerId });
   if (paid.error) throw new Error(`Supabase: ${paid.error.message}`);
   if (paid.data === null) throw new PlatformError("งานนี้ชำระเงินแล้ว หรือสถานะงานเปลี่ยนไปแล้ว");
-  await notify(job.assigned_technician_id, "ลูกค้าชำระเงินเข้าระบบแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
   const receiptNo = paid.data as string;
-  await notify(customerId, "ชำระเงินสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
-  return receiptNo;
+  if (stage === "deposit") {
+    await notify(job.assigned_technician_id, "ลูกค้าจ่ายมัดจำแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
+    await notify(customerId, "จ่ายมัดจำสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+  } else {
+    await notify(job.assigned_technician_id, "ลูกค้าจ่ายส่วนที่เหลือครบแล้ว", job.title, `/jobs/${jobId}`);
+    await notify(customerId, "ชำระเงินครบแล้ว", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+  }
+  return { receiptNo, transfer: stage };
 }
 
 export type WalletSummary = {
   available: number;
   held: number;
   earnedTotal: number;
-  entries: { jobId: string; title: string; amount: number; fee: number; status: Payment["status"]; date: string }[];
+  entries: { id: string; jobId: string; title: string; amount: number; fee: number; status: Payment["status"]; date: string }[];
   withdrawals: {
     id: string;
     amount: number;
@@ -176,7 +226,7 @@ export async function getWallet(technicianId: string): Promise<WalletSummary> {
   const [pays, wds] = await Promise.all([
     supabase
       .from("payments")
-      .select("job_id, amount, fee, status, created_at, released_at, jobs(title)")
+      .select("id, job_id, amount, fee, status, created_at, released_at, jobs(title)")
       .eq("technician_id", technicianId)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -197,6 +247,7 @@ export async function getWallet(technicianId: string): Promise<WalletSummary> {
     held,
     earnedTotal,
     entries: p.map((x) => ({
+      id: x.id,
       jobId: x.job_id,
       title: (x.jobs as unknown as { title: string } | null)?.title ?? "",
       amount: x.amount,
@@ -387,7 +438,15 @@ export async function adminListJobs() {
   );
   return (rows ?? []).map((j) => {
     const c = j.app_users as unknown as { first_name: string; last_name: string } | null;
-    const p = (Array.isArray(j.payments) ? j.payments[0] : j.payments) as { amount: number; status: string; receipt_no: string | null } | null | undefined;
+    // Old jobs have one row; new ones a deposit (+ parts) and a balance. Show the total and the most urgent status.
+    const rows = ((Array.isArray(j.payments) ? j.payments : j.payments ? [j.payments] : []) as { amount: number; status: string; receipt_no: string | null }[]);
+    const p = rows.length
+      ? {
+          amount: rows.reduce((sum, r) => sum + r.amount, 0),
+          status: rows.some((r) => r.status === "held") ? "held" : rows.some((r) => r.status === "released") ? "released" : "refunded",
+          receipt_no: rows.filter((r) => r.receipt_no).at(-1)?.receipt_no ?? null,
+        }
+      : null;
     return {
       id: j.id,
       title: j.title,
@@ -531,7 +590,7 @@ export async function adminListDisputes() {
     await supabase
       .from("job_disputes")
       .select(
-        "job_id, opened_by, reason, created_at, jobs(title, customer_id, assigned_technician_id, payments(amount, fee))",
+        "job_id, opened_by, reason, created_at, jobs(title, customer_id, assigned_technician_id, payments(amount, fee, status))",
       )
       .eq("status", "open")
       .order("created_at", { ascending: true })
@@ -541,7 +600,7 @@ export async function adminListDisputes() {
     title: string;
     customer_id: string;
     assigned_technician_id: string | null;
-    payments: { amount: number; fee: number } | null;
+    payments: { amount: number; fee: number; status: string }[] | null;
   };
   const list = (rows ?? []).map((d) => ({ ...d, job: d.jobs as unknown as JobJoin | null }));
   const ids = [...new Set(list.flatMap((d) => [d.job?.customer_id, d.job?.assigned_technician_id]).filter(Boolean))] as string[];
@@ -556,8 +615,9 @@ export async function adminListDisputes() {
     createdAt: d.created_at,
     customerId: d.job?.customer_id ?? "",
     openedByCustomer: d.opened_by === d.job?.customer_id,
-    amount: d.job?.payments?.amount ?? 0,
-    fee: d.job?.payments?.fee ?? 0,
+    // Only held money is decided by the dispute (parts already released stay with the technician).
+    amount: (d.job?.payments ?? []).filter((p) => p.status === "held").reduce((sum, p) => sum + p.amount, 0),
+    fee: (d.job?.payments ?? []).filter((p) => p.status === "held").reduce((sum, p) => sum + p.fee, 0),
     customer: who.get(d.job?.customer_id ?? "") ?? null,
     technician: who.get(d.job?.assigned_technician_id ?? "") ?? null,
   }));

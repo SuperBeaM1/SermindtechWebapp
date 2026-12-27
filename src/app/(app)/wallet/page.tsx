@@ -7,7 +7,8 @@ import { PayoutAccountForm } from "@/components/PayoutAccountForm";
 import { getCurrentUser, preload } from "@/lib/auth";
 import { baht, timeAgo } from "@/lib/jobs";
 import { getPayoutAccount, getWallet } from "@/lib/platform";
-import { BANKS, PLATFORM_FEE_RATE, WITHDRAW_STATUS, maskAccount } from "@/lib/platform-shared";
+import { BANKS, WITHDRAW_STATUS, maskAccount } from "@/lib/platform-shared";
+import { currentCenterRate } from "@/lib/settings";
 import { getI18n } from "@/i18n/server";
 
 // Session-dependent page: render per request.
@@ -28,6 +29,7 @@ export default async function WalletPage() {
   if (user.role !== "technician") redirect("/dashboard");
   const [w, payout] = (await data)!;
 
+  const ratePct = Math.round((await currentCenterRate()) * 100);
   return (
     <div className="min-h-dvh">
       <AppHeader role={user.role} />
@@ -35,8 +37,8 @@ export default async function WalletPage() {
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("กระเป๋าเงิน")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {paymentMode() === "live"
-            ? t("หักค่าบริการแพลตฟอร์ม {n}% จากราคางาน · ทีมงานโอนเงินเข้าบัญชีที่คุณตั้งไว้", { n: Math.round(PLATFORM_FEE_RATE * 100) })
-            : t("ระบบชำระเงินจำลอง (ยังไม่มีเงินจริงเคลื่อนไหว) · หักค่าบริการแพลตฟอร์ม {n}%", { n: Math.round(PLATFORM_FEE_RATE * 100) })}
+            ? t("ตอนนี้ศูนย์หักส่วนแบ่ง {n}% จากค่าแรงเท่านั้น · ทีมงานโอนเงินเข้าบัญชีที่คุณตั้งไว้", { n: ratePct })
+            : t("ระบบชำระเงินจำลอง (ยังไม่มีเงินจริงเคลื่อนไหว) · ตอนนี้ศูนย์หักส่วนแบ่ง {n}% จากค่าแรงเท่านั้น", { n: ratePct })}
         </p>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -64,7 +66,7 @@ export default async function WalletPage() {
             ) : (
               <ul className="mt-3 divide-y divide-border">
                 {w.entries.map((e) => (
-                  <li key={e.jobId} className="flex items-start justify-between gap-3 py-3">
+                  <li key={e.id} className="flex items-start justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <Link href={`/jobs/${e.jobId}`} className="font-medium text-foreground hover:text-primary hover:underline">
                         {e.title}

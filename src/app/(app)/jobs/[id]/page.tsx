@@ -7,13 +7,14 @@ import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { AcceptOfferButton, JobStatusButton, MyOfferPanel, OfferForm, ReviewForm } from "@/components/JobActions";
 import { ActionButton } from "@/components/ActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { getDispute, getPayment } from "@/lib/platform";
+import { getDispute, getPayments, payStage } from "@/lib/platform";
+import { centerFee, splitDue } from "@/lib/split";
+import { currentCenterRate } from "@/lib/settings";
 import { payInfo, paymentMode } from "@/lib/payment-config";
 import { getLatestSlip } from "@/lib/payments";
 import { promptPayQrSvg } from "@/lib/promptpay";
 import { PayPanel } from "@/components/PayPanel";
 import { DisputeForm } from "@/components/DisputeForm";
-import { feeOf } from "@/lib/platform-shared";
 import { RatingSummary, Stars } from "@/components/Stars";
 import { getCurrentUser, getSessionUserId } from "@/lib/auth";
 import { getJob, getMyOffer, getReview, isId, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
@@ -53,7 +54,7 @@ export default async function JobPage({
         sessionId ? getMyOffer(id, sessionId) : null,
         listOffers(id),
         getReview(id),
-        getPayment(id),
+        getPayments(id),
         getDispute(id),
         listMessages(id),
         DISPATCH_MODE ? listMessages(id, "admin") : [],
@@ -74,11 +75,17 @@ export default async function JobPage({
   const chatOpen = showPrivate && !!job.assignedTechnicianId && (job.status === "assigned" || job.status === "completed");
   const paid = showPrivate && job.status !== "open";
   const handoverOn = job.handover !== "onsite";
-  const [loadedOffer, loadedOffers, loadedReview, loadedPayment, loadedDispute, loadedMessages, loadedAdminMessages, loadedQuote, loadedQuotes] = (await early)!;
+  const [loadedOffer, loadedOffers, loadedReview, loadedPayments, loadedDispute, loadedMessages, loadedAdminMessages, loadedQuote, loadedQuotes] = (await early)!;
   const myOffer = isTech ? loadedOffer : null;
   const offers = isOwner ? loadedOffers : [];
   const review = job.status === "completed" && showPrivate ? loadedReview : null;
-  const payment = paid ? loadedPayment : null;
+  const pays = paid ? loadedPayments : [];
+  const stage = payStage(pays);
+  // Truthy once any money is in (old full payment, or a deposit).
+  const payment = pays.length ? pays : null;
+  const held = pays.some((p) => p.status === "held");
+  const net = (st: string) => pays.filter((p) => p.status === st).reduce((sum, p) => sum + p.amount - p.fee, 0);
+  const techNet = { held: net("held"), released: net("released") };
   const dispute = paid ? loadedDispute : null;
   const messages = chatOpen ? loadedMessages : [];
   // Customers only see their own jobs; technicians see open jobs, or closed ones they offered on.
@@ -92,16 +99,20 @@ export default async function JobPage({
   const techCard = DISPATCH_MODE && isOwner ? await getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null;
 
   const accepted = offers.find((o) => o.status === "accepted");
+  // Rate shown before the deposit locks it.
+  const rateNow = myOffer && !payment ? await currentCenterRate() : null;
   // Real payments: PromptPay QR for the exact price. Simulated mode keeps the old one-click button.
   const live = paymentMode() === "live";
-  const needsPay = isOwner && job.status === "assigned" && !payment && !!accepted;
+  const needsPay = isOwner && job.status === "assigned" && stage !== "paid" && !!accepted;
+  const split = accepted ? splitDue(accepted) : null;
+  const due = split ? (stage === "deposit" ? split.deposit : split.balance) : 0;
   const info = live && needsPay ? payInfo() : null;
   const [qrSvg, slip, handoverPhotos] = await Promise.all([
-    info && accepted ? promptPayQrSvg(info.promptPayId, accepted.price) : null,
+    info && due > 0 ? promptPayQrSvg(info.promptPayId, due) : null,
     live && needsPay ? getLatestSlip(job.id) : null,
     showPrivate && handoverOn && job.status !== "open" ? listHandoverPhotos(job.id, job.customerId) : [],
   ]);
-  const payLabel = (p: NonNullable<typeof payment>) =>
+  const payLabel = (p: (typeof pays)[number]) =>
     p.status === "held" ? t("พักไว้ที่ระบบ") : p.status === "released" ? t("โอนให้ช่างแล้ว") : t("คืนเงินให้ลูกค้าแล้ว");
   const reviewBlock = review && (
     <div className="mt-4 rounded-xl bg-amber-50 p-4">
@@ -482,61 +493,83 @@ export default async function JobPage({
                   {job.status === "quoted" && t("ตรวจราคาและช่าง แล้วกดยืนยันเพื่อชำระเงิน")}
                   {job.status === "declined" && t("แอดมินไม่รับคำขอนี้ ส่งคำขอใหม่ได้ทุกเมื่อ")}
                   {job.status === "assigned" &&
-                    (payment
+                    (stage === "paid"
                       ? t("{name} รับงานแล้ว เงินพักไว้ที่ระบบ กดยืนยันเมื่องานเสร็จเพื่อจ่ายช่าง", { name: accepted?.technician.name ?? t("ช่าง") })
-                      : t("เลือก {name} แล้ว ชำระเงินเข้าระบบเพื่อให้ช่างเริ่มงาน หรือยกเลิกถ้าเปลี่ยนใจ", { name: accepted?.technician.name ?? t("ช่าง") }))}
+                      : stage === "balance"
+                        ? t("{name} เริ่มงานได้แล้ว จ่ายส่วนที่เหลือเมื่องานเสร็จ แล้วกดยืนยันว่างานเสร็จ", { name: accepted?.technician.name ?? t("ช่าง") })
+                        : t("เลือก {name} แล้ว จ่ายมัดจำเพื่อให้ช่างเริ่มงาน หรือยกเลิกถ้าเปลี่ยนใจ", { name: accepted?.technician.name ?? t("ช่าง") }))}
                   {job.status === "completed" && t("งานนี้เสร็จสิ้นแล้ว")}
                   {job.status === "cancelled" && t("งานนี้ถูกยกเลิกแล้ว")}
                 </p>
                 <div className="mt-4">
                   {(job.status === "open" || job.status === "quoted") && <JobStatusButton jobId={job.id} to="cancelled" />}
-                  {job.status === "assigned" && !payment && accepted && (
+                  {needsPay && accepted && split && (
                     <div className="space-y-2">
+                      <p className="text-sm font-semibold text-foreground">
+                        {stage === "deposit" ? t("จ่ายมัดจำ (ครั้งที่ 1 จาก 2)") : t("จ่ายส่วนที่เหลือ (ครั้งที่ 2 จาก 2)")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {stage === "deposit"
+                          ? t("ค่าแรงครึ่งหนึ่ง {labor} + ค่าเดินทาง {travel} + ค่าอะไหล่ {parts}", {
+                              labor: baht(split.depositLabor, t),
+                              travel: baht(accepted.travelFee, t),
+                              parts: baht(accepted.partsTotal, t),
+                            })
+                          : t("ค่าแรงส่วนที่เหลือ {labor}", { labor: baht(split.balance, t) })}
+                      </p>
                       {live ? (
                         info && qrSvg ? (
                           <PayPanel
                             jobId={job.id}
-                            amount={accepted.price}
+                            amount={due}
                             qrSvg={qrSvg}
                             bankName={info.bankName}
                             accountNo={info.accountNo}
                             accountName={info.accountName}
-                            slip={slip}
+                            slip={slip?.transfer === stage ? slip : null}
                           />
                         ) : (
                           <p role="alert" className="text-sm text-destructive">{t("ระบบรับชำระเงินยังไม่พร้อมใช้งาน กรุณาติดต่อทีมงาน")}</p>
                         )
                       ) : (
                         <>
-                          <p className="text-2xl font-bold text-primary">{baht(accepted.price, t)}</p>
+                          <p className="text-2xl font-bold text-primary">{baht(due, t)}</p>
                           <ActionButton
                             url={`/api/jobs/${job.id}/pay`}
                             label={t("ชำระเงินเข้าระบบ (จำลอง)")}
-                            confirmText={t("ชำระ {amount} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)", { amount: accepted.price.toLocaleString("en-US") })}
+                            confirmText={t("ชำระ {amount} บาทเข้าระบบ? (ระบบจำลอง ไม่มีการตัดเงินจริง)", { amount: due.toLocaleString("en-US") })}
                           />
                           <p className="text-xs text-muted-foreground">{t("เงินจะพักไว้ที่ระบบ และโอนให้ช่างเมื่อคุณยืนยันว่างานเสร็จ")}</p>
                         </>
                       )}
-                      <div className="pt-2">
-                        <JobStatusButton jobId={job.id} to="cancelled" />
-                      </div>
+                      {stage === "deposit" && (
+                        <div className="pt-2">
+                          <JobStatusButton jobId={job.id} to="cancelled" />
+                        </div>
+                      )}
                     </div>
                   )}
-                  {job.status === "assigned" && payment && <JobStatusButton jobId={job.id} to="completed" />}
+                  {job.status === "assigned" && stage === "paid" && <JobStatusButton jobId={job.id} to="completed" />}
                 </div>
-                {payment && (
-                  <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-                    {t("ชำระแล้ว")} {baht(payment.amount, t)} · {payLabel(payment)}
-                    {payment.receiptNo && (
-                      <>
-                        {" · "}
-                        <Link href={`/jobs/${job.id}/receipts/${payment.receiptNo}`} className="font-medium text-primary underline underline-offset-2">
-                          {t("ดูใบเสร็จ")}
-                        </Link>
-                      </>
-                    )}
-                  </p>
-                )}
+                {pays
+                  .filter((p) => p.kind === "labor")
+                  .map((p) => {
+                    const parts = pays.find((x) => x.transfer === p.transfer && x.kind === "parts");
+                    return (
+                      <p key={p.id} className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                        {p.transfer === "deposit" ? t("จ่ายมัดจำแล้ว") : p.transfer === "balance" ? t("จ่ายส่วนที่เหลือแล้ว") : t("ชำระแล้ว")}{" "}
+                        {baht(p.amount + (parts?.amount ?? 0), t)} · {payLabel(p)}
+                        {p.receiptNo && (
+                          <>
+                            {" · "}
+                            <Link href={`/jobs/${job.id}/receipts/${p.receiptNo}`} className="font-medium text-primary underline underline-offset-2">
+                              {t("ดูใบเสร็จ")}
+                            </Link>
+                          </>
+                        )}
+                      </p>
+                    );
+                  })}
                 {job.status === "completed" &&
                   accepted &&
                   (review ? (
@@ -552,7 +585,7 @@ export default async function JobPage({
               </section>
             )}
 
-            {showPrivate && (dispute || (job.status === "assigned" && payment?.status === "held")) && (
+            {showPrivate && (dispute || (job.status === "assigned" && held)) && (
               <section className={card} aria-labelledby="dispute-title">
                 <h2 id="dispute-title" className="font-semibold text-foreground">
                   {dispute ? t("การแจ้งปัญหา") : t("มีปัญหากับงานนี้?")}
@@ -613,13 +646,20 @@ export default async function JobPage({
                         {!payment
                           ? job.status === "cancelled"
                             ? t("ลูกค้ายกเลิกก่อนชำระเงิน")
-                            : t("รอลูกค้าชำระเงินเข้าระบบ")
-                          : payment.status === "held"
-                            ? t("ลูกค้าชำระแล้ว · ได้รับ {amount} เมื่อปิดงาน", { amount: baht(payment.amount - payment.fee, t) })
-                            : payment.status === "released"
-                              ? t("โอนเข้ากระเป๋าแล้ว {amount}", { amount: baht(payment.amount - payment.fee, t) })
-                              : t("คืนเงินให้ลูกค้าแล้ว")}
-                        {!payment && job.status === "assigned" && ` · ${t("คุณจะได้รับ {amount} หลังหักค่าบริการ", { amount: baht(myOffer.price - feeOf(myOffer.price - (myOffer.parts_total ?? 0)), t) })}`}
+                            : t("รอลูกค้าจ่ายมัดจำ")
+                          : techNet.released === 0 && techNet.held === 0
+                            ? t("คืนเงินให้ลูกค้าแล้ว")
+                            : [
+                                techNet.released > 0 && t("โอนเข้ากระเป๋าแล้ว {amount}", { amount: baht(techNet.released, t) }),
+                                techNet.held > 0 && t("รอปิดงาน {amount}", { amount: baht(techNet.held, t) }),
+                                stage === "balance" && job.status === "assigned" && t("รอลูกค้าจ่ายส่วนที่เหลือ"),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        {!payment && job.status === "assigned" && rateNow !== null &&
+                          ` · ${t("คุณจะได้รับ {amount} หลังหักค่าบริการ", {
+                            amount: baht(myOffer.price - centerFee(myOffer.price - (myOffer.travel_fee ?? 0) - (myOffer.parts_total ?? 0), rateNow), t),
+                          })}`}
                       </p>
                     )}
                     {job.status === "completed" && (

@@ -87,6 +87,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
                 <dd className="font-mono font-medium text-foreground">{q.quoteNo}</dd>
               </div>
             )}
+            {q.transfer !== "full" && (
+              <div>
+                <dt className="text-muted-foreground">{t("งวดการชำระ")}</dt>
+                <dd className="font-medium text-foreground">{q.transfer === "deposit" ? t("มัดจำ (ครั้งที่ 1 จาก 2)") : t("ส่วนที่เหลือ (ครั้งที่ 2 จาก 2)")}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-muted-foreground">{t("สถานะ")}</dt>
               <dd className="mt-0.5">
@@ -100,7 +106,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
           <div className="border-t border-border pt-3 text-sm">
             <div className={line}>
-              <span className="text-foreground">{t("ค่าบริการ")}</span>
+              <span className="text-foreground">
+                {q.servicePrice === null
+                  ? t("ค่าบริการ")
+                  : q.transfer === "deposit"
+                  ? t("มัดจำค่าแรง 50% (จากค่าแรง {total})", { total: baht(q.laborTotal ?? 0, t) })
+                  : q.transfer === "balance"
+                    ? t("ค่าแรงส่วนที่เหลือ (จากค่าแรง {total})", { total: baht(q.laborTotal ?? 0, t) })
+                    : t("ค่าบริการ")}
+              </span>
               <span className="tabular-nums text-foreground">{baht(q.servicePrice ?? q.amount, t)}</span>
             </div>
             {q.travelKm !== null && (

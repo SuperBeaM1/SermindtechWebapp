@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { supabase } from "./db";
 import { payInfo } from "./payment-config";
-import { PlatformError, getPayment, isId, notify, payForJob } from "./platform";
+import { PlatformError, getPayments, isId, nextDue, notify, payNext, payStage } from "./platform";
 import { slipProblem, verifySlipImage } from "./slip";
 
 const BUCKET = "certificates"; // private; slips live under "slips/"
@@ -20,7 +20,7 @@ async function notifyAdmins() {
 
 }
 
-export type SlipState = { status: "verified" | "pending_review" | "rejected"; note: string; createdAt: string };
+export type SlipState = { status: "verified" | "pending_review" | "rejected"; note: string; createdAt: string; transfer: "full" | "deposit" | "balance" };
 
 function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(`Supabase: ${res.error.message}`);
@@ -32,7 +32,7 @@ export async function getLatestSlip(jobId: string): Promise<SlipState | null> {
   if (!isId(jobId)) return null;
   const res = await supabase
     .from("payment_slips")
-    .select("status, note, created_at")
+    .select("status, note, created_at, transfer")
     .eq("job_id", jobId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -43,7 +43,7 @@ export async function getLatestSlip(jobId: string): Promise<SlipState | null> {
     return null;
   }
   const r = res.data;
-  return r ? { status: r.status as SlipState["status"], note: r.note, createdAt: r.created_at } : null;
+  return r ? { status: r.status as SlipState["status"], note: r.note, createdAt: r.created_at, transfer: r.transfer as SlipState["transfer"] } : null;
 }
 
 /**
@@ -67,18 +67,9 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
   );
   if (!job || job.customer_id !== customerId) throw new PlatformError("ไม่พบงานนี้");
   if (job.status !== "assigned" || !job.assigned_technician_id) throw new PlatformError("ชำระเงินได้หลังเลือกช่างแล้วเท่านั้น");
-  if (await getPayment(jobId)) throw new PlatformError("งานนี้ชำระเงินแล้ว");
-  const offer = check(
-    await supabase
-      .from("job_offers")
-      .select("price")
-      .eq("job_id", jobId)
-      .eq("technician_id", job.assigned_technician_id)
-      .eq("status", "accepted")
-      .maybeSingle(),
-  );
-  if (!offer) throw new PlatformError("ไม่พบข้อเสนอที่ตกลงกันไว้");
-  const price = offer.price as number;
+  const due = await nextDue(jobId, job.assigned_technician_id);
+  if (!due) throw new PlatformError("งานนี้ชำระเงินครบแล้ว");
+  const price = due.amount;
 
   const since = new Date(Date.now() - 3600_000).toISOString();
   const recent = check(await supabase.from("payment_slips").select("status").eq("job_id", jobId).gte("created_at", since)) ?? [];
@@ -99,7 +90,7 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
   const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
   if (up.error) throw new Error(`Supabase storage: ${up.error.message}`);
   const drop = () => supabase.storage.from(BUCKET).remove([path]);
-  const row = { job_id: jobId, customer_id: customerId, amount: price, storage_path: path, ...(hashReady ? { image_hash: imageHash } : {}) };
+  const row = { job_id: jobId, customer_id: customerId, amount: price, transfer: due.stage, storage_path: path, ...(hashReady ? { image_hash: imageHash } : {}) };
 
   if (outcome.kind !== "ok") {
     const pend = await supabase.from("payment_slips").insert({ ...row, status: "pending_review", note: outcome.note });
@@ -126,7 +117,7 @@ export async function submitSlip(jobId: string, customerId: string, file: File):
   }
   if (ins.error) throw new Error(`Supabase: ${ins.error.message}`);
   try {
-    await payForJob(jobId, customerId);
+    await payNext(jobId, customerId);
   } catch (e) {
     if (!(e instanceof PlatformError)) throw e;
     // Money may have arrived but the job moved on: an admin decides what to do with it.
@@ -174,12 +165,14 @@ export async function adminPendingSlips() {
 export async function decideSlip(id: string, approve: boolean, note: string) {
   if (!isId(id)) return "not_found" as const;
   const s = check(
-    await supabase.from("payment_slips").select("job_id, customer_id, status").eq("id", id).eq("status", "pending_review").maybeSingle(),
+    await supabase.from("payment_slips").select("job_id, customer_id, status, transfer").eq("id", id).eq("status", "pending_review").maybeSingle(),
   );
   if (!s) return "not_found" as const;
   const clean = note.trim().slice(0, 300);
   if (approve) {
-    await payForJob(s.job_id, s.customer_id); // throws PlatformError when the job can no longer be paid
+    // The slip must pay the transfer that is due now (a deposit slip cannot settle the balance).
+    if (payStage(await getPayments(s.job_id)) !== s.transfer) throw new PlatformError("สลิปนี้ไม่ตรงกับยอดที่ต้องชำระตอนนี้ กรุณาปฏิเสธแล้วให้ลูกค้าส่งใหม่");
+    await payNext(s.job_id, s.customer_id); // throws PlatformError when the job can no longer be paid
     check(
       await supabase
         .from("payment_slips")

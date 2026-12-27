@@ -26,6 +26,10 @@ export type ReceiptDoc = {
   parts: PartRow[];
   amount: number;
   quoteNo: string | null;
+  /** Which transfer this receipt is for. Deposit and balance list only that transfer's share of the labor. */
+  transfer: "full" | "deposit" | "balance";
+  /** Full labor of the job, shown on deposit and balance receipts for context. */
+  laborTotal: number | null;
   status: "paid" | "refunded";
   refundedAt: string | null;
   /** True when an admin opens a receipt that is not their own. */
@@ -39,7 +43,7 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
     await supabase
       .from("payments")
       .select(
-        `receipt_no, amount, status, created_at, refunded_at, customer_id,
+        `receipt_no, amount, status, created_at, refunded_at, customer_id, transfer,
          quote:job_quotes(quote_no, service_price, travel_km, travel_fee, parts),
          technician:app_users!payments_technician_id_fkey(first_name, last_name),
          customer:app_users!payments_customer_id_fkey(first_name, last_name),
@@ -55,6 +59,7 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
       .from("payment_slips")
       .select("trans_ref, paid_at")
       .eq("job_id", jobId)
+      .eq("transfer", p.transfer)
       // pending_review too: an admin approval pays first, then marks the slip verified.
       .in("status", ["verified", "pending_review"])
       .order("created_at", { ascending: false })
@@ -63,6 +68,14 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
   );
   const q = p.quote as unknown as { quote_no: string; service_price: number; travel_km: number | null; travel_fee: number; parts: PartRow[] | null } | null;
   const job = p.job as unknown as { id: string; title: string };
+  const transfer = p.transfer as ReceiptDoc["transfer"];
+  // A deposit transfer also carries a parts row (no receipt number of its own).
+  const partsRow =
+    transfer === "deposit"
+      ? check(await supabase.from("payments").select("amount").eq("job_id", jobId).eq("transfer", "deposit").eq("kind", "parts").maybeSingle())
+      : null;
+  const laborTotal = q ? q.service_price : null;
+  const travel = q ? q.travel_fee : 0;
   return {
     receiptNo: p.receipt_no as string,
     jobId: job.id,
@@ -72,12 +85,15 @@ export async function getReceiptDoc(jobId: string, receiptNo: string, viewer: { 
     technicianName: name(p.technician as unknown as Person),
     method: slip ? "slip" : "simulated",
     transRef: slip?.trans_ref ?? null,
-    servicePrice: q ? q.service_price : null,
-    travelKm: q && q.travel_km !== null ? Number(q.travel_km) : null,
-    travelFee: q ? q.travel_fee : 0,
-    parts: q?.parts ?? [],
-    amount: p.amount,
+    // Deposit row = labor half + travel; balance row = labor rest.
+    servicePrice: !q ? null : transfer === "deposit" ? p.amount - travel : transfer === "balance" ? p.amount : q.service_price,
+    travelKm: q && q.travel_km !== null && transfer !== "balance" ? Number(q.travel_km) : null,
+    travelFee: transfer === "balance" ? 0 : travel,
+    parts: transfer === "balance" ? [] : (q?.parts ?? []),
+    amount: p.amount + (partsRow?.amount ?? 0),
     quoteNo: q?.quote_no ?? null,
+    transfer,
+    laborTotal,
     status: p.status === "refunded" ? "refunded" : "paid",
     refundedAt: p.refunded_at,
     adminView: viewer.id !== p.customer_id,

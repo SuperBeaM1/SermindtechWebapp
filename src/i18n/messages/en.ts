@@ -336,6 +336,18 @@ const en: Messages = {
   "กรุณากรอกชื่อ (ไม่เกิน {n} ตัวอักษร)": "Please enter your name (up to {n} characters)",
   "เล่าอาการ {a}–{b} ตัวอักษร": "Describe the problem in {a}–{b} characters",
   "ประเภทงาน": "Category",
+  "จ่ายมัดจำแล้ว": "Deposit paid",
+  "ส่วนแบ่งของศูนย์": "Center share",
+  "ศูนย์หักจากค่าแรงเท่านั้น 20% จนถึงวันหมดโปร หลังจากนั้น 30% สัดส่วนล็อกตอนลูกค้าจ่ายมัดจำ": "The center takes 20% of labor only until the promo ends, then 30%. The rate is locked when the customer pays the deposit.",
+  "ตอนนี้หัก {n}%": "Currently {n}%",
+  "วันสุดท้ายของโปรโมชัน": "Last day of the promotion",
+  "เว้นว่างแล้วบันทึก = จบโปรทันที": "Leave empty and save to end the promotion now",
+  "งานนี้ชำระเงินครบแล้ว": "This job is fully paid",
+  "สลิปนี้ไม่ตรงกับยอดที่ต้องชำระตอนนี้ กรุณาปฏิเสธแล้วให้ลูกค้าส่งใหม่": "This slip does not match the amount due now. Reject it and ask the customer to send a new one.",
+  "ลูกค้าจ่ายมัดจำแล้ว": "The customer paid the deposit",
+  "จ่ายมัดจำสำเร็จ": "Deposit paid",
+  "ลูกค้าจ่ายส่วนที่เหลือครบแล้ว": "The customer paid the rest",
+  "ชำระเงินครบแล้ว": "Fully paid",
 };
 
 export default en;

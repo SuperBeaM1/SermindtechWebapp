@@ -32,6 +32,8 @@ export type Job = {
 export type Offer = {
   id: string;
   price: number;
+  travelFee: number;
+  partsTotal: number;
   message: string;
   status: "pending" | "accepted" | "rejected";
   createdAt: string;
@@ -251,7 +253,7 @@ export async function listOffers(jobId: string): Promise<Offer[]> {
     await supabase
       .from("job_offers")
       .select(
-        "id, price, message, status, created_at, tech:app_users!job_offers_technician_id_fkey(id, first_name, last_name, phone, technician_profiles(skills, experience_years, education_level, verified_at), certificates(count))",
+        "id, price, travel_fee, parts_total, message, status, created_at, tech:app_users!job_offers_technician_id_fkey(id, first_name, last_name, phone, technician_profiles(skills, experience_years, education_level, verified_at), certificates(count))",
       )
       .eq("job_id", jobId)
       .order("price", { ascending: true }),
@@ -270,6 +272,8 @@ export async function listOffers(jobId: string): Promise<Offer[]> {
     return {
       id: o.id,
       price: o.price,
+      travelFee: o.travel_fee ?? 0,
+      partsTotal: o.parts_total ?? 0,
       message: o.message,
       status: o.status as Offer["status"],
       createdAt: o.created_at,
@@ -292,7 +296,7 @@ export async function getMyOffer(jobId: string, technicianId: string) {
   return check(
     await supabase
       .from("job_offers")
-      .select("price, parts_total, message, status")
+      .select("price, travel_fee, parts_total, message, status")
       .eq("job_id", jobId)
       .eq("technician_id", technicianId)
       .maybeSingle(),

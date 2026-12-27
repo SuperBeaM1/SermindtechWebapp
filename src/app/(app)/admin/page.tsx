@@ -13,6 +13,8 @@ import { adminCandidatesFor, adminListRequests } from "@/lib/dispatch-db";
 import { DISPATCH_MODE, OPEN_CATEGORIES } from "@/lib/dispatch";
 import { listCatalog } from "@/lib/catalog-db";
 import { AdminCatalog } from "@/components/AdminCatalog";
+import { AdminPromoForm } from "@/components/AdminPromoForm";
+import { currentCenterRate, getPromoUntil } from "@/lib/settings";
 import { AppHeader, StatusBadge } from "@/components/AppHeader";
 import { EmptyState } from "@/components/JobCard";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
@@ -242,8 +244,13 @@ async function Requests({ meId }: { meId: string }) {
 }
 
 async function Catalog() {
-  const items = await listCatalog();
-  return <AdminCatalog items={items} categories={OPEN_CATEGORIES} />;
+  const [items, promoUntil, rate] = await Promise.all([listCatalog(), getPromoUntil(), currentCenterRate()]);
+  return (
+    <div className="space-y-6">
+      <AdminPromoForm promoUntil={promoUntil} ratePct={Math.round(rate * 100)} />
+      <AdminCatalog items={items} categories={OPEN_CATEGORIES} />
+    </div>
+  );
 }
 
 async function Verifications() {

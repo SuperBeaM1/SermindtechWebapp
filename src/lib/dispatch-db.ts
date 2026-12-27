@@ -7,6 +7,7 @@ import { notify, tellAdmins } from "./platform";
 import { technicianPhotoUrl } from "./tech-extras";
 import { getCatalogItem } from "./catalog-db";
 import { isQuoteNo, partsErrors, quoteTotals, type PartRow } from "./quote-math";
+import { currentCenterRate } from "./settings";
 
 // Admin-dispatch data: the admin's request queue, candidate technicians, decline, quote, and the customer's view of a quote.
 const PHOTO_BUCKET = "job-photos";
@@ -264,7 +265,7 @@ export async function sendQuote(i: {
   const before = check(
     await supabase.from("job_offers").select("technician_id").eq("job_id", i.jobId).eq("status", "pending").neq("technician_id", i.technicianId),
   );
-  const totals = quoteTotals({ servicePrice: q.servicePrice, travelFee: q.travelFee, parts });
+  const totals = quoteTotals({ servicePrice: q.servicePrice, travelFee: q.travelFee, parts }, await currentCenterRate());
   const { data, error } = await supabase.rpc("admin_quote", {
     p_job_id: i.jobId,
     p_technician_id: i.technicianId,

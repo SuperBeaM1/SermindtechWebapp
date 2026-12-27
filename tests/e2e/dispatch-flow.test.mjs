@@ -45,16 +45,27 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
   const job = await row("jobs", { id: jobId }, "status, assigned_technician_id");
   assert.deepEqual([job.status, job.assigned_technician_id], ["assigned", tech.id]);
 
+  // Deposit: half the labor (250) + full travel (35). Balance: the other 250.
   const pay = await api(`/api/jobs/${jobId}/pay`, { user: customer });
   assert.equal(pay.status, 200, JSON.stringify(pay.body));
-  const held = await row("payments", { job_id: jobId }, "status, amount");
-  assert.equal(held.status, "held");
-  assert.equal(held.amount, 535);
+  const dep = await row("payments", { job_id: jobId, transfer: "deposit" }, "status, amount");
+  assert.deepEqual([dep.status, dep.amount], ["held", 285]);
+
+  // The job cannot be closed before the balance is paid.
+  assert.notEqual((await api(`/api/jobs/${jobId}/status`, { user: customer, json: { to: "completed" } })).status, 200);
+  assert.equal((await row("jobs", { id: jobId }, "status")).status, "assigned");
+
+  const pay2 = await api(`/api/jobs/${jobId}/pay`, { user: customer });
+  assert.equal(pay2.status, 200, JSON.stringify(pay2.body));
+  assert.equal((await row("payments", { job_id: jobId, transfer: "balance" }, "amount")).amount, 250);
+  assert.notEqual(pay2.body.receiptNo, pay.body.receiptNo);
+  assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 409);
 
   const done = await api(`/api/jobs/${jobId}/status`, { user: customer, json: { to: "completed" } });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "completed");
-  assert.equal((await row("payments", { job_id: jobId }, "status")).status, "released");
+  for (const transfer of ["deposit", "balance"])
+    assert.equal((await row("payments", { job_id: jobId, transfer }, "status")).status, "released");
 
   const rev = await api(`/api/jobs/${jobId}/review`, { user: customer, json: { rating: 5, comment: "ดีมาก" } });
   assert.equal(rev.status, 200, JSON.stringify(rev.body));

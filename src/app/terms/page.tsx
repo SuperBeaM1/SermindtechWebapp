@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL_CONTACT_EMAIL } from "@/lib/legal";
-import { PLATFORM_FEE_RATE } from "@/lib/platform-shared";
+import { CENTER_RATE, CENTER_RATE_PROMO } from "@/lib/split";
 import { paymentMode } from "@/lib/payment-config";
 import { getI18n } from "@/i18n/server";
 
@@ -15,7 +15,6 @@ export async function generateMetadata() {
 
 export default async function TermsPage() {
   const { t } = await getI18n("legal");
-  const fee = Math.round(PLATFORM_FEE_RATE * 100);
   const live = paymentMode() === "live";
   return (
     <LegalPage title={t("ข้อตกลงการใช้งาน")}>
@@ -61,7 +60,13 @@ export default async function TermsPage() {
           <li>
             {t("หลังเลือกช่าง ลูกค้าชำระราคาที่ตกลงเข้าระบบ เงินจะพักไว้ที่แพลตฟอร์ม และโอนให้ช่างเมื่อลูกค้ายืนยันว่างานเสร็จ หรือเมื่อแอดมินตัดสินข้อพิพาท")}
           </li>
-          <li>{t("แพลตฟอร์มหักค่าบริการ {n}% จากราคางานก่อนโอนให้ช่าง", { n: fee })}</li>
+          <li>
+            {t("แพลตฟอร์มหักส่วนแบ่ง {n}% จากค่าแรงก่อนโอนให้ช่าง (ช่วงโปรโมชันหัก {promo}%) ค่าเดินทางและค่าอะไหล่ไม่ถูกหัก", {
+              n: Math.round(CENTER_RATE * 100),
+              promo: Math.round(CENTER_RATE_PROMO * 100),
+            })}
+          </li>
+          <li>{t("ลูกค้าจ่ายมัดจำค่าแรงครึ่งหนึ่ง พร้อมค่าเดินทางและค่าอะไหล่เต็มจำนวนก่อนเริ่มงาน และจ่ายค่าแรงส่วนที่เหลือก่อนยืนยันว่างานเสร็จ")}</li>
           <li>{t("ช่างถอนเงินจากกระเป๋าเข้าบัญชีธนาคารที่ตั้งไว้ ซึ่งต้องเป็นบัญชีในชื่อของช่างเอง ขั้นต่ำ 100 บาท")}</li>
           <li>
             {live

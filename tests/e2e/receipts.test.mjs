@@ -33,15 +33,15 @@ const seq = (no) => Number(no.split("-")[2]);
 
 test("payment issues a receipt number", async () => {
   const jobId = await paidJob();
-  const p = await row("payments", { job_id: jobId }, "receipt_no, quote_id");
+  const p = await row("payments", { job_id: jobId, kind: "labor" }, "receipt_no, quote_id");
   assert.match(p.receipt_no, /^RC-\d{4}-\d{6,}$/);
   const [v1] = await quotes(jobId);
   assert.equal(p.quote_id, v1.id);
 });
 
 test("receipt numbers increase", async () => {
-  const a = (await row("payments", { job_id: await paidJob() }, "receipt_no")).receipt_no;
-  const b = (await row("payments", { job_id: await paidJob() }, "receipt_no")).receipt_no;
+  const a = (await row("payments", { job_id: await paidJob(), kind: "labor" }, "receipt_no")).receipt_no;
+  const b = (await row("payments", { job_id: await paidJob(), kind: "labor" }, "receipt_no")).receipt_no;
   assert.ok(seq(b) > seq(a), `${b} should follow ${a}`);
 });
 
@@ -51,13 +51,15 @@ test("refund stamps refunded_at", async () => {
   assert.equal(d.status, 200, JSON.stringify(d.body));
   const r = await api(`/api/admin/disputes/${jobId}`, { user: admin, json: { decision: "refund", note: "คืนเงิน" } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  const p = await row("payments", { job_id: jobId }, "status, refunded_at");
+  const p = await row("payments", { job_id: jobId, kind: "labor" }, "status, refunded_at");
   assert.equal(p.status, "refunded");
   assert.ok(p.refunded_at);
+  // Parts money was released when the deposit came in: a refund does not take it back.
+  assert.equal((await row("payments", { job_id: jobId, kind: "parts" }, "status")).status, "released");
 });
 
 const page = async (jobId, user) => {
-  const no = (await row("payments", { job_id: jobId }, "receipt_no")).receipt_no;
+  const no = (await row("payments", { job_id: jobId, kind: "labor" }, "receipt_no")).receipt_no;
   return { no, html: String((await api(`/jobs/${jobId}/receipts/${no}`, { user, method: "GET" })).body) };
 };
 
@@ -65,7 +67,8 @@ test("customer sees the receipt", async () => {
   const jobId = await paidJob();
   const { no, html } = await page(jobId, customer);
   const [v1] = await quotes(jobId);
-  for (const s of [no, "ชำระแล้ว", "1,700", v1.quote_no, "SSD 512GB"]) assert.ok(html.includes(s), `receipt shows ${s}`);
+  // Deposit receipt: 250 labor half + free travel + 1,200 parts = 1,450.
+  for (const s of [no, "ชำระแล้ว", "1,450", v1.quote_no, "SSD 512GB", "มัดจำ"]) assert.ok(html.includes(s), `receipt shows ${s}`);
 });
 
 test("only customer and admin can see the receipt", async () => {
@@ -73,7 +76,7 @@ test("only customer and admin can see the receipt", async () => {
   const other = await makeUser("customer");
   for (const u of [other, tech]) {
     const { html } = await page(jobId, u);
-    assert.ok(!html.includes("SSD 512GB") && !html.includes("1,700"), "no receipt content for others");
+    assert.ok(!html.includes("SSD 512GB") && !html.includes("1,450"), "no receipt content for others");
   }
   assert.ok((await page(jobId, admin)).html.includes("SSD 512GB"));
 });
@@ -89,21 +92,21 @@ test("customer is told payment succeeded", async () => {
   const jobId = await paidJob();
   const { no } = await page(jobId, customer);
   const n = await row("notifications", { user_id: customer.id, href: `/jobs/${jobId}/receipts/${no}` }, "title");
-  assert.equal(n.title, "ชำระเงินสำเร็จ");
+  assert.equal(n.title, "จ่ายมัดจำสำเร็จ");
 });
 
 test("receipt without a quote shows one service line", async () => {
   const jobId = await paidJob();
   await db.from("payments").update({ quote_id: null }).eq("job_id", jobId);
   const { html } = await page(jobId, customer);
-  assert.ok(html.includes("ค่าบริการ") && html.includes("1,700") && !html.includes("SSD 512GB"));
+  assert.ok(html.includes("ค่าบริการ") && html.includes("1,450") && !html.includes("SSD 512GB"));
 });
 
 test("receipt shows the slip while the admin's approval is still being saved", async () => {
   const jobId = await paidJob();
   // decideSlip pays first and marks the slip verified right after: the slip is still pending_review in between.
   const { error } = await db.from("payment_slips").insert({
-    job_id: jobId, customer_id: customer.id, amount: 1700, trans_ref: `E2E${Date.now()}`, status: "pending_review", storage_path: "e2e/none.jpg",
+    job_id: jobId, customer_id: customer.id, amount: 1450, transfer: "deposit", trans_ref: `E2E${Date.now()}`, status: "pending_review", storage_path: "e2e/none.jpg",
   });
   assert.equal(error, null);
   const { html } = await page(jobId, customer);
@@ -112,7 +115,7 @@ test("receipt shows the slip while the admin's approval is still being saved", a
 
 test("payment returns its receipt number", async () => {
   const jobId = await paidJob();
-  assert.equal(lastPay.receiptNo, (await row("payments", { job_id: jobId }, "receipt_no")).receipt_no);
+  assert.equal(lastPay.receiptNo, (await row("payments", { job_id: jobId, kind: "labor" }, "receipt_no")).receipt_no);
 });
 
 test("document year follows Thai time", async () => {

@@ -78,7 +78,6 @@ const enLegal: Messages = {
   "ยืนยันว่างานเสร็จเมื่อช่างทำงานครบตามที่ตกลง": "Confirm the job is done once the technician has completed everything as agreed.",
   "การชำระเงินและค่าบริการ": "Payments and fees",
   "หลังเลือกช่าง ลูกค้าชำระราคาที่ตกลงเข้าระบบ เงินจะพักไว้ที่แพลตฟอร์ม และโอนให้ช่างเมื่อลูกค้ายืนยันว่างานเสร็จ หรือเมื่อแอดมินตัดสินข้อพิพาท": "After choosing a technician, the customer pays the agreed price into the system. The money is held by the platform and paid to the technician when the customer confirms the job is done, or when an admin decides a dispute.",
-  "แพลตฟอร์มหักค่าบริการ {n}% จากราคางานก่อนโอนให้ช่าง": "The platform keeps a {n}% service fee from the job price before paying the technician.",
   "ช่างถอนเงินจากกระเป๋าเข้าบัญชีธนาคารที่ตั้งไว้ ซึ่งต้องเป็นบัญชีในชื่อของช่างเอง ขั้นต่ำ 100 บาท": "Technicians withdraw from their wallet to the bank account they have set up, which must be in the technician's own name. The minimum is 100 baht.",
   "ช่วงทดลองให้บริการ (beta) ระบบชำระเงินเป็นระบบจำลอง ยังไม่มีการตัดเงินจริง แพลตฟอร์มจะแจ้งล่วงหน้าก่อนเปิดใช้ระบบชำระเงินจริง": "Beta period: the payment system is a simulation and no real money is charged. The platform will announce it in advance before real payments are switched on.",
   "ห้ามตกลงชำระเงินนอกระบบเพื่อเลี่ยงค่าบริการ": "Do not agree to pay outside the system to avoid the service fee.",
@@ -113,6 +112,8 @@ const enLegal: Messages = {
   "ผู้ว่าจ้างชำระเงินด้วยการโอนผ่านพร้อมเพย์หรือบัญชีธนาคารของแพลตฟอร์มและแนบสลิป เมื่อแพลตฟอร์มตรวจสอบสลิปแล้วเงินจะถูกพักไว้ การคืนเงินให้ผู้ว่าจ้างตามคำตัดสินข้อพิพาทดำเนินการโดยทีมงานด้วยการโอนกลับ": "Customers pay by transfer via PromptPay or the platform's bank account and attach the slip. Once the platform verifies the slip, the money is held. Refunds to customers under a dispute ruling are made by the team transferring the money back",
   "ข้อตกลงนี้ใช้กับการใช้งานเว็บไซต์และบริการ SermindTech (“แพลตฟอร์ม”) เมื่อคุณลงทะเบียนหรือใช้งาน ถือว่าคุณได้อ่าน เข้าใจ และยอมรับข้อตกลงนี้และ": "These terms apply to the SermindTech website and services (the “Platform”). By registering or using it, you confirm that you have read, understood and accepted these terms and the",
   "แพลตฟอร์มเป็นตัวกลางให้ผู้ใช้บริการ (“ลูกค้า”) แจ้งงาน และให้ผู้ให้บริการงานช่าง (“ช่าง”) รับงาน สัญญาจ้างทำงานเกิดขึ้นระหว่างลูกค้ากับช่างโดยตรง แพลตฟอร์มไม่ใช่นายจ้าง ผู้รับเหมา หรือคู่สัญญาในงานนั้น": "The Platform is an intermediary where customers (“Customers”) request jobs and technical service providers (“Technicians”) take them. The work contract is made directly between the Customer and the Technician. The Platform is not an employer, contractor or party to that job.",
+  "แพลตฟอร์มหักส่วนแบ่ง {n}% จากค่าแรงก่อนโอนให้ช่าง (ช่วงโปรโมชันหัก {promo}%) ค่าเดินทางและค่าอะไหล่ไม่ถูกหัก": "The platform takes {n}% of the labor before paying the technician ({promo}% during the promotion). Travel and parts are not charged.",
+  "ลูกค้าจ่ายมัดจำค่าแรงครึ่งหนึ่ง พร้อมค่าเดินทางและค่าอะไหล่เต็มจำนวนก่อนเริ่มงาน และจ่ายค่าแรงส่วนที่เหลือก่อนยืนยันว่างานเสร็จ": "The customer pays half the labor plus full travel and parts before the job starts, and the rest of the labor before confirming the job is done.",
 };
 
 export default enLegal;
