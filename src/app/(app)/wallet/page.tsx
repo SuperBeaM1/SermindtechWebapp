@@ -24,12 +24,13 @@ const card = "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 export default async function WalletPage() {
   const { t } = await getI18n("app");
   const data = preload((id) => Promise.all([getWallet(id), getPayoutAccount(id)]));
+  const rate = currentCenterRate();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "technician") redirect("/dashboard");
   const [w, payout] = (await data)!;
 
-  const ratePct = Math.round((await currentCenterRate()) * 100);
+  const ratePct = Math.round((await rate) * 100);
   return (
     <div className="min-h-dvh">
       <AppHeader role={user.role} />

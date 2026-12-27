@@ -96,21 +96,22 @@ export default async function JobPage({
   const quote = isOwner && job.status === "quoted" ? loadedQuote : null;
   // Customer, and a technician quoted or assigned on the job, see every quote version.
   const quoteHistory = DISPATCH_MODE && (isOwner || isAssignedTech || myOffer?.status === "pending") ? loadedQuotes : [];
-  const techCard = DISPATCH_MODE && isOwner ? await getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null;
-
+  
   const accepted = offers.find((o) => o.status === "accepted");
   // Rate shown before the deposit locks it.
-  const rateNow = myOffer && !payment ? await currentCenterRate() : null;
+  const rateNowP = myOffer && !payment ? currentCenterRate() : null;
   // Real payments: PromptPay QR for the exact price. Simulated mode keeps the old one-click button.
   const live = paymentMode() === "live";
   const needsPay = isOwner && job.status === "assigned" && stage !== "paid" && !!accepted;
   const split = accepted ? splitDue(accepted) : null;
   const due = split ? (stage === "deposit" ? split.deposit : split.balance) : 0;
   const info = live && needsPay ? payInfo() : null;
-  const [qrSvg, slip, handoverPhotos] = await Promise.all([
+  const [qrSvg, slip, handoverPhotos, techCard, rateNow] = await Promise.all([
     info && due > 0 ? promptPayQrSvg(info.promptPayId, due) : null,
     live && needsPay ? getLatestSlip(job.id) : null,
     showPrivate && handoverOn && job.status !== "open" ? listHandoverPhotos(job.id, job.customerId) : [],
+    DISPATCH_MODE && isOwner ? getTechCard(quote?.technicianId ?? job.assignedTechnicianId ?? "") : null,
+    rateNowP,
   ]);
   const payLabel = (p: (typeof pays)[number]) =>
     p.status === "held" ? t("พักไว้ที่ระบบ") : p.status === "released" ? t("โอนให้ช่างแล้ว") : t("คืนเงินให้ลูกค้าแล้ว");

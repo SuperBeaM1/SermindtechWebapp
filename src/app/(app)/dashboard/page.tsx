@@ -160,7 +160,7 @@ const fmtPhone =(p: string) => `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`
 export default async function Dashboard() {
   const { t, locale } = await getI18n("app");
   // Rating data loads with the user; customers never await it.
-  const techData = preload((id) => Promise.all([getRatings([id]), listTechnicianReviews(id)]));
+  const techData = preload((id) => Promise.all([getRatings([id]), listTechnicianReviews(id), DISPATCH_MODE ? getTechSetup(id) : null]));
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const isTech = user.role === "technician";
@@ -169,10 +169,10 @@ export default async function Dashboard() {
     ...(menus[user.role] as { icon: typeof Zap; art: string; title: string; text: string; href?: string }[]),
     ...(admin ? [{ icon: ShieldCheck, art: "escrow", title: "แอดมิน", text: "ตรวจยืนยันตัวตน ถอนเงิน ข้อพิพาท ผู้ใช้ และงาน", href: "/admin" }] : []),
   ];
-  const [ratings, reviews] = isTech
+  const [ratings, reviews, setup] = isTech
     ? (await techData)!
-    : [new Map<string, Rating>(), [] as Review[]];
-  const missing = isTech && DISPATCH_MODE ? missingTechSetup(await getTechSetup(user.id)) : [];
+    : [new Map<string, Rating>(), [] as Review[], null];
+  const missing = isTech && setup ? missingTechSetup(setup) : [];
 
   return (
     <div className="min-h-dvh">
