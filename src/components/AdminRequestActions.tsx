@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActionButton } from "./ActionButton";
 import { useT } from "@/i18n/client";
-import { quoteBreakdown, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN, TRAVEL_FREE_KM } from "@/lib/dispatch";
+import { quoteBreakdown, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN, TRAVEL_FREE_KM, ROAD_FACTOR } from "@/lib/dispatch";
 import { PART_NAME_MAX, PART_PRICE_MAX, PART_QTY_MAX, PARTS_MAX_ROWS, partsErrors, quoteTotals, type PartRow } from "@/lib/quote-math";
 
 type Candidate = { id: string; name: string; hasPin: boolean; km: number | null; rating: { avg: number; count: number } | null; hasPhoto: boolean };
@@ -168,7 +168,7 @@ export function AdminRequestActions({
                       p: (totals?.partsTotal ?? 0).toLocaleString("th-TH"),
                       total: (totals?.total ?? 0).toLocaleString("th-TH"),
                     })}
-              {travel && <span className="block text-xs">{t("ฟรี {n} กม. แรก ระยะเป็นเส้นตรง ตรวจกับช่างแล้วแก้ได้", { n: TRAVEL_FREE_KM })}</span>}
+              {travel && <span className="block text-xs">{t("ฟรี {n} กม. แรก ระยะประมาณตามถนน (เส้นตรง × {f}) ตรวจกับช่างแล้วแก้ได้", { n: TRAVEL_FREE_KM, f: ROAD_FACTOR })}</span>}
             </p>
             <ActionButton
               url={`/api/admin/requests/${jobId}/quote`}

@@ -597,7 +597,6 @@ const enApp: Messages = {
   "บันทึกเป็นสรุปการคุยทางโทรศัพท์ (ลูกค้าเห็นด้วย)": "Save as a phone call summary (the customer sees it too)",
   "พิกัดไม่ถูกต้อง": "Invalid coordinates",
   "ฟรี": "Free",
-  "ฟรี {n} กม. แรก ระยะเป็นเส้นตรง ตรวจกับช่างแล้วแก้ได้": "First {n} km free. Straight-line distance: check with the technician and edit if needed",
   "ฟรีค่าเดินทาง {free} กม. แรกจากช่าง เกินจากนั้นกิโลละ {rate} บาท แอดมินจะแจ้งราคารวมก่อนคุณจ่าย": "Travel is free for the first {free} km from the technician, then {rate} baht per km. The admin tells you the total before you pay",
   "มีคำขอซ่อมใหม่": "New repair request",
   "ลูกค้าขอปรึกษา (ยังไม่สมัคร)": "Guest wants a consult (not signed up)",

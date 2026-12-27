@@ -348,6 +348,7 @@ const en: Messages = {
   "จ่ายมัดจำสำเร็จ": "Deposit paid",
   "ลูกค้าจ่ายส่วนที่เหลือครบแล้ว": "The customer paid the rest",
   "ชำระเงินครบแล้ว": "Fully paid",
+  "ฟรี {n} กม. แรก ระยะประมาณตามถนน (เส้นตรง × {f}) ตรวจกับช่างแล้วแก้ได้": "First {n} km free. Estimated road distance (straight line × {f}); check with the technician and edit if needed.",
 };
 
 export default en;

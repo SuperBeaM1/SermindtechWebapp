@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, sniffImageExt, missingTechSetup, adminThreadOpen } from "./dispatch.ts";
+import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelApplies, travelFee, rankCandidates, roadKm, ROAD_FACTOR, sniffImageExt, missingTechSetup, adminThreadOpen } from "./dispatch.ts";
 
 test("travelFee", () => {
   assert.equal(travelFee(0), 0);
@@ -93,4 +93,16 @@ test("missingTechSetup lists what a technician still has to add", () => {
 test("adminThreadOpen: customer and admin can write only before a technician is assigned", () => {
   for (const s of ["open", "quoted"]) assert.equal(adminThreadOpen(s), true, s);
   for (const s of ["assigned", "completed", "cancelled", "declined"]) assert.equal(adminThreadOpen(s), false, s);
+});
+
+test("roadKm estimates road distance as straight-line × 1.3, rounded to 0.1", () => {
+  assert.equal(ROAD_FACTOR, 1.3);
+  assert.equal(roadKm(10), 13);
+  assert.equal(roadKm(3.3), 4.3);
+});
+
+test("rankCandidates gives road-estimate km, not straight-line", () => {
+  const pool = [{ id: "a", skills: ["x"], lat: 7.0067, lng: 100.4681 }];
+  const [c] = rankCandidates(pool, "x", { lat: 7.0086, lng: 100.4983 });
+  assert.equal(c.km, roadKm(distanceKm({ lat: 7.0067, lng: 100.4681 }, { lat: 7.0086, lng: 100.4983 })));
 });

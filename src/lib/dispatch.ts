@@ -25,6 +25,14 @@ export function distanceKm(a: Point, b: Point): number {
 }
 
 /** Free for the first 5 km, then 7 baht for every started km. */
+/** Roads wind, so a straight line between pins undercounts the drive. */
+export const ROAD_FACTOR = 1.3;
+
+/** Estimated road km from straight-line km, rounded to 0.1. */
+export function roadKm(straightKm: number): number {
+  return Math.round(straightKm * ROAD_FACTOR * 10) / 10;
+}
+
 export function travelFee(km: number): number {
   return Math.max(0, Math.ceil(km - TRAVEL_FREE_KM)) * TRAVEL_BAHT_PER_KM;
 }
@@ -89,7 +97,7 @@ export function rankCandidates<T extends PoolTech>(pool: T[], category: string, 
     .filter((t) => t.skills.includes(category))
     .map((t) => ({
       ...t,
-      km: t.lat !== null && t.lng !== null && at.lat !== null && at.lng !== null ? distanceKm({ lat: t.lat, lng: t.lng }, { lat: at.lat, lng: at.lng }) : null,
+      km: t.lat !== null && t.lng !== null && at.lat !== null && at.lng !== null ? roadKm(distanceKm({ lat: t.lat, lng: t.lng }, { lat: at.lat, lng: at.lng })) : null,
     }))
     .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
 }
