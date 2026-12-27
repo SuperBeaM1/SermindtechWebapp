@@ -4,7 +4,7 @@
 export const DISPATCH_MODE = true;
 export const OPEN_CATEGORIES: string[] = ["คอมพิวเตอร์ / IT", "เขียนเว็บ / แอป"];
 
-export const TRAVEL_FREE_KM = 6;
+export const TRAVEL_FREE_KM = 5;
 export const TRAVEL_BAHT_PER_KM = 7;
 export const SERVICE_PRICE_MIN = 100;
 export const SERVICE_PRICE_MAX = 100_000;
@@ -24,7 +24,7 @@ export function distanceKm(a: Point, b: Point): number {
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 10) / 10;
 }
 
-/** Free for the first 6 km, then 7 baht for every started km. */
+/** Free for the first 5 km, then 7 baht for every started km. */
 export function travelFee(km: number): number {
   return Math.max(0, Math.ceil(km - TRAVEL_FREE_KM)) * TRAVEL_BAHT_PER_KM;
 }

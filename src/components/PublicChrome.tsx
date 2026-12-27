@@ -24,6 +24,9 @@ export function PublicHeader({ t, locale }: { t: T; locale: Locale }) {
         >
           {t("เข้าสู่ระบบ")}
         </Link>
+        <Link href="/login/technician" className={`min-h-11 px-4 text-sm hidden sm:inline-flex items-center justify-center rounded-xl bg-ink font-semibold text-white shadow-[0_3px_0_#000] transition-transform active:translate-y-0.5 ${focus}`}>
+          {t("สำหรับช่าง")}
+        </Link>
       </nav>
     </header>
   );

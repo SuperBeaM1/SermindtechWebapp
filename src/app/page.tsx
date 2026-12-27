@@ -6,6 +6,8 @@ import {
   MapPin,
   ShieldCheck,
   Star,
+  UserRound,
+  Wrench,
   Zap,
   ClipboardList,
 } from "lucide-react";
@@ -44,7 +46,7 @@ const features = [
     icon: ClipboardList,
     title: DISPATCH_MODE ? "แอดมินจัดช่างให้" : "โหมดประกาศงาน",
     text: DISPATCH_MODE
-      ? "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 6 กม. แรก"
+      ? "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 5 กม. แรก"
       : "ลงงานโครงการระยะยาว แล้วเลือกช่างที่ใช่จากผู้สมัครได้ด้วยตัวเอง",
   },
   {
@@ -63,7 +65,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const trust = [
   { icon: Gift, text: DISPATCH_MODE ? "ปรึกษาอาการฟรี" : "สมัครและลงงานฟรี" },
   { icon: BadgeCheck, text: "ทีมงานตรวจเอกสารช่าง" },
-  { icon: MapPin, text: "ฟรีค่าเดินทาง 6 กม. แรก" },
+  { icon: MapPin, text: "ฟรีค่าเดินทาง 5 กม. แรก" },
   { icon: Star, text: "ดูรูปและรีวิวช่างก่อนตัดสินใจ" },
 ];
 
@@ -89,7 +91,7 @@ export default async function Home() {
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
               {DISPATCH_MODE
-                ? t("ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 6 กม. แรก")
+                ? t("ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 5 กม. แรก")
                 : t("เชื่อมคุณกับช่างคุณภาพที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ และจ่ายเมื่องานเสร็จจริงเท่านั้น")}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -99,11 +101,20 @@ export default async function Home() {
               >
                 {DISPATCH_MODE ? t("แจ้งซ่อม / ปรึกษาอาการ") : t("สมัครสมาชิกฟรี")} <ArrowRight className="size-5" aria-hidden />
               </Link>
+            </div>
+            <p className="mt-6 text-sm font-semibold text-muted-foreground">{t("มีบัญชีแล้ว? เข้าสู่ระบบ")}</p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2 sm:max-w-lg">
               <Link
                 href="/login"
-                className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="btn-outline inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                {t("ฉันมีบัญชีแล้ว")}
+                <UserRound className="size-5" aria-hidden /> {t("สำหรับผู้ใช้บริการ")}
+              </Link>
+              <Link
+                href="/login/technician"
+                className="h-12 gap-2 px-5 inline-flex items-center justify-center rounded-xl bg-ink font-semibold text-white shadow-[0_3px_0_#000] transition-transform active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Wrench className="size-5" aria-hidden /> {t("สำหรับช่าง")}
               </Link>
             </div>
           </div>

@@ -20,13 +20,13 @@ test("manual quote with parts: totals and fee exclude parts", async () => {
   const q = await quote(jobId, { servicePrice: 500, travelKm: 10, parts: [SSD] });
   assert.equal(q.status, 200, JSON.stringify(q.body));
   const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id, price, parts_total");
-  assert.deepEqual([offer.price, offer.parts_total], [1728, 1200]);
+  assert.deepEqual([offer.price, offer.parts_total], [1735, 1200]);
   assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
   assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 200);
   const pay = await row("payments", { job_id: jobId }, "amount, fee");
-  assert.deepEqual([pay.amount, pay.fee], [1728, 53]);
+  assert.deepEqual([pay.amount, pay.fee], [1735, 54]);
   const [v1] = await quotes(jobId);
-  assert.deepEqual([v1.status, v1.total, v1.fee, v1.parts_total], ["accepted", 1728, 53, 1200]);
+  assert.deepEqual([v1.status, v1.total, v1.fee, v1.parts_total], ["accepted", 1735, 54, 1200]);
 });
 
 test("re-quote keeps history", async () => {

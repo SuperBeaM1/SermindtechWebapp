@@ -34,9 +34,9 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
   assert.equal(q.status, 200, JSON.stringify(q.body));
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "quoted");
 
-  // 10 km: first 6 free, then 4 x 7 = 28 baht.
+  // 10 km: first 5 free, then 5 x 7 = 35 baht.
   const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id, service_price, travel_fee, quoted_by");
-  assert.deepEqual([offer.service_price, offer.travel_fee, offer.quoted_by], [500, 28, admin.id]);
+  assert.deepEqual([offer.service_price, offer.travel_fee, offer.quoted_by], [500, 35, admin.id]);
 
   // Another customer cannot accept this quote.
   assert.notEqual((await api(`/api/offers/${offer.id}/accept`, { user: other })).status, 200);
@@ -49,7 +49,7 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
   assert.equal(pay.status, 200, JSON.stringify(pay.body));
   const held = await row("payments", { job_id: jobId }, "status, amount");
   assert.equal(held.status, "held");
-  assert.equal(held.amount, 528);
+  assert.equal(held.amount, 535);
 
   const done = await api(`/api/jobs/${jobId}/status`, { user: customer, json: { to: "completed" } });
   assert.equal(done.status, 200, JSON.stringify(done.body));

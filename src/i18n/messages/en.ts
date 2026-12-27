@@ -265,7 +265,7 @@ const en: Messages = {
   "สมัครและแจ้งอาการ": "Sign up and describe the problem",
   "เล่าอาการให้แอดมินฟังทางแชทหรือโทร ก่อนตัดสินใจซ่อม": "Talk the problem through with the admin by chat or phone before deciding to repair",
   "แจ้งซ่อม / ปรึกษาอาการ": "Request repair / ask about a problem",
-  "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 6 กม. แรก": "You see the price and the technician's photo before paying. First 6 km of travel free",
+  "แจ้งราคาและส่งรูปช่างให้คุณดูก่อนจ่าย ฟรีค่าเดินทาง 5 กม. แรก": "You see the price and the technician's photo before paying. First 5 km of travel free",
   "แอดมินคุยอาการ แล้วส่งราคาพร้อมรูปและโปรไฟล์ช่างให้คุณดูก่อน ฟรีค่าเดินทาง {free} กม. แรก": "The admin talks through the problem, then sends the price with the technician's photo and profile. First {free} km of travel free",
   "แอดมินคุยอาการแล้วแจ้งค่าบริการก่อนคุณจ่าย ค่าเดินทางฟรี {free} กม. แรกนับจากตำแหน่งช่าง เกินจากนั้นกิโลละ {rate} บาท งานที่นำของไปส่งเองหรืองานเขียนเว็บไม่มีค่าเดินทาง": "The admin talks through the problem and tells you the service price before you pay. Travel is free for the first {free} km from the technician, then {rate} baht per km. Drop-off and web work have no travel fee",
   "แอดมินจัดช่างและแจ้งราคา": "Admin assigns a technician and quotes",
@@ -284,9 +284,9 @@ const en: Messages = {
   "บริการด้วยใจ ครบจบที่เดียว เรียกช่างที่ผ่านการยืนยันตัวตน ปรึกษาอาการฟรี แจ้งราคาก่อนจ่าย": "Service from the heart, all in one place. Call identity-verified technicians, get a free consultation and see the price before you pay.",
   "สำหรับผู้ใช้บริการ": "For customers",
   "ทีมงานตรวจบัตรประชาชนและเอกสารของช่างทุกคน พร้อมผลงานและรีวิวจริงให้ดูก่อนจ้าง": "Our team checks every technician's ID card and documents, with real work and reviews to see before you hire.",
-  "ฟรีค่าเดินทาง 6 กม. แรก": "Free travel for the first 6 km",
+  "ฟรีค่าเดินทาง 5 กม. แรก": "Free travel for the first 5 km",
   "ดูรูปและรีวิวช่างก่อนตัดสินใจ": "See technician photos and reviews before you decide",
-  "ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 6 กม. แรก": "An online technician service centre. Tell us the problem, and our admin assigns a screened technician, tells you the price before you pay, with free travel for the first 6 km.",
+  "ศูนย์บริการช่างออนไลน์ เล่าอาการให้เราฟัง แอดมินจัดช่างที่ผ่านการคัดกรองให้ แจ้งราคาก่อนคุณจ่าย และฟรีค่าเดินทาง 5 กม. แรก": "An online technician service centre. Tell us the problem, and our admin assigns a screened technician, tells you the price before you pay, with free travel for the first 5 km.",
   "เชื่อมคุณกับช่างคุณภาพที่ผ่านการยืนยันตัวตน เรียกได้ไว ดูแลด้วยใจ และจ่ายเมื่องานเสร็จจริงเท่านั้น": "We connect you with identity-verified, quality technicians: quick to call, caring service, and you pay only when the job is really done.",
   "ลงทะเบียน": "Register",
   "แจ้งราคาก่อนจ่ายทุกครั้ง": "Price shown before every payment",
@@ -313,6 +313,7 @@ const en: Messages = {
   "เป็นผู้ใช้บริการ?": "Are you a customer?",
   "เป็นช่าง?": "Are you a technician?",
   "เข้าสู่ระบบสำหรับผู้ใช้บริการ": "Customer sign-in",
+  "มีบัญชีแล้ว? เข้าสู่ระบบ": "Have an account? Sign in",
 };
 
 export default en;

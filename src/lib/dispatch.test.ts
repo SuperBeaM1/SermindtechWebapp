@@ -4,10 +4,10 @@ import { dispatchRequestErrors, distanceKm, quoteBreakdown, roundPin, travelAppl
 
 test("travelFee", () => {
   assert.equal(travelFee(0), 0);
-  assert.equal(travelFee(6), 0);
-  assert.equal(travelFee(6.1), 7);
-  assert.equal(travelFee(9.2), 28);
-  assert.equal(travelFee(20), 98);
+  assert.equal(travelFee(5), 0);
+  assert.equal(travelFee(5.1), 7);
+  assert.equal(travelFee(9.2), 35);
+  assert.equal(travelFee(20), 105);
 });
 
 test("distanceKm two Hat Yai points ≈ 3.3 km", () => {
@@ -28,8 +28,8 @@ test("quoteBreakdown", () => {
     ok: true,
     servicePrice: 500,
     travelKm: 9.2,
-    travelFee: 28,
-    total: 528,
+    travelFee: 35,
+    total: 535,
   });
   assert.deepEqual(quoteBreakdown({ servicePrice: 500, travelKm: 12, travelApplies: false }), {
     ok: true,
