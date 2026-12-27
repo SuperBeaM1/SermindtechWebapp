@@ -42,10 +42,8 @@ const en: Messages = {
   "สอบถามหรือแจ้งปัญหาได้ทาง LINE Official Account": "Ask a question or report a problem on our LINE Official Account.",
 
   // Auth side panel
-  "บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย": "Service from the heart, all in one place: from finding a technician and booking to paying safely.",
   "เรียกช่างด่วน": "Urgent technician call",
   "หาช่างใกล้คุณแบบเรียลไทม์": "Find technicians near you in real time",
-  "จ่ายช่างเมื่องานเสร็จเท่านั้น": "Pay the technician only when the job is done",
   "สะสมผลงานเป็นพอร์ตโฟลิโอ": "Build a portfolio of your work",
 
   // Sign in / sign up / forgot password
@@ -314,6 +312,8 @@ const en: Messages = {
   "เป็นช่าง?": "Are you a technician?",
   "เข้าสู่ระบบสำหรับผู้ใช้บริการ": "Customer sign-in",
   "มีบัญชีแล้ว? เข้าสู่ระบบ": "Have an account? Sign in",
+  "เล่าอาการให้แอดมินฟังทางแชทหรือโทร": "Tell the admin the problem by chat or phone",
+  "บริการด้วยใจ ครบจบที่เดียว ตั้งแต่แจ้งอาการ นัดช่าง จนงานเสร็จ": "Service from the heart, all in one place: from describing the problem and booking a technician to a finished job.",
 };
 
 export default en;

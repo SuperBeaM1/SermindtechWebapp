@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck, Zap, Briefcase, Wallet, Star } from "lucide-react";
+import { ShieldCheck, Briefcase, Wallet, Star, MessageCircle, MapPin } from "lucide-react";
 import { Logo, SLOGAN } from "./Logo";
 import { LanguageMenu } from "./LanguageMenu";
 import { HeroArt } from "./home/HeroArt";
@@ -8,9 +8,9 @@ import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
 
 const points = [
-  { icon: Zap, title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์" },
-  { icon: ShieldCheck, title: "แจ้งราคาก่อนจ่ายทุกครั้ง", text: "จ่ายช่างเมื่องานเสร็จเท่านั้น" },
-  { icon: Briefcase, title: "ช่างมีรายได้เพิ่ม", text: "สะสมผลงานเป็นพอร์ตโฟลิโอ" },
+  { icon: MessageCircle, title: "ปรึกษาอาการฟรี", text: "เล่าอาการให้แอดมินฟังทางแชทหรือโทร" },
+  { icon: ShieldCheck, title: "แจ้งราคาก่อนจ่ายทุกครั้ง", text: "ช่างได้รับเงินเมื่อคุณยืนยันว่างานเสร็จเท่านั้น" },
+  { icon: MapPin, title: "ฟรีค่าเดินทาง 5 กม. แรก", text: "ดูรูปและรีวิวช่างก่อนตัดสินใจ" },
 ];
 
 const techPoints = [
@@ -45,7 +45,7 @@ export async function AuthShell({ children, variant = "customer" }: { children: 
           <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
             {tech
               ? t("เข้าสู่ระบบเพื่อดูงานที่ได้รับ คุยกับลูกค้า และติดตามรายได้ของคุณ")
-              : t("บริการด้วยใจ ครบจบที่เดียว ตั้งแต่หาช่าง นัดงาน จนจ่ายเงินอย่างปลอดภัย")}
+              : t("บริการด้วยใจ ครบจบที่เดียว ตั้งแต่แจ้งอาการ นัดช่าง จนงานเสร็จ")}
           </p>
           <div className={`mt-6 hidden ${tech ? "" : "[@media(min-height:880px)]:block"}`}>
             <div className="relative mx-auto h-[20.5rem] w-full max-w-[26rem]">
