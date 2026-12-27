@@ -20,11 +20,12 @@ export function PublicHeader({ t, locale }: { t: T; locale: Locale }) {
         <LanguageMenu current={locale} />
         <Link
           href="/login"
-          className={`inline-flex min-h-11 items-center btn-outline rounded-xl px-4 text-sm font-semibold ${focus}`}
+          className={`inline-flex min-h-11 items-center justify-center btn-outline rounded-xl px-4 text-sm font-semibold sm:w-40 ${focus}`}
         >
-          {t("เข้าสู่ระบบ")}
+          <span className="sm:hidden">{t("เข้าสู่ระบบ")}</span>
+          <span className="hidden sm:inline">{t("สำหรับผู้ใช้บริการ")}</span>
         </Link>
-        <Link href="/login/technician" className={`min-h-11 px-4 text-sm hidden sm:inline-flex items-center justify-center rounded-xl bg-ink font-semibold text-white shadow-[0_3px_0_#000] transition-transform active:translate-y-0.5 ${focus}`}>
+        <Link href="/login/technician" className={`min-h-11 w-40 px-4 text-sm hidden sm:inline-flex items-center justify-center rounded-xl bg-ink font-semibold text-white shadow-[0_3px_0_#000] transition-transform active:translate-y-0.5 ${focus}`}>
           {t("สำหรับช่าง")}
         </Link>
       </nav>
