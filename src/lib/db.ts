@@ -23,6 +23,8 @@ export type User = {
   hasPassword?: boolean;
   /** When LINE notifications were linked (the LINE user id itself stays in db.ts). */
   lineLinkedAt?: string | null;
+  /** Notification kinds kept off LINE (web notifications are always saved). */
+  lineMute?: string[];
   createdAt: string;
 };
 
@@ -75,6 +77,7 @@ type UserRow = {
   locked_until?: string | null;
   line_user_id?: string | null;
   line_linked_at?: string | null;
+  line_mute?: string[] | null;
   created_at: string;
 };
 
@@ -90,6 +93,7 @@ const toUser = (r: UserRow): User => ({
   emailVerifiedAt: r.email_verified_at ?? null,
   hasPassword: !!r.password_hash,
   lineLinkedAt: r.line_user_id ? (r.line_linked_at ?? null) : null,
+  lineMute: r.line_mute ?? [],
   createdAt: r.created_at,
 });
 
@@ -252,12 +256,17 @@ export async function clearLineUserId(by: { userId: string } | { lineUserId: str
   must(await ("userId" in by ? q.eq("id", by.userId) : q.eq("line_user_id", by.lineUserId)));
 }
 
-/** LINE user id for pushing notifications; null when not linked or the account is closed/banned. */
-export async function getLineUserId(userId: string) {
+/** Where to push a LINE notification: null when not linked or the account is closed/banned. */
+export async function getLineTarget(userId: string) {
   const r = must(
-    await supabase.from("app_users").select("line_user_id, closed_at, banned_at").eq("id", userId).maybeSingle<UserRow>(),
+    await supabase.from("app_users").select("line_user_id, line_mute, closed_at, banned_at").eq("id", userId).maybeSingle<UserRow>(),
   );
-  return r && !r.closed_at && !r.banned_at ? (r.line_user_id ?? null) : null;
+  return r?.line_user_id && !r.closed_at && !r.banned_at ? { to: r.line_user_id, mute: r.line_mute ?? [] } : null;
+}
+
+/** Saves which notification kinds stay off LINE. */
+export async function setLineMute(userId: string, mute: string[]) {
+  must(await supabase.from("app_users").update({ line_mute: mute }).eq("id", userId));
 }
 
 /** Stores a sign-up file in the private bucket. It stays unclaimed until registration. */

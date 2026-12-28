@@ -2,6 +2,7 @@ import "server-only";
 import { type IncomeRow, yearBounds } from "./income";
 import { supabase } from "./db";
 import { pushLineNotification } from "./line";
+import { type NotifyKind } from "./notify-kinds";
 import { type BankCode, type DocType } from "./platform-shared";
 import { splitDue } from "./split";
 import { ageFrom } from "./technician";
@@ -17,7 +18,13 @@ export const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 export type Notification = { id: string; title: string; body: string; href: string; readAt: string | null; createdAt: string };
 
 /** Best effort: a failed notification never breaks the action that triggered it. */
-export async function notify(userId: string, title: string, body = "", href = "", opts?: { dedupeUnread?: boolean }) {
+export async function notify(
+  userId: string,
+  title: string,
+  body = "",
+  href = "",
+  opts?: { dedupeUnread?: boolean; kind?: NotifyKind },
+) {
   try {
     if (opts?.dedupeUnread && href) {
       const dup = await supabase
@@ -30,7 +37,7 @@ export async function notify(userId: string, title: string, body = "", href = ""
       if ((dup.count ?? 0) > 0) return;
     }
     await supabase.from("notifications").insert({ user_id: userId, title: title.slice(0, 120), body: body.slice(0, 300), href });
-    await pushLineNotification(userId, title.slice(0, 120), body.slice(0, 300), href);
+    await pushLineNotification(userId, title.slice(0, 120), body.slice(0, 300), href, opts?.kind ?? "jobs");
   } catch (e) {
     console.error("notify failed", e);
   }
@@ -202,11 +209,11 @@ export async function payNext(jobId: string, customerId: string): Promise<{ rece
   if (paid.data === null) throw new PlatformError("งานนี้ชำระเงินแล้ว หรือสถานะงานเปลี่ยนไปแล้ว");
   const receiptNo = paid.data as string;
   if (stage === "deposit") {
-    await notify(job.assigned_technician_id, "ลูกค้าจ่ายมัดจำแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`);
-    await notify(customerId, "จ่ายมัดจำสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+    await notify(job.assigned_technician_id, "ลูกค้าจ่ายมัดจำแล้ว", `${job.title} · เริ่มงานได้เลย`, `/jobs/${jobId}`, { kind: "payments" });
+    await notify(customerId, "จ่ายมัดจำสำเร็จ", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`, { kind: "payments" });
   } else {
-    await notify(job.assigned_technician_id, "ลูกค้าจ่ายส่วนที่เหลือครบแล้ว", job.title, `/jobs/${jobId}`);
-    await notify(customerId, "ชำระเงินครบแล้ว", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`);
+    await notify(job.assigned_technician_id, "ลูกค้าจ่ายส่วนที่เหลือครบแล้ว", job.title, `/jobs/${jobId}`, { kind: "payments" });
+    await notify(customerId, "ชำระเงินครบแล้ว", `${job.title} · ${receiptNo}`, `/jobs/${jobId}/receipts/${receiptNo}`, { kind: "payments" });
   }
   return { receiptNo, transfer: stage };
 }
@@ -505,6 +512,7 @@ export async function processWithdrawal(id: string, paid: boolean) {
     paid ? "โอนเงินถอนแล้ว" : "คำขอถอนเงินถูกปฏิเสธ",
     `${w.amount.toLocaleString("th-TH")} บาท${paid ? " เข้าพร้อมเพย์เบอร์ที่ลงทะเบียน" : " · ยอดกลับเข้ากระเป๋าแล้ว"}`,
     "/wallet",
+    { kind: "payments" },
   );
   return true;
 }
@@ -552,7 +560,7 @@ async function adminUserIds() {
 /** Tells every admin something is waiting. Best effort: never breaks the action that triggered it. */
 export async function tellAdmins(title: string, body: string, href: string) {
   try {
-    await Promise.all((await adminUserIds()).map((id) => notify(id, title, body, href)));
+    await Promise.all((await adminUserIds()).map((id) => notify(id, title, body, href, { kind: "admin" })));
   } catch (e) {
     console.error("tellAdmins failed", e);
   }
@@ -589,7 +597,7 @@ export async function openDispute(jobId: string, userId: string, reason: string)
   if (!job) return;
   const other = userId === job.customer_id ? job.assigned_technician_id : job.customer_id;
   if (other) await notify(other, "มีการแจ้งปัญหางาน", `${job.title} · แอดมินจะตรวจสอบและติดต่อกลับ`, `/jobs/${jobId}`);
-  for (const id of await adminUserIds()) await notify(id, "ข้อพิพาทใหม่รอตัดสิน", job.title, "/admin?tab=disputes");
+  for (const id of await adminUserIds()) await notify(id, "ข้อพิพาทใหม่รอตัดสิน", job.title, "/admin?tab=disputes", { kind: "admin" });
 }
 
 export async function adminListDisputes() {
@@ -638,13 +646,14 @@ export async function resolveDispute(jobId: string, refund: boolean, note: strin
   const job = await jobParties(jobId);
   if (job) {
     const why = note ? ` · ${note}` : "";
-    await notify(job.customer_id, refund ? "คืนเงินให้คุณแล้ว" : "แอดมินตัดสินให้จ่ายเงินช่าง", `${job.title}${why}`, `/jobs/${jobId}`);
+    await notify(job.customer_id, refund ? "คืนเงินให้คุณแล้ว" : "แอดมินตัดสินให้จ่ายเงินช่าง", `${job.title}${why}`, `/jobs/${jobId}`, { kind: "payments" });
     if (job.assigned_technician_id)
       await notify(
         job.assigned_technician_id,
         refund ? "แอดมินตัดสินคืนเงินลูกค้า" : "งานปิดแล้ว เงินเข้ากระเป๋า",
         `${job.title}${why}`,
         refund ? `/jobs/${jobId}` : "/wallet",
+        { kind: "payments" },
       );
   }
   return true;

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { getLineUserId } from "./db";
+import { getLineTarget } from "./db";
+import { lineAllowed, type NotifyKind } from "./notify-kinds";
 
 /** LINE Official Account that sends notifications. */
 export const LINE_OA_ID = "@464ynekq";
@@ -49,11 +50,12 @@ export async function replyText(replyToken: string, text: string) {
 }
 
 /** Sends a notification to the user's linked LINE. Never throws: the web notification is already saved. */
-export async function pushLineNotification(userId: string, title: string, body: string, href: string) {
+export async function pushLineNotification(userId: string, title: string, body: string, href: string, kind: NotifyKind = "jobs") {
   if (!LINE_LIVE) return;
   try {
-    const to = await getLineUserId(userId);
-    if (!to) return;
+    const target = await getLineTarget(userId);
+    if (!target || !lineAllowed(target.mute, kind)) return;
+    const { to } = target;
     const text = [title, body, href ? `ดูรายละเอียด: ${SITE_URL}${href}` : ""].filter(Boolean).join("\n");
     await call("push", { to, messages: [{ type: "text", text: text.slice(0, 1000) }] });
   } catch (e) {

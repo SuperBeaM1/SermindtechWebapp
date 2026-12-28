@@ -5,6 +5,7 @@ import { AccountForm } from "@/components/AccountForm";
 import { CloseAccountForm } from "@/components/CloseAccountForm";
 import { EmailSettings } from "@/components/EmailSettings";
 import { PhoneSettings } from "@/components/PhoneSettings";
+import { NotificationPrefs } from "@/components/NotificationPrefs";
 import { PasswordSettings } from "@/components/PasswordSettings";
 import { LineSettings } from "@/components/LineSettings";
 import { LINE_LIVE } from "@/lib/line";
@@ -68,6 +69,13 @@ export default async function AccountPage() {
             {t("รับแจ้งเตือนงาน ข้อเสนอราคา ข้อความ และการชำระเงินผ่าน LINE Official Account ของ SermindTech")}
           </p>
           <LineSettings linkedAt={user.lineLinkedAt ?? null} enabled={LINE_LIVE} />
+        </section>
+        <section className={card}>
+          <h2 className="font-semibold text-foreground">{t("เลือกการแจ้งเตือน")}</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            {t("ทุกการแจ้งเตือนยังอยู่ที่กระดิ่งในเว็บเสมอ ติ๊กหมวดที่อยากให้ส่งเข้า LINE ด้วย")}
+          </p>
+          <NotificationPrefs mute={user.lineMute ?? []} admin={isAdmin(user)} linked={!!user.lineLinkedAt} />
         </section>
         {user.role === "technician" && (
           <section className={card}>

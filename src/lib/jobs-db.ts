@@ -383,7 +383,7 @@ export async function updateJobStatus(jobId: string, customerId: string, to: "ca
     if (data !== true) return false;
     const job = check(await supabase.from("jobs").select("title, assigned_technician_id").eq("id", jobId).maybeSingle());
     if (job?.assigned_technician_id)
-      await notify(job.assigned_technician_id, "งานเสร็จแล้ว เงินเข้ากระเป๋า", job.title, "/wallet");
+      await notify(job.assigned_technician_id, "งานเสร็จแล้ว เงินเข้ากระเป๋า", job.title, "/wallet", { kind: "payments" });
     return true;
   }
   const rows = check(
@@ -578,10 +578,10 @@ export async function sendMessage(
   const job = check(await supabase.from("jobs").select("customer_id, assigned_technician_id, title").eq("id", jobId).maybeSingle());
   if (job && thread === "admin") {
     if (senderId === job.customer_id) await tellAdmins("ลูกค้าตอบในแชทคำขอซ่อม", job.title, "/admin?tab=requests");
-    else await notify(job.customer_id, "แอดมินตอบกลับคำขอของคุณ", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
+    else await notify(job.customer_id, "แอดมินตอบกลับคำขอของคุณ", job.title, `/jobs/${jobId}`, { dedupeUnread: true, kind: "messages" });
   } else if (job) {
     const to = senderId === job.customer_id ? job.assigned_technician_id : job.customer_id;
-    if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true });
+    if (to) await notify(to, "มีข้อความใหม่", job.title, `/jobs/${jobId}`, { dedupeUnread: true, kind: "messages" });
   }
   return { id: r.id, senderId: r.sender_id, body: r.body, createdAt: r.created_at, isNote: !!r.is_note };
 }
@@ -655,6 +655,7 @@ export async function addHandoverPhotos(jobId: string, userId: string, files: Fi
   if (other)
     await notify(other, isCustomer ? "ลูกค้าส่งรูปของให้แล้ว" : "ช่างถ่ายรูปตอนรับของแล้ว", job.title, `/jobs/${jobId}`, {
       dedupeUnread: true,
+      kind: "messages",
     });
   return { ok: true };
 }

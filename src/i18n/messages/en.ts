@@ -391,6 +391,18 @@ const en: Messages = {
   "พิมพ์เบอร์ใหม่อีกครั้ง": "Type the new number again",
   "เปลี่ยนเบอร์มือถือ": "Change mobile number",
   "เปลี่ยนเบอร์แล้ว ครั้งหน้าเข้าสู่ระบบด้วยเบอร์ใหม่": "Number changed. Sign in with the new number next time.",
+  "ประเภทการแจ้งเตือนไม่ถูกต้อง": "Invalid notification kind",
+  "ส่งเข้า LINE": "Send to LINE",
+  "ยังไม่ได้เชื่อม LINE ตั้งค่าไว้ก่อนได้ จะมีผลเมื่อเชื่อม LINE แล้ว": "LINE is not linked yet. You can set this now; it applies once LINE is linked.",
+  "กำลังบันทึก": "Saving",
+  "แชตและข้อความ": "Chat and messages",
+  "ข้อความใหม่ แอดมินตอบกลับ และรูปที่ส่งในงาน": "New messages, admin replies and photos sent in a job",
+  "งานและราคา": "Jobs and prices",
+  "ราคาใหม่ งานที่ได้รับมอบหมาย การยกเลิก รีวิว และผลยืนยันตัวตน": "New prices, assigned jobs, cancellations, reviews and ID check results",
+  "การเงิน": "Money",
+  "มัดจำ ชำระเงิน ใบเสร็จ เงินเข้ากระเป๋า ถอนเงิน และคืนเงิน": "Deposits, payments, receipts, wallet credits, withdrawals and refunds",
+  "งานแอดมิน": "Admin work",
+  "คำขอซ่อมใหม่ สลิปรอตรวจ ใบสมัครช่าง ถอนเงิน และข้อพิพาท": "New repair requests, slips to check, technician applications, withdrawals and disputes",
 };
 
 export default en;

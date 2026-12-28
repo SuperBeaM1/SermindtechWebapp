@@ -74,6 +74,6 @@ export async function markPartsBought(paymentId: string, note: string): Promise<
       .maybeSingle(),
   );
   if (!row) return "รายการนี้จัดการไปแล้ว หรือถูกคืนเงินแล้ว";
-  await notify(row.customer_id, "ศูนย์สั่งซื้ออะไหล่ให้แล้ว", "บิลอะไหล่ออกในชื่อของคุณ", `/jobs/${row.job_id}`);
+  await notify(row.customer_id, "ศูนย์สั่งซื้ออะไหล่ให้แล้ว", "บิลอะไหล่ออกในชื่อของคุณ", `/jobs/${row.job_id}`, { kind: "payments" });
   return null;
 }

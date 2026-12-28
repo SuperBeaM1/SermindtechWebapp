@@ -15,7 +15,7 @@ async function notifyAdmins() {
   if (!phones.length) return;
   const admins = (await supabase.from("app_users").select("id").in("phone", phones)).data ?? [];
   await Promise.all(
-    admins.map((a) => notify(a.id, "มีสลิปชำระเงินรอตรวจสอบ", "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน", "/admin?tab=slips", { dedupeUnread: true })),
+    admins.map((a) => notify(a.id, "มีสลิปชำระเงินรอตรวจสอบ", "ตรวจยอดในแอปธนาคารแล้วกดยืนยันที่แท็บสลิปชำระเงิน", "/admin?tab=slips", { dedupeUnread: true, kind: "admin" })),
   );
 
 }
@@ -186,7 +186,7 @@ export async function decideSlip(id: string, approve: boolean, note: string) {
         .update({ status: "rejected", note: clean || "ทีมงานไม่ยืนยันสลิป", decided_at: new Date().toISOString() })
         .eq("id", id),
     );
-    await notify(s.customer_id, "สลิปการชำระเงินไม่ผ่านการตรวจสอบ", clean || "กรุณาตรวจสอบยอดและบัญชีผู้รับ แล้วส่งสลิปใหม่", `/jobs/${s.job_id}`);
+    await notify(s.customer_id, "สลิปการชำระเงินไม่ผ่านการตรวจสอบ", clean || "กรุณาตรวจสอบยอดและบัญชีผู้รับ แล้วส่งสลิปใหม่", `/jobs/${s.job_id}`, { kind: "payments" });
   }
   return "ok" as const;
 }

@@ -811,6 +811,8 @@ const enApp: Messages = {
   "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เบอร์ของแอดมินเปลี่ยนเองไม่ได้ ต้องให้ผู้ดูแลระบบแก้รายชื่อแอดมินก่อน": "Used to sign in with your password · An admin's number can't be changed here. The system owner must update the admin list first.",
   "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตรวจเบอร์ใหม่ให้ถูกก่อนบันทึก เพราะระบบไม่ส่ง SMS ยืนยัน": "Used to sign in with your password · Check the new number carefully before saving. No SMS check is sent.",
   "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตั้งรหัสผ่านก่อน แล้วจึงเปลี่ยนเบอร์ได้": "Used to sign in with your password · Set a password first, then you can change the number.",
+  "เลือกการแจ้งเตือน": "Notification choices",
+  "ทุกการแจ้งเตือนยังอยู่ที่กระดิ่งในเว็บเสมอ ติ๊กหมวดที่อยากให้ส่งเข้า LINE ด้วย": "Every notification always stays under the bell on the website. Tick the kinds you also want on LINE.",
 };
 
 export default enApp;
