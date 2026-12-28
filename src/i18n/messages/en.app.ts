@@ -714,7 +714,6 @@ const enApp: Messages = {
   "ลูกค้าไม่รับราคา": "Rejected by the customer",
   "วิธีตั้งราคา": "Pricing method",
   "อะไหล่": "Parts",
-  "อะไหล่ (ลูกค้าจ่ายรวมในยอดนี้ ไม่คิดค่าธรรมเนียม)": "Parts (paid in this total, no platform fee)",
   "อะไหล่ได้สูงสุด 20 รายการ": "Up to 20 parts",
   "เช่น ลง Windows": "e.g. Install Windows",
   "เปิดบริการ": "Turn on",
@@ -806,6 +805,10 @@ const enApp: Messages = {
   "หน่วยเป็นบาท นับตามวันที่เงินโอนเข้ากระเป๋าของคุณ (เวลาไทย)": "Amounts in baht, counted by the date the money reached your wallet (Thai time).",
   "ค่าอะไหล่คือเงินที่ลูกค้าจ่ายคืนค่าของที่คุณซื้อมา ไม่ถูกหักส่วนแบ่ง": "Parts money repays what you bought for the job and is not charged a share.",
   "ใช้ประกอบการยื่นภาษีเงินได้ ไม่ใช่หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)": "Use this to support your income tax filing. It is not a withholding tax certificate (50 Tawi).",
+  "ค่าอะไหล่รอซื้อ": "Parts to buy",
+  "ไม่มีค่าอะไหล่รอซื้อ": "No parts to buy",
+  "เมื่อลูกค้าจ่ายมัดจำที่มีอะไหล่ ยอดค่าอะไหล่จะพักไว้ที่ศูนย์และขึ้นที่นี่": "When a customer pays a deposit that includes parts, the parts money is held by the center and shows here.",
+  "อะไหล่ · ศูนย์จัดซื้อและออกบิลในชื่อลูกค้า": "Parts · bought by the center, billed in the customer's name",
 };
 
 export default enApp;

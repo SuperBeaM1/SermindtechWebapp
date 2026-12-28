@@ -114,6 +114,7 @@ const enLegal: Messages = {
   "แพลตฟอร์มเป็นตัวกลางให้ผู้ใช้บริการ (“ลูกค้า”) แจ้งงาน และให้ผู้ให้บริการงานช่าง (“ช่าง”) รับงาน สัญญาจ้างทำงานเกิดขึ้นระหว่างลูกค้ากับช่างโดยตรง แพลตฟอร์มไม่ใช่นายจ้าง ผู้รับเหมา หรือคู่สัญญาในงานนั้น": "The Platform is an intermediary where customers (“Customers”) request jobs and technical service providers (“Technicians”) take them. The work contract is made directly between the Customer and the Technician. The Platform is not an employer, contractor or party to that job.",
   "แพลตฟอร์มหักส่วนแบ่ง {n}% จากค่าแรงก่อนโอนให้ช่าง (ช่วงโปรโมชันหัก {promo}%) ค่าเดินทางและค่าอะไหล่ไม่ถูกหัก": "The platform takes {n}% of the labor before paying the technician ({promo}% during the promotion). Travel and parts are not charged.",
   "ลูกค้าจ่ายมัดจำค่าแรงครึ่งหนึ่ง พร้อมค่าเดินทางและค่าอะไหล่เต็มจำนวนก่อนเริ่มงาน และจ่ายค่าแรงส่วนที่เหลือก่อนยืนยันว่างานเสร็จ": "The customer pays half the labor plus full travel and parts before the job starts, and the rest of the labor before confirming the job is done.",
+  "ค่าอะไหล่จ่ายเข้าศูนย์ ศูนย์เป็นผู้จัดซื้อและออกบิลอะไหล่ในชื่อลูกค้า ค่าอะไหล่จึงไม่ใช่รายได้ของศูนย์หรือของช่าง": "Parts money is paid to the center, which buys the parts and has them billed in the customer's name. It is not income for the center or the technician.",
 };
 
 export default enLegal;

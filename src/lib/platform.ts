@@ -128,6 +128,8 @@ export type Payment = {
   status: "held" | "released" | "refunded";
   transfer: Transfer;
   kind: "labor" | "parts";
+  /** Parts money the center keeps to buy the parts; never the technician's. */
+  toCenter: boolean;
   createdAt: string;
   releasedAt: string | null;
   receiptNo: string | null;
@@ -139,7 +141,7 @@ export async function getPayments(jobId: string): Promise<Payment[]> {
   const rows = check(
     await supabase
       .from("payments")
-      .select("id, amount, fee, status, transfer, kind, created_at, released_at, receipt_no")
+      .select("id, amount, fee, status, transfer, kind, to_center, created_at, released_at, receipt_no")
       .eq("job_id", jobId)
       .order("created_at", { ascending: true }),
   );
@@ -150,6 +152,7 @@ export async function getPayments(jobId: string): Promise<Payment[]> {
     status: r.status as Payment["status"],
     transfer: r.transfer as Transfer,
     kind: r.kind as Payment["kind"],
+    toCenter: !!r.to_center,
     createdAt: r.created_at,
     releasedAt: r.released_at,
     receiptNo: r.receipt_no,
@@ -229,6 +232,7 @@ export async function getWallet(technicianId: string): Promise<WalletSummary> {
       .from("payments")
       .select("id, job_id, amount, fee, status, created_at, released_at, jobs(title)")
       .eq("technician_id", technicianId)
+      .eq("to_center", false)
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -653,6 +657,7 @@ export async function listReleasedPayments(technicianId: string, year: number): 
       .select("job_id, kind, amount, fee, released_at")
       .eq("technician_id", technicianId)
       .eq("status", "released")
+      .eq("to_center", false)
       .gte("released_at", from)
       .lt("released_at", to)
       .limit(5000),

@@ -54,8 +54,8 @@ test("refund stamps refunded_at", async () => {
   const p = await row("payments", { job_id: jobId, kind: "labor" }, "status, refunded_at");
   assert.equal(p.status, "refunded");
   assert.ok(p.refunded_at);
-  // Parts money was released when the deposit came in: a refund does not take it back.
-  assert.equal((await row("payments", { job_id: jobId, kind: "parts" }, "status")).status, "released");
+  // The center had not bought the parts yet, so the parts money is refunded too.
+  assert.equal((await row("payments", { job_id: jobId, kind: "parts" }, "status")).status, "refunded");
 });
 
 const page = async (jobId, user) => {

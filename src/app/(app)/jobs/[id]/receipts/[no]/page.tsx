@@ -125,7 +125,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             )}
             {q.parts.length > 0 && (
               <table className="my-2 w-full text-left">
-                <caption className="py-1 text-left text-muted-foreground">{t("อะไหล่")}</caption>
+                <caption className="py-1 text-left text-muted-foreground">{t("อะไหล่ · ศูนย์จัดซื้อและออกบิลในชื่อลูกค้า")}</caption>
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th className="py-1 font-medium">{t("รายการ")}</th>

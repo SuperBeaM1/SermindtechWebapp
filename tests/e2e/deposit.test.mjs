@@ -55,14 +55,26 @@ test("after the promo, a new deposit uses the normal rate", async () => {
   assert.deepEqual([dep.fee, Number(dep.fee_rate)], [75, 0.3]);
 });
 
-test("parts money reaches the technician wallet as soon as the deposit is in", async () => {
+test("parts money stays with the center until the admin buys the parts", async () => {
   await setPromo(null);
   const jobId = await acceptedJob();
   assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 200);
-  const parts = await row("payments", { job_id: jobId, kind: "parts" }, "amount, fee, status");
-  assert.deepEqual([parts.amount, parts.fee, parts.status], [300, 0, "released"]);
-  const wallet = String((await api("/wallet", { user: tech, method: "GET" })).body);
-  assert.ok(wallet.includes("300"), "wallet lists the parts money");
+  const parts = await row("payments", { job_id: jobId, kind: "parts" }, "id, amount, fee, status, to_center");
+  assert.deepEqual([parts.amount, parts.fee, parts.status, parts.to_center], [300, 0, "held", true]);
+  assert.ok(!String((await api("/wallet", { user: tech, method: "GET" })).body).includes(">300<"), "not in the technician wallet");
+  assert.ok(String((await api("/admin?tab=parts", { user: admin, method: "GET" })).body).includes("สายแพ"), "admin sees the parts to buy");
+
+  // Customer confirms the job: labor is released, parts still wait for the center.
+  assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 200);
+  assert.equal((await api(`/api/jobs/${jobId}/status`, { user: customer, json: { to: "completed" } })).status, 200);
+  assert.equal((await row("payments", { job_id: jobId, kind: "parts" }, "status")).status, "held");
+
+  assert.equal((await api(`/api/admin/parts/${parts.id}`, { user: customer, method: "PATCH", json: { note: "x" } })).status, 403);
+  const ok = await api(`/api/admin/parts/${parts.id}`, { user: admin, method: "PATCH", json: { note: "ร้านเอ บิล 001" } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const after = await row("payments", { id: parts.id }, "status, center_note");
+  assert.deepEqual([after.status, after.center_note], ["released", "ร้านเอ บิล 001"]);
+  assert.equal((await api(`/api/admin/parts/${parts.id}`, { user: admin, method: "PATCH", json: {} })).status, 409);
 });
 
 test("only an admin can change the promo date, and bad dates are refused", async () => {

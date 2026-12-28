@@ -31,10 +31,11 @@ test("customers see only photo, name, job categories and reviews on a technician
   for (const hidden of ["วิทยาลัยทดสอบ", "ประวัติลับเฉพาะ", tech.phone, "ใบรับรอง", "ปวส."]) assert.ok(!html.includes(hidden), `hides ${hidden}`);
 });
 
-test("monthly income report sums the year's released money, parts apart from service", async () => {
+test("monthly income report sums the year's released money; parts stay with the center", async () => {
   const html = String((await api("/wallet/income", { user: tech, method: "GET" })).body);
-  // Service 250+250 labor (travel free) = 500, parts 300, center share 30% of labor = 150, net 650.
-  for (const n of ["500", "300", "-150", "650"]) assert.ok(html.includes(`>${n}<`), `has ${n}`);
+  // Service 250+250 labor (travel free) = 500, center share 30% of labor = 150, net 350. Parts 300 are not the technician's.
+  for (const n of ["500", "-150", "350"]) assert.ok(html.includes(`>${n}<`), `has ${n}`);
+  assert.ok(!html.includes(">650<"));
   assert.ok(html.includes("50 ทวิ"));
 });
 
@@ -42,7 +43,7 @@ test("a past year with no money shows the empty note", async () => {
   const html = String((await api("/wallet/income?year=2026", { user: tech, method: "GET" })).body);
   const y = new Date().getFullYear();
   if (y > 2026) assert.ok(html.includes("ยังไม่มีรายได้ที่โอนให้คุณในปีนี้"));
-  else assert.ok(html.includes(">650<"));
+  else assert.ok(html.includes(">350<"));
 });
 
 test("customers cannot open the income report", async () => {

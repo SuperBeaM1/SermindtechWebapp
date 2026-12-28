@@ -23,6 +23,8 @@ import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import { adminPendingSlips } from "@/lib/payments";
 import { payConfigProblems, paymentMode } from "@/lib/payment-config";
 import { AdminSlipActions } from "@/components/AdminSlipActions";
+import { AdminPartsActions } from "@/components/AdminPartsActions";
+import { CENTER_NOTE_MAX, adminHeldParts } from "@/lib/center-parts";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
 import { getI18n } from "@/i18n/server";
@@ -41,6 +43,7 @@ const TABS = [
     : []),
   { key: "verify", label: "ผู้สมัครช่าง" },
   { key: "slips", label: "สลิปชำระเงิน" },
+  { key: "parts", label: "ค่าอะไหล่รอซื้อ" },
   { key: "withdraw", label: "ถอนเงิน" },
   { key: "disputes", label: "ข้อพิพาท" },
   { key: "users", label: "ผู้ใช้" },
@@ -77,6 +80,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {tab === "catalog" && <Catalog />}
           {tab === "verify" && <Verifications />}
           {tab === "slips" && <Slips />}
+          {tab === "parts" && <HeldPartsList />}
           {tab === "withdraw" && <Withdrawals />}
           {tab === "disputes" && <Disputes />}
           {tab === "users" && <Users q={q} meId={user.id} />}
@@ -449,6 +453,44 @@ async function Slips() {
       ))}
     </ul>
     </>
+  );
+}
+
+async function HeldPartsList() {
+  const { t } = await getI18n("app");
+  const list = await adminHeldParts();
+  if (!list.length)
+    return <EmptyState title={t("ไม่มีค่าอะไหล่รอซื้อ")} text={t("เมื่อลูกค้าจ่ายมัดจำที่มีอะไหล่ ยอดค่าอะไหล่จะพักไว้ที่ศูนย์และขึ้นที่นี่")} />;
+  return (
+    <ul className="space-y-4">
+      {list.map((p) => (
+        <li key={p.id} className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">
+                <Link href={`/jobs/${p.jobId}`} className="hover:underline">
+                  {p.jobTitle}
+                </Link>
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {t("ออกบิลในชื่อ")} {p.customer} · {fmtPhone(p.phone)} · {timeAgo(p.createdAt, t)}
+              </p>
+            </div>
+            <p className="text-xl font-bold tabular-nums text-foreground">{baht(p.amount, t)}</p>
+          </div>
+          {p.parts.length > 0 && (
+            <ul className="mt-3 space-y-1 rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground">
+              {p.parts.map((x, i) => (
+                <li key={i}>
+                  {x.name} × {x.qty} · {(x.qty * x.unitPrice).toLocaleString("th-TH")} {t("บาท")}
+                </li>
+              ))}
+            </ul>
+          )}
+          <AdminPartsActions id={p.id} max={CENTER_NOTE_MAX} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

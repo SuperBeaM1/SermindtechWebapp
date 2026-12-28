@@ -351,6 +351,14 @@ const en: Messages = {
   "ฟรี {n} กม. แรก ระยะประมาณตามถนน (เส้นตรง × {f}) ตรวจกับช่างแล้วแก้ได้": "First {n} km free. Estimated road distance (straight line × {f}); check with the technician and edit if needed.",
   "หมวดงาน": "Job categories",
   "ค่าอะไหล่": "Parts",
+  "ออกบิลในชื่อ": "Bill in the name of",
+  "หมายเหตุ เช่น ร้านที่ซื้อ เลขบิล (ไม่บังคับ)": "Note, e.g. shop and bill number (optional)",
+  "ซื้ออะไหล่และออกบิลแล้ว": "Parts bought and billed",
+  "ยืนยันว่าซื้ออะไหล่และออกบิลในชื่อลูกค้าแล้ว?": "Confirm the parts are bought and billed in the customer's name?",
+  "อะไหล่ (ลูกค้าจ่ายรวมในมัดจำ ศูนย์เก็บไว้ซื้ออะไหล่และออกบิลในชื่อลูกค้า ไม่เข้ากระเป๋าช่าง)": "Parts (paid with the deposit; the center keeps it to buy the parts billed in the customer's name, not for the technician's wallet)",
+  "รายการนี้จัดการไปแล้ว หรือถูกคืนเงินแล้ว": "This item was already handled or refunded.",
+  "ศูนย์สั่งซื้ออะไหล่ให้แล้ว": "The center has bought your parts",
+  "บิลอะไหล่ออกในชื่อของคุณ": "The parts bill is in your name",
 };
 
 export default en;

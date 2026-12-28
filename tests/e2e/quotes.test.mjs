@@ -26,8 +26,8 @@ test("manual quote with parts: totals and fee exclude parts", async () => {
   // No promo set on the test DB: 30% of labor only. Deposit = 250 labor + 35 travel; parts released at once.
   const dep = await row("payments", { job_id: jobId, transfer: "deposit", kind: "labor" }, "amount, fee, status");
   assert.deepEqual([dep.amount, dep.fee, dep.status], [285, 75, "held"]);
-  const parts = await row("payments", { job_id: jobId, kind: "parts" }, "amount, fee, status");
-  assert.deepEqual([parts.amount, parts.fee, parts.status], [1200, 0, "released"]);
+  const parts = await row("payments", { job_id: jobId, kind: "parts" }, "amount, fee, status, to_center");
+  assert.deepEqual([parts.amount, parts.fee, parts.status, parts.to_center], [1200, 0, "held", true]);
   const [v1] = await quotes(jobId);
   assert.deepEqual([v1.status, v1.total, v1.fee, v1.parts_total], ["accepted", 1735, 150, 1200]);
 });
@@ -103,15 +103,15 @@ test("quote page: owner, quoted technician and admin see it, other customer sees
   assert.ok(!String(missing.body).includes("ยอดรวมที่ต้องชำระ"), "unknown quote number shows no quote");
 });
 
-test("technician sees the payout without a fee on parts", async () => {
+test("technician payout leaves out parts, which the center buys", async () => {
   const jobId = await newJob();
   await quote(jobId, { servicePrice: 500, travelKm: 2, parts: [SSD] });
   const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id");
   assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
   const page = String((await api(`/jobs/${jobId}`, { user: tech, method: "GET" })).body);
-  // 500 + 1,200 parts = 1,700; fee 30% of 500 labor = 150; technician gets 1,550 (not 1,190 = 70% of everything).
-  assert.ok(page.includes("1,550"), "payout must exclude the fee on parts");
-  assert.ok(!page.includes("1,190"));
+  // 500 labor + 1,200 parts = 1,700; fee 30% of 500 = 150; technician gets 350. Parts stay with the center.
+  assert.ok(page.includes("คุณจะได้รับ 350"), "payout is labor minus the fee");
+  assert.ok(!page.includes("1,550"));
 });
 
 test("quoted technician sees the quote history link", async () => {

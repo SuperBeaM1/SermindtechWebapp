@@ -130,7 +130,7 @@ export function AdminRequestActions({
             </div>
             {!useCatalog && (
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">{t("อะไหล่ (ลูกค้าจ่ายรวมในยอดนี้ ไม่คิดค่าธรรมเนียม)")}</p>
+                <p className="text-sm text-muted-foreground">{t("อะไหล่ (ลูกค้าจ่ายรวมในมัดจำ ศูนย์เก็บไว้ซื้ออะไหล่และออกบิลในชื่อลูกค้า ไม่เข้ากระเป๋าช่าง)")}</p>
                 {parts.map((p, i) => (
                   <div key={i} className="grid grid-cols-[1fr_4.5rem_6.5rem_auto] items-center gap-2">
                     <input aria-label={t("ชื่ออะไหล่")} placeholder={t("ชื่ออะไหล่")} maxLength={PART_NAME_MAX} value={p.name} onChange={(e) => editPart(i, "name", e.target.value)} className={input} />

@@ -84,7 +84,7 @@ export default async function JobPage({
   // Truthy once any money is in (old full payment, or a deposit).
   const payment = pays.length ? pays : null;
   const held = pays.some((p) => p.status === "held");
-  const net = (st: string) => pays.filter((p) => p.status === st).reduce((sum, p) => sum + p.amount - p.fee, 0);
+  const net = (st: string) => pays.filter((p) => p.status === st && !p.toCenter).reduce((sum, p) => sum + p.amount - p.fee, 0);
   const techNet = { held: net("held"), released: net("released") };
   const dispute = paid ? loadedDispute : null;
   const messages = chatOpen ? loadedMessages : [];
@@ -658,7 +658,8 @@ export default async function JobPage({
                                 .join(" · ")}
                         {!payment && job.status === "assigned" && rateNow !== null &&
                           ` · ${t("คุณจะได้รับ {amount} หลังหักค่าบริการ", {
-                            amount: baht(myOffer.price - centerFee(myOffer.price - (myOffer.travel_fee ?? 0) - (myOffer.parts_total ?? 0), rateNow), t),
+                            // Parts money stays with the center, which buys the parts.
+                            amount: baht(myOffer.price - (myOffer.parts_total ?? 0) - centerFee(myOffer.price - (myOffer.travel_fee ?? 0) - (myOffer.parts_total ?? 0), rateNow), t),
                           })}`}
                       </p>
                     )}
