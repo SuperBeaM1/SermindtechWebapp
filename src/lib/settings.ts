@@ -1,6 +1,7 @@
 import "server-only";
 import { supabase } from "./db";
 import { centerRate } from "./split";
+import { connection } from "next/server";
 
 const PROMO_KEY = "fee_promo_until";
 
@@ -24,5 +25,7 @@ export async function setPromoUntil(date: string | null) {
 
 /** The center's share of labor right now. The rate a job actually pays is locked when its deposit is paid. */
 export async function currentCenterRate() {
-  return centerRate(Date.now(), await getPromoUntil());
+  const promoUntil = await getPromoUntil();
+  await connection(); // reads the clock: render per request, not at prerender
+  return centerRate(Date.now(), promoUntil);
 }
