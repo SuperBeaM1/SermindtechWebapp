@@ -409,7 +409,7 @@ export async function reviewVerification(id: string, approve: boolean, note: str
 export async function adminListUsers(q: string) {
   let query = supabase
     .from("app_users")
-    .select("id, phone, first_name, last_name, role, banned_at, closed_at, created_at")
+    .select("id, phone, first_name, last_name, role, banned_at, closed_at, created_at, password_hash")
     .order("created_at", { ascending: false })
     .limit(100);
   const term = q.replace(/[^0-9a-zA-Z฀-๿ ]/g, "").trim();
@@ -418,6 +418,8 @@ export async function adminListUsers(q: string) {
     id: u.id,
     phone: (u.phone ?? "") as string,
     name: `${u.first_name} ${u.last_name}`,
+    // Only whether a password is set; the hash itself is dropped here.
+    hasPassword: !!u.password_hash,
     closedAt: u.closed_at as string | null,
     role: u.role as "customer" | "technician",
     bannedAt: u.banned_at as string | null,

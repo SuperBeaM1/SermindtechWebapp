@@ -5,7 +5,6 @@ import type { Messages } from "../core";
 const enApp: Messages = {
   "บัญชีของฉัน": "My account",
   "ชื่อที่แสดง": "Display name",
-  "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เปลี่ยนเบอร์ไม่ได้ในตอนนี้": "Used to sign in with your password · the number can't be changed for now",
   "อีเมลที่ยืนยันแล้วใช้รับรหัสเมื่อลืมรหัสผ่าน และรับใบเสร็จ": "A confirmed email receives codes when you forget your password, and receipts",
   "ใช้เข้าสู่ระบบคู่กับเบอร์มือถือ": "Used to sign in with your mobile number",
   "บัญชีนี้ยังไม่มีรหัสผ่าน ตั้งไว้เพื่อใช้เข้าสู่ระบบด้วยเบอร์มือถือ": "This account has no password yet. Set one to sign in with your mobile number.",
@@ -809,6 +808,9 @@ const enApp: Messages = {
   "ไม่มีค่าอะไหล่รอซื้อ": "No parts to buy",
   "เมื่อลูกค้าจ่ายมัดจำที่มีอะไหล่ ยอดค่าอะไหล่จะพักไว้ที่ศูนย์และขึ้นที่นี่": "When a customer pays a deposit that includes parts, the parts money is held by the center and shows here.",
   "อะไหล่ · ศูนย์จัดซื้อและออกบิลในชื่อลูกค้า": "Parts · bought by the center, billed in the customer's name",
+  "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เบอร์ของแอดมินเปลี่ยนเองไม่ได้ ต้องให้ผู้ดูแลระบบแก้รายชื่อแอดมินก่อน": "Used to sign in with your password · An admin's number can't be changed here. The system owner must update the admin list first.",
+  "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตรวจเบอร์ใหม่ให้ถูกก่อนบันทึก เพราะระบบไม่ส่ง SMS ยืนยัน": "Used to sign in with your password · Check the new number carefully before saving. No SMS check is sent.",
+  "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตั้งรหัสผ่านก่อน แล้วจึงเปลี่ยนเบอร์ได้": "Used to sign in with your password · Set a password first, then you can change the number.",
 };
 
 export default enApp;

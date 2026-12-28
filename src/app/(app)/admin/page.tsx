@@ -25,6 +25,7 @@ import { payConfigProblems, paymentMode } from "@/lib/payment-config";
 import { AdminSlipActions } from "@/components/AdminSlipActions";
 import { AdminPartsActions } from "@/components/AdminPartsActions";
 import { CENTER_NOTE_MAX, adminHeldParts } from "@/lib/center-parts";
+import { AdminAddTechnician, SetupCodeButton } from "@/components/AdminAddTechnician";
 import { adminListDisputes, adminListJobs, adminListUsers, adminListWithdrawals, adminPendingVerifications } from "@/lib/platform";
 import { BANKS, DOC_TYPES } from "@/lib/platform-shared";
 import { getI18n } from "@/i18n/server";
@@ -42,6 +43,7 @@ const TABS = [
     ? [{ key: "requests", label: "คำขอซ่อม" } as const, { key: "consults", label: "ขอปรึกษา (ยังไม่สมัคร)" } as const, { key: "catalog", label: "ราคากลาง" } as const]
     : []),
   { key: "verify", label: "ผู้สมัครช่าง" },
+  { key: "addtech", label: "เพิ่มช่าง" },
   { key: "slips", label: "สลิปชำระเงิน" },
   { key: "parts", label: "ค่าอะไหล่รอซื้อ" },
   { key: "withdraw", label: "ถอนเงิน" },
@@ -79,6 +81,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {tab === "consults" && <Consults />}
           {tab === "catalog" && <Catalog />}
           {tab === "verify" && <Verifications />}
+          {tab === "addtech" && <AdminAddTechnician />}
           {tab === "slips" && <Slips />}
           {tab === "parts" && <HeldPartsList />}
           {tab === "withdraw" && <Withdrawals />}
@@ -586,6 +589,9 @@ async function Users({ q, meId }: { q: string; meId: string }) {
               <div className="flex items-center gap-2">
                 {u.closedAt && <StatusBadge label={t("ปิดบัญชีแล้ว")} tone="bg-slate-200 text-slate-700" />}
                 {u.bannedAt && <StatusBadge label={t("ถูกระงับ")} tone="bg-red-100 text-red-800" />}
+                {u.id !== meId && u.role === "technician" && !u.hasPassword && !u.closedAt && !u.bannedAt && u.phone && (
+                  <SetupCodeButton id={u.id} name={u.name} phone={u.phone} />
+                )}
                 {u.id !== meId &&
                   (u.bannedAt ? (
                     <ActionButton url={`/api/admin/users/${u.id}`} body={{ banned: false }} label={t("ยกเลิกระงับ")} variant="outline" size="sm" />
