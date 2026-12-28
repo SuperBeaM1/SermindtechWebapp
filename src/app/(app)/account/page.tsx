@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
 import { CloseAccountForm } from "@/components/CloseAccountForm";
 import { EmailSettings } from "@/components/EmailSettings";
+import { PhoneSettings } from "@/components/PhoneSettings";
 import { PasswordSettings } from "@/components/PasswordSettings";
 import { LineSettings } from "@/components/LineSettings";
 import { LINE_LIVE } from "@/lib/line";
 import { AppHeader } from "@/components/AppHeader";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 
 // Session-dependent page: render per request.
 export const instant = false;
@@ -39,8 +40,13 @@ export default async function AccountPage() {
           <h2 className="font-semibold text-foreground">{t("เบอร์มือถือ")}</h2>
           <p className="mt-2 text-lg font-medium tabular-nums text-foreground">{fmtPhone(user.phone)}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {t("ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เปลี่ยนเบอร์ไม่ได้ในตอนนี้")}
+            {isAdmin(user)
+              ? t("ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · เบอร์ของแอดมินเปลี่ยนเองไม่ได้ ต้องให้ผู้ดูแลระบบแก้รายชื่อแอดมินก่อน")
+              : user.hasPassword
+                ? t("ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตรวจเบอร์ใหม่ให้ถูกก่อนบันทึก เพราะระบบไม่ส่ง SMS ยืนยัน")
+                : t("ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตั้งรหัสผ่านก่อน แล้วจึงเปลี่ยนเบอร์ได้")}
           </p>
+          {!isAdmin(user) && user.hasPassword && <PhoneSettings />}
         </section>
         <section className={card}>
           <h2 className="font-semibold text-foreground">{t("อีเมล")}</h2>

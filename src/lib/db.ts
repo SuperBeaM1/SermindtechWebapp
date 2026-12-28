@@ -299,6 +299,13 @@ export async function recordTermsAcceptance(userId: string, version: string) {
   );
 }
 
+/** Moves the account to a new login phone. Throws DuplicatePhoneError when another account has it. */
+export async function updateAccountPhone(userId: string, phone: string) {
+  const { error } = await supabase.from("app_users").update({ phone }).eq("id", userId);
+  if (error?.code === "23505") throw new DuplicatePhoneError();
+  if (error) throw new Error(`Supabase: ${error.message}`);
+}
+
 export async function updateAccountName(userId: string, firstName: string, lastName: string) {
   must(await supabase.from("app_users").update({ first_name: firstName, last_name: lastName }).eq("id", userId));
 }
