@@ -3,11 +3,12 @@ import { getTechSetup } from "@/lib/tech-extras";
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { redirect } from "next/navigation";
-import { ArrowRight, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone, ShieldCheck } from "lucide-react";
+import { ArrowRight, CircleUserRound, Zap, ClipboardList, Star, Radar, Wallet, FolderKanban, IdCard, Phone, ShieldCheck } from "lucide-react";
 import { LanguageMenu } from "@/components/LanguageMenu";
 import { Logo } from "@/components/Logo";
 import { chipTone } from "@/components/tones";
 import { LogoutButton } from "@/components/LogoutButton";
+import { AccountLink } from "@/components/AccountLink";
 import { TopicArt } from "@/components/learn/LearnArt";
 import { NotificationBell } from "@/components/NotificationBell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -26,16 +27,26 @@ export async function generateMetadata() {
   return { title: `${t("หน้าหลัก")} | SermindTech` };
 }
 
+const ACCOUNT_CARD = {
+  icon: CircleUserRound,
+  art: "confirm",
+  title: "บัญชีของฉัน",
+  text: "ชื่อ เบอร์มือถือ อีเมล รหัสผ่าน และการแจ้งเตือน",
+  href: "/account",
+};
+
 const menus = {
   customer: DISPATCH_MODE
     ? [
         { icon: Zap, art: "express", title: "แจ้งซ่อม / ปรึกษาอาการ", text: "เล่าอาการ แอดมินติดต่อกลับ แจ้งราคาและช่างให้ก่อนจ่าย", href: "/jobs/new" },
         { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามคำขอ แชทกับแอดมิน และยืนยันราคา", href: "/jobs" },
+        ACCOUNT_CARD,
       ]
     : [
         { icon: Zap, art: "express", title: "เรียกช่างด่วน", text: "หาช่างใกล้คุณแบบเรียลไทม์", href: "/jobs/new?mode=express" },
         { icon: ClipboardList, art: "project", title: "ประกาศงาน", text: "โพสต์งานโครงการ ให้ช่างมาเสนอราคา", href: "/jobs/new?mode=project" },
         { icon: Star, art: "c-choose", title: "งานของฉัน", text: "ติดตามงานและเลือกช่างจากข้อเสนอ", href: "/jobs" },
+        ACCOUNT_CARD,
       ],
   technician: [
     DISPATCH_MODE
@@ -44,6 +55,7 @@ const menus = {
     { icon: Wallet, art: "t-paid", title: "กระเป๋าเงิน", text: "สรุปรายได้และถอนเงิน", href: "/wallet" },
     { icon: FolderKanban, art: "vetted", title: "พอร์ตโฟลิโอ", text: "หน้าโปรไฟล์ที่ลูกค้าเห็น ผลงานและรีวิว", href: "/technicians/me" },
     { icon: IdCard, art: "t-verify", title: "ใบสมัครช่าง", text: "ดูสถานะและส่งเอกสารยืนยันตัวตน", href: "/apply" },
+    ACCOUNT_CARD,
   ],
 };
 
@@ -190,6 +202,7 @@ export default async function Dashboard() {
               </Link>
             )}
             <NotificationBell userId={user.id} />
+            <AccountLink label={t("บัญชีของฉัน")} />
             <LanguageMenu current={locale} />
             <LogoutButton />
           </div>

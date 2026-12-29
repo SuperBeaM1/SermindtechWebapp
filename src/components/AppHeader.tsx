@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bell } from "lucide-react";
+import { AccountLink } from "./AccountLink";
 import { LanguageMenu } from "./LanguageMenu";
 import { Logo } from "./Logo";
 import { LogoutButton } from "./LogoutButton";
@@ -15,7 +16,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
     { href: "/dashboard", label: "หน้าหลัก" },
     { href: "/jobs", label: "งานของฉัน" },
     { href: "/jobs/new", label: DISPATCH_MODE ? "แจ้งซ่อม" : "สร้างงาน" },
-    { href: "/account", label: "บัญชี" },
+    { href: "/account", label: "บัญชีของฉัน" },
   ],
   technician: [
     { href: "/dashboard", label: "หน้าหลัก" },
@@ -28,7 +29,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
     { href: "/technicians/me", label: "พอร์ตโฟลิโอ" },
     { href: "/wallet", label: "กระเป๋าเงิน" },
     { href: "/apply", label: "ใบสมัครช่าง" },
-    { href: "/account", label: "บัญชี" },
+    { href: "/account", label: "บัญชีของฉัน" },
   ],
 };
 
@@ -47,6 +48,7 @@ export async function AppHeader({ role }: { role: Role }) {
               <NotificationBell userId={user.id} />
             </Suspense>
           )}
+          {user && <AccountLink label={t("บัญชีของฉัน")} />}
           <LanguageMenu current={locale} />
           <LogoutButton />
         </div>
