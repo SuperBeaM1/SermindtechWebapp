@@ -25,8 +25,8 @@ export default async function MyJobsPage() {
   if (!user) redirect("/login");
   if (user.role !== "customer") redirect("/board");
   const jobs = (await data)!;
-  const active = jobs.filter((j) => j.status === "open" || j.status === "assigned");
-  const past = jobs.filter((j) => j.status === "completed" || j.status === "cancelled");
+  const active = jobs.filter((j) => j.status === "open" || j.status === "quoted" || j.status === "assigned");
+  const past = jobs.filter((j) => j.status === "completed" || j.status === "cancelled" || j.status === "declined");
 
   return (
     <div className="min-h-dvh">
