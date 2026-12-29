@@ -157,7 +157,11 @@ async function MyOffers({ technicianId }: { technicianId: string }) {
               <span className="text-muted-foreground">
                 {t("เสนอ")}{" "}<span className="font-semibold text-foreground">{baht(o.price, t)}</span>
               </span>
-              <StatusBadge label={t(OFFER_STATUS[o.status].label)} tone={OFFER_STATUS[o.status].tone} />
+              {o.awaitingMe ? (
+                <StatusBadge label={t("รอคุณกดรับงาน")} tone="bg-violet-100 text-violet-900" />
+              ) : (
+                <StatusBadge label={t(OFFER_STATUS[o.status].label)} tone={OFFER_STATUS[o.status].tone} />
+              )}
             </p>
           }
         />

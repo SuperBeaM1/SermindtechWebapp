@@ -211,9 +211,14 @@ async function Requests({ meId }: { meId: string }) {
               {t("ต้องส่งราคาใหม่:")} &ldquo;{r.rejectReason}&rdquo;
             </p>
           )}
+          {r.techDecline && !r.pendingQuote && (
+            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
+              {t("{name} ปฏิเสธงาน ต้องเลือกช่างใหม่:", { name: r.techDecline.name })} &ldquo;{r.techDecline.reason}&rdquo;
+            </p>
+          )}
           {r.pendingQuote && (
             <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
-              {t("รอลูกค้ายืนยัน:")} {r.pendingQuote.technicianName} · {baht(r.pendingQuote.total, t)}
+              {r.pendingQuote.techAccepted ? t("รอลูกค้ายืนยัน:") : t("รอช่างกดรับงาน:")} {r.pendingQuote.technicianName} · {baht(r.pendingQuote.total, t)}
               {r.pendingQuoteNo && (
                 <>
                   {" · "}

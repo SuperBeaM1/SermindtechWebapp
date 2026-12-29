@@ -101,3 +101,9 @@ export async function quotes(jobId) {
   if (error) throw new Error(error.message);
   return data;
 }
+
+/** The technician an admin picked accepts the job, so the customer can see and take the quote. */
+export async function techAccept(jobId, tech) {
+  const r = await api(`/api/jobs/${jobId}/tech-response`, { user: tech, json: { accept: true } });
+  if (r.status !== 200) throw new Error(`techAccept: ${r.status} ${JSON.stringify(r.body)}`);
+}

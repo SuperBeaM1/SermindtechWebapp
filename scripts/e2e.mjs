@@ -58,10 +58,12 @@ async function waitUp() {
   throw new Error(`server did not start in 180 s:\n${log.slice(-2000)}`);
 }
 
+// `npm run test:e2e -- tests/e2e/quotes.test.mjs` runs only the files given; no files means all of them.
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ["tests/e2e/*.test.mjs"];
 let code = 1;
 try {
   await waitUp();
-  code = spawnSync(process.execPath, ["--test", "--test-concurrency=1", "tests/e2e/*.test.mjs"], { env, stdio: "inherit" }).status ?? 1;
+  code = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...files], { env, stdio: "inherit" }).status ?? 1;
 } catch (e) {
   console.error(e.message);
 } finally {

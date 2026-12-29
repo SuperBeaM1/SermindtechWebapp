@@ -213,12 +213,12 @@ export async function listTechnicianOffers(technicianId: string) {
   const rows = check(
     await supabase
       .from("job_offers")
-      .select("price, status, created_at, jobs(*)")
+      .select("price, status, created_at, quoted_by, tech_accepted_at, jobs(*)")
       .eq("technician_id", technicianId)
       .order("created_at", { ascending: false }),
   );
   return (rows ?? []).flatMap((r) =>
-    r.jobs ? [{ price: r.price, status: r.status as Offer["status"], job: toJob(r.jobs as unknown as JobRow) }] : [],
+    r.jobs ? [{ price: r.price, status: r.status as Offer["status"], awaitingMe: !!r.quoted_by && !r.tech_accepted_at && r.status === "pending", job: toJob(r.jobs as unknown as JobRow) }] : [],
   );
 }
 
@@ -296,7 +296,7 @@ export async function getMyOffer(jobId: string, technicianId: string) {
   return check(
     await supabase
       .from("job_offers")
-      .select("price, travel_fee, parts_total, message, status")
+      .select("price, travel_fee, parts_total, message, status, quoted_by, tech_accepted_at")
       .eq("job_id", jobId)
       .eq("technician_id", technicianId)
       .maybeSingle(),

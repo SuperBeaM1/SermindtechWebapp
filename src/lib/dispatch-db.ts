@@ -28,6 +28,8 @@ export type QuoteView = {
   parts: PartRow[];
   partsTotal: number;
   total: number;
+  /** The technician said yes; only then does the customer see the quote. */
+  techAccepted: boolean;
 };
 
 export type DispatchRequest = {
@@ -49,6 +51,8 @@ export type DispatchRequest = {
   contactPref: ContactPref | null;
   callTime: string;
   rejectReason: string | null;
+  /** The last picked technician said no, with their reason; cleared by the next quote. */
+  techDecline: { name: string; reason: string } | null;
   photos: string[];
   pendingQuote: QuoteView | null;
   travel: boolean;
@@ -65,6 +69,7 @@ type OfferRow = {
   parts: PartRow[] | null;
   parts_total: number | null;
   status: string;
+  tech_accepted_at: string | null;
   technician: { first_name: string; last_name: string } | null;
 };
 
@@ -78,10 +83,11 @@ const toQuote = (o: OfferRow): QuoteView => ({
   parts: o.parts ?? [],
   partsTotal: o.parts_total ?? 0,
   total: o.price,
+  techAccepted: !!o.tech_accepted_at,
 });
 
 const OFFER_SELECT =
-  "id, technician_id, price, service_price, travel_km, travel_fee, parts, parts_total, status, quoted_by, technician:app_users!job_offers_technician_id_fkey(first_name, last_name)";
+  "id, technician_id, price, service_price, travel_km, travel_fee, parts, parts_total, status, quoted_by, tech_accepted_at, technician:app_users!job_offers_technician_id_fkey(first_name, last_name)";
 
 /** Requests waiting for an admin (open) or for the customer's answer to a quote (quoted), oldest first. */
 export async function adminListRequests(): Promise<DispatchRequest[]> {
@@ -89,7 +95,8 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
     await supabase
       .from("jobs")
       .select(
-        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason, catalog_service_id, catalog_name, catalog_price,
+        `id, title, description, category, area, handover, lat, lng, status, created_at, contact_pref, call_time, quote_reject_reason, tech_decline_reason, catalog_service_id, catalog_name, catalog_price,
+         decliner:app_users!jobs_tech_declined_by_fkey(first_name, last_name),
          customer:app_users!jobs_customer_id_fkey(id, first_name, last_name, phone),
          job_photos(storage_path), job_offers(${OFFER_SELECT}), job_quotes(quote_no, status)`,
       )
@@ -121,6 +128,9 @@ export async function adminListRequests(): Promise<DispatchRequest[]> {
       contactPref: (r.contact_pref as ContactPref | null) ?? null,
       callTime: r.call_time ?? "",
       rejectReason: r.quote_reject_reason ?? null,
+      techDecline: r.tech_decline_reason
+        ? { name: name(r.decliner as unknown as { first_name: string; last_name: string } | null), reason: r.tech_decline_reason }
+        : null,
       photos: (r.job_photos ?? []).flatMap((p: { storage_path: string }) => {
         const u = urls.get(p.storage_path);
         return u ? [u] : [];
@@ -282,10 +292,37 @@ export async function sendQuote(i: {
   if (error) throw new Error(`Supabase: ${error.message}`);
   if (typeof data !== "string") return { ok: false, error: "สถานะงานเปลี่ยนไปแล้ว กรุณารีเฟรช", status: 409 };
 
-  await notify(job.customer_id, "แอดมินส่งราคาและช่างให้แล้ว", `${job.title} · ${totals.total.toLocaleString("th-TH")} บาท`, `/jobs/${i.jobId}`);
-  await notify(i.technicianId, "แอดมินมอบงานให้คุณ รอลูกค้ายืนยันราคา", job.title, `/jobs/${i.jobId}`);
+  // The customer hears about the quote once the technician accepts it (techRespond).
+  await notify(i.technicianId, "แอดมินมอบงานให้คุณ กรุณากดรับงานหรือปฏิเสธ", `${job.title} · ${totals.total.toLocaleString("th-TH")} บาท`, `/jobs/${i.jobId}`);
   for (const o of before ?? []) await notify(o.technician_id, "งานที่แอดมินมอบให้ถูกยกเลิก", job.title, `/jobs/${i.jobId}`);
   return { ok: true, quoteNo: data };
+}
+
+export const TECH_DECLINE_MIN = 5;
+export const TECH_DECLINE_MAX = 500;
+
+/** The picked technician accepts (the customer now sees the quote) or declines with a reason (back to the admins). */
+export async function techRespond(jobId: string, technicianId: string, accept: boolean, reason: string): Promise<boolean> {
+  if (!isId(jobId)) return false;
+  const { data, error } = await supabase.rpc("tech_respond_offer", {
+    p_job_id: jobId,
+    p_technician_id: technicianId,
+    p_accept: accept,
+    p_reason: accept ? null : reason,
+  });
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data !== true) return false;
+  const job = check(await supabase.from("jobs").select("title, customer_id").eq("id", jobId).single());
+  if (!job) return true;
+  const offer = accept ? await getPendingQuote(jobId) : null;
+  if (accept) {
+    const total = offer ? ` · ${offer.total.toLocaleString("th-TH")} บาท` : "";
+    await notify(job.customer_id, "แอดมินส่งราคาและช่างให้แล้ว", `${job.title}${total}`, `/jobs/${jobId}`);
+    await tellAdmins("ช่างรับงานแล้ว รอลูกค้ายืนยันราคา", job.title, "/admin?tab=requests");
+  } else {
+    await tellAdmins("ช่างปฏิเสธงาน ต้องเลือกช่างใหม่", `${job.title} · ${reason}`, "/admin?tab=requests");
+  }
+  return true;
 }
 
 /** The pending admin quote on a job, with the technician's card data. */
@@ -380,7 +417,7 @@ export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: 
       .select(
         `quote_no, version, status, created_at, source, technician_id, service_price, travel_km, travel_fee, parts, parts_total, total, reject_reason,
          technician:app_users!job_quotes_technician_id_fkey(first_name, last_name),
-         job:jobs!inner(id, title, customer_id, assigned_technician_id, catalog_name, catalog_price,
+         job:jobs!inner(id, title, status, customer_id, assigned_technician_id, catalog_name, catalog_price,
            customer:app_users!jobs_customer_id_fkey(first_name, last_name))`,
       )
       .eq("job_id", jobId)
@@ -391,6 +428,7 @@ export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: 
   const job = q.job as unknown as {
     id: string;
     title: string;
+    status: string;
     customer_id: string;
     assigned_technician_id: string | null;
     catalog_name: string | null;
@@ -398,6 +436,9 @@ export async function getQuoteDoc(jobId: string, quoteNo: string, viewer: { id: 
   };
   const party = viewer.id === job.customer_id || viewer.id === q.technician_id || viewer.id === job.assigned_technician_id;
   if (!party && !viewer.admin) return null;
+  // Until its technician accepts, a pending quote is between the admin and the technician.
+  const customerOnly = viewer.id === job.customer_id && viewer.id !== q.technician_id && !viewer.admin;
+  if (customerOnly && q.status === "pending" && job.status !== "quoted") return null;
   return {
     quoteNo: q.quote_no,
     version: q.version,

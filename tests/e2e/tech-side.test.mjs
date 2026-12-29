@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { api, cleanup, db, makeUser, requestForm, row } from "./helpers.mjs";
+import { api, cleanup, db, makeUser, requestForm, row, techAccept } from "./helpers.mjs";
 
 let customer, tech, admin, jobId;
 
@@ -16,6 +16,7 @@ before(async () => {
     json: { technicianId: tech.id, source: "manual", servicePrice: 500, travelKm: 2, parts: [{ name: "สายแพ", qty: 1, unitPrice: 300 }] },
   });
   assert.equal(q.status, 200, JSON.stringify(q.body));
+  await techAccept(jobId, tech);
   const offer = await row("job_offers", { job_id: jobId, status: "pending" }, "id");
   assert.equal((await api(`/api/offers/${offer.id}/accept`, { user: customer })).status, 200);
   assert.equal((await api(`/api/jobs/${jobId}/pay`, { user: customer })).status, 200);

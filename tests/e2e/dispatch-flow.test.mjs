@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { api, cleanup, makeUser, requestForm, row } from "./helpers.mjs";
+import { api, cleanup, makeUser, requestForm, row, techAccept } from "./helpers.mjs";
 
 let customer, other, tech, admin;
 before(async () => {
@@ -32,6 +32,7 @@ test("full flow: request, quote with travel fee, accept, pay, complete, review",
   assert.notEqual((await api(`/api/admin/requests/${jobId}/quote`, { user: customer, json: { ...quote, source: "manual" } })).status, 200);
   const q = await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { ...quote, source: "manual" } });
   assert.equal(q.status, 200, JSON.stringify(q.body));
+  await techAccept(jobId, tech);
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "quoted");
 
   // 10 km: first 5 free, then 5 x 7 = 35 baht.
@@ -75,6 +76,7 @@ test("customer rejects a quote and the request goes back to the admin", async ()
   const { body } = await api("/api/jobs", { user: customer, form: requestForm() });
   const jobId = body.id;
   assert.equal((await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, servicePrice: 300, travelKm: 2, source: "manual" } })).status, 200);
+  await techAccept(jobId, tech);
   const r = await api(`/api/jobs/${jobId}/quote`, { user: customer, method: "DELETE", json: { reason: "แพงไป" } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal((await row("jobs", { id: jobId }, "status")).status, "open");

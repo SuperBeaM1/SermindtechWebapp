@@ -813,6 +813,22 @@ const enApp: Messages = {
   "ใช้เข้าสู่ระบบคู่กับรหัสผ่าน · ตั้งรหัสผ่านก่อน แล้วจึงเปลี่ยนเบอร์ได้": "Used to sign in with your password · Set a password first, then you can change the number.",
   "เลือกการแจ้งเตือน": "Notification choices",
   "ทุกการแจ้งเตือนยังอยู่ที่กระดิ่งในเว็บเสมอ ติ๊กหมวดที่อยากให้ส่งเข้า LINE ด้วย": "Every notification always stays under the bell on the website. Tick the kinds you also want on LINE.",
+  "{name} ปฏิเสธงาน ต้องเลือกช่างใหม่:": "{name} declined the job. Pick another technician:",
+  "รอช่างกดรับงาน:": "Waiting for the technician to accept:",
+  "รอคุณกดรับงาน": "Waiting for you to accept",
+  "แอดมินเลือกช่างให้แล้ว กำลังรอช่างยืนยันคิว ราคาจะขึ้นที่หน้านี้เมื่อช่างรับงาน": "The admin has picked a technician and is waiting for them to confirm. The price will appear here once they accept.",
+  "แอดมินมอบงานนี้ให้คุณ": "The admin gave you this job",
+  "ดูรายละเอียดงานแล้วกดรับงาน หรือปฏิเสธพร้อมบอกเหตุผล ลูกค้าจะเห็นราคาหลังคุณรับงาน": "Check the job details, then accept it, or decline and say why. The customer sees the price after you accept.",
+  "คุณรับงานแล้ว รอลูกค้ายืนยันราคา": "You accepted. Waiting for the customer to confirm the price.",
+  "แอดมินมอบงานให้คุณ กรุณากดรับงานหรือปฏิเสธ": "The admin gave you a job. Please accept or decline.",
+  "ช่างรับงานแล้ว รอลูกค้ายืนยันราคา": "The technician accepted. Waiting for the customer to confirm the price.",
+  "ช่างปฏิเสธงาน ต้องเลือกช่างใหม่": "A technician declined. Pick another technician.",
+  "รับงานนี้": "Accept this job",
+  "ยืนยันรับงานนี้? ราคาจะถูกส่งให้ลูกค้ายืนยัน": "Accept this job? The price goes to the customer to confirm.",
+  "ปฏิเสธงาน": "Decline job",
+  "บอกแอดมินว่าทำไมรับงานนี้ไม่ได้": "Tell the admin why you can't take this job",
+  "เช่น ติดงานอื่นวันนั้น หรือไกลเกินไป": "e.g. busy with another job that day, or too far",
+  "ชื่อ เบอร์มือถือ อีเมล รหัสผ่าน และการแจ้งเตือน": "Name, phone, email, password, and notifications",
 };
 
 export default enApp;

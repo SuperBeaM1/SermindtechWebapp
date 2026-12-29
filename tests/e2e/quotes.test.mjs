@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { api, cleanup, makeUser, quotes, requestForm, row } from "./helpers.mjs";
+import { api, cleanup, makeUser, quotes, requestForm, row, techAccept } from "./helpers.mjs";
 
 let customer, tech, admin;
 before(async () => {
@@ -12,8 +12,11 @@ after(cleanup);
 
 const SSD = { name: "SSD 512GB", qty: 1, unitPrice: 1200 };
 const newJob = async () => (await api("/api/jobs", { user: customer, form: requestForm() })).body.id;
-const quote = (jobId, body) =>
-  api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, source: "manual", ...body } });
+const quote = async (jobId, body) => {
+  const r = await api(`/api/admin/requests/${jobId}/quote`, { user: admin, json: { technicianId: tech.id, source: "manual", ...body } });
+  if (r.status === 200) await techAccept(jobId, tech);
+  return r;
+};
 
 test("manual quote with parts: totals and fee exclude parts", async () => {
   const jobId = await newJob();

@@ -20,6 +20,7 @@ import { getCurrentUser, getSessionUserId } from "@/lib/auth";
 import { getJob, getMyOffer, getReview, isId, listHandoverPhotos, listMessages, listOffers } from "@/lib/jobs-db";
 import { HandoverUpload } from "@/components/HandoverUpload";
 import { ChatPanel } from "@/components/ChatPanel";
+import { TechOfferResponse } from "@/components/TechOfferResponse";
 import { QuoteRejectForm } from "@/components/QuoteRejectForm";
 import { DISPATCH_MODE, adminThreadOpen } from "@/lib/dispatch";
 import { getPendingQuote, getTechCard, listQuotes } from "@/lib/dispatch-db";
@@ -95,7 +96,13 @@ export default async function JobPage({
   const adminMessages = adminChat ? loadedAdminMessages : [];
   const quote = isOwner && job.status === "quoted" ? loadedQuote : null;
   // Customer, and a technician quoted or assigned on the job, see every quote version.
-  const quoteHistory = DISPATCH_MODE && (isOwner || isAssignedTech || myOffer?.status === "pending") ? loadedQuotes : [];
+  const quoteHistory = (DISPATCH_MODE && (isOwner || isAssignedTech || myOffer?.status === "pending") ? loadedQuotes : []).filter(
+    // The customer sees a pending quote only once its technician has accepted (the job is then quoted).
+    (q) => !(isOwner && q.status === "pending" && job.status !== "quoted"),
+  );
+  // An admin picked a technician who has not answered yet.
+  const awaitingTech = DISPATCH_MODE && job.status === "open" && !!loadedQuote && !loadedQuote.techAccepted;
+  const mustAnswer = awaitingTech && isTech && myOffer?.status === "pending" && !!myOffer.quoted_by && !myOffer.tech_accepted_at;
   
   const accepted = offers.find((o) => o.status === "accepted");
   // Rate shown before the deposit locks it.
@@ -302,7 +309,12 @@ export default async function JobPage({
                 <h2 id="dispatch-title" className="text-lg font-semibold text-foreground">
                   {job.status === "quoted" ? t("ราคาและช่างที่แอดมินจัดให้") : job.status === "declined" ? t("แอดมินไม่รับคำขอนี้") : t("ช่างของคุณ")}
                 </h2>
-                {job.status === "open" && (
+                {job.status === "open" && awaitingTech && (
+                  <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+                    {t("แอดมินเลือกช่างให้แล้ว กำลังรอช่างยืนยันคิว ราคาจะขึ้นที่หน้านี้เมื่อช่างรับงาน")}
+                  </p>
+                )}
+                {job.status === "open" && !awaitingTech && (
                   <p className="mt-3 text-sm text-muted-foreground">
                     {job.contactPref === "call"
                       ? t("แอดมินจะโทรหาคุณที่ {phone} เพื่อคุยอาการ แล้วแจ้งราคาและช่างให้ที่หน้านี้", { phone: fmtPhone(customer.phone) })
@@ -672,18 +684,35 @@ export default async function JobPage({
                   </>
                 ) : myOffer ? (
                   <>
-                    <h2 className="font-semibold text-foreground">{DISPATCH_MODE ? t("ราคาที่แอดมินแจ้งลูกค้า") : t("ข้อเสนอของคุณ")}</h2>
+                    <h2 className="font-semibold text-foreground">
+                      {mustAnswer ? t("แอดมินมอบงานนี้ให้คุณ") : DISPATCH_MODE ? t("ราคาที่แอดมินแจ้งลูกค้า") : t("ข้อเสนอของคุณ")}
+                    </h2>
                     <p className="mt-2 text-2xl font-bold text-primary">{baht(myOffer.price, t)}</p>
                     {myOffer.message && <p className="mt-2 text-sm text-foreground">&ldquo;{tm(myOffer.message)}&rdquo;</p>}
+                    {mustAnswer && rateNow !== null && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {t("คุณจะได้รับ {amount} หลังหักค่าบริการ", {
+                          // Parts money stays with the center, which buys the parts.
+                          amount: baht(myOffer.price - (myOffer.parts_total ?? 0) - centerFee(myOffer.price - (myOffer.travel_fee ?? 0) - (myOffer.parts_total ?? 0), rateNow), t),
+                        })}
+                      </p>
+                    )}
                     <p className="mt-3 text-sm text-muted-foreground">
                       {myOffer.status === "pending"
                         ? DISPATCH_MODE
-                          ? t("แอดมินมอบงานนี้ให้คุณ รอลูกค้ายืนยันราคา")
+                          ? mustAnswer
+                            ? t("ดูรายละเอียดงานแล้วกดรับงาน หรือปฏิเสธพร้อมบอกเหตุผล ลูกค้าจะเห็นราคาหลังคุณรับงาน")
+                            : t("คุณรับงานแล้ว รอลูกค้ายืนยันราคา")
                           : t("รอลูกค้าเลือก")
                         : DISPATCH_MODE
                           ? t("งานนี้ถูกยกเลิกหรือมอบให้ช่างคนอื่นแล้ว")
                           : t("ลูกค้าเลือกช่างคนอื่นแล้ว")}
                     </p>
+                    {mustAnswer && (
+                      <div className="mt-4">
+                        <TechOfferResponse jobId={job.id} />
+                      </div>
+                    )}
                     {!DISPATCH_MODE && myOffer.status === "pending" && job.status === "open" && (
                       <div className="mt-4">
                         <MyOfferPanel
