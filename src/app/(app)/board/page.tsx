@@ -112,7 +112,7 @@ async function OpenJobs({
       ) : (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2">
           {jobs.map((j) => (
-            <JobCard
+            <JobCard forTech
               key={j.id}
               job={j}
               extra={
@@ -149,7 +149,7 @@ async function MyOffers({ technicianId }: { technicianId: string }) {
   return (
     <ul className="mt-6 grid gap-4 sm:grid-cols-2">
       {offers.map((o) => (
-        <JobCard
+        <JobCard forTech
           key={o.job.id}
           job={{ ...o.job, offerCount: -1 }}
           extra={

@@ -6,7 +6,7 @@ import { CategoryTile } from "./category-art";
 import { JOB_STATUS, baht, timeAgo } from "@/lib/jobs";
 import type { JobListItem } from "@/lib/jobs-db";
 
-export async function JobCard({ job, extra }: { job: JobListItem; extra?: React.ReactNode }) {
+export async function JobCard({ job, extra, forTech }: { job: JobListItem; extra?: React.ReactNode; forTech?: boolean }) {
   const { t } = await getI18n("app");
   const st = JOB_STATUS[job.status];
   return (
@@ -36,7 +36,7 @@ export async function JobCard({ job, extra }: { job: JobListItem; extra?: React.
                 </span>
               )}
               <span className="ml-auto">
-                <StatusBadge label={t(st.label)} tone={st.tone} />
+                <StatusBadge label={forTech && job.status === "quoted" ? t("รอลูกค้ายืนยันราคา") : t(st.label)} tone={st.tone} />
               </span>
             </div>
             <h3 className="mt-3 font-semibold text-foreground">{job.title}</h3>

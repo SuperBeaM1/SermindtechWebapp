@@ -163,7 +163,7 @@ export default async function JobPage({
                 )}
                 <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-800">{t(job.category)}</span>
                 <span className="ml-auto">
-                  <StatusBadge label={t(st.label)} tone={st.tone} />
+                  <StatusBadge label={job.status === "quoted" && !isOwner ? t("รอลูกค้ายืนยันราคา") : t(st.label)} tone={st.tone} />
                 </span>
               </div>
               <h1 className="mt-3 text-2xl font-bold text-foreground">{job.title}</h1>
